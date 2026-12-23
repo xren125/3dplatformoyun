@@ -8586,7 +8586,7 @@ const canHook = () => state === 'play' && !p.grounded && !p.sup && !p.hook && (p
 function grabHook(a) {
   if (p.dash) endDash(true);
   const cy = p.y - p.h * 0.5, dx = p.x - a.x, dy = cy - a.y, d = Math.hypot(dx, dy) || 1;
-  p.hook = { a, L: clamp(d, HOOK.ropeMin, hkOn() ? HK.far + 25 : HOOK.ropeMax), from: p.lastFloor, t0: 0 }; p.guide = null;
+  p.hook = { a, L: clamp(d, hkOn() ? 40 : HOOK.ropeMin, hkOn() ? HK.far + 25 : HOOK.ropeMax), from: p.lastFloor, t0: 0 }; p.guide = null; p.hkTouch = null; hkWant = 0;
   const nx = dx / d, ny = dy / d, rad = p.vx * nx + p.vy * ny; // momentum salınıma aktarılır
   p.vx -= rad * nx; p.vy -= rad * ny;
   p.hold = -1; p.buffer = 0; jumpQueued = false; slowMo = 0; p.rot = 0; p.airJumps = 1; p.djT = 0;
@@ -8620,6 +8620,7 @@ function releaseHook(jump) {
    ZIPLA: menzilde ZIPLA = tutun, ipteyken ZIPLA = fırla. Hız ipteki momentumdan, açı konumdan gelir.
    OTO: ana yol kancasına kendiliğinden tutunur ve doğru anda fırlatır; oyuncu yalnızca zıplar. */
 const HK = { far: 235, tapBuffer: 0.8, guard: 0.22 };
+const hkSafe = () => !!p.hook && !p.hook.a.duel && (p.hook.sec || 0) < 4;
 const hkJump = () => save.opt.hook === 3;
 const hkOn = () => save.opt.hook !== 2;
 const hkHelping = () => save.opt.hook === 1;
@@ -8654,13 +8655,26 @@ function hkShot() {
   if (need > 40 && need <= HOOK.maxFlingX && Math.abs(need - s.vx) <= s.vx * (need > s.vx ? 0.3 : 0.6)) { s.vx = need; s.vy = vy; s.ok = true; s.t = t; t.off = x - (t.pl ? t.pl.x : t.b.x); }
   return s;
 }
+// yay sarıyken basıldıysa: hedefe yetişen en alçak yayı bul (gerekirse daha yüksek at) — parmağa hemen cevap ver
+function hkShotNow() {
+  const a = p.hook.a, t = hkTarget(a, p.hook.from); if (!t) return null;
+  const g = hkAim({ b: t.b, pl: t.pl }), rise = p.y - g.y + 26;
+  for (let vy = Math.min(-420, rise > 0 ? -Math.sqrt(2 * C.gravity * rise) : 0); vy >= -1150; vy -= 40) {
+    const T = hkTime(vy, g.y - p.y); if (T <= 0.05) continue;
+    let x = g.x; if (t.pl) { const lo = t.pl.x + 24; x = clamp(p.x + 520 * T, lo, Math.max(lo, t.pl.x + t.pl.w - 40)); }
+    const vx = (x - p.x) / T; if (vx < 30 || vx > HOOK.maxFlingX * 0.95) continue;
+    t.off = x - (t.pl ? t.pl.x : t.b.x);
+    return { vx, vy, ok: true, t };
+  }
+  return null;
+}
 let hkWant = 0;
 function hkJumpStep(dt) { // ipteyken ZIPLA düzeni
   const h = p.hook, a = h.a, tap = jumpQueued || p.buffer > 0 || hookQ > 0; jumpQueued = false; p.buffer = 0; hookQ = 0;
-  if (tap && h.t0 >= 0.12) hkWant = 0.45;
+  if (tap && h.t0 >= 0.12 && hkWant <= 0) hkWant = 0.12;
   if (hkWant <= 0) return;
-  const s = hkShot();
-  if (!s.ok && (hkWant -= dt) > 0) return; // erken ya da geride basıldı: yay yeşile dönünce fırlat (en çok 0,45 sn bekler)
+  let s = hkShot(); if (!s.ok) s = hkShotNow() || s;
+  if (!s.ok && (hkWant -= dt) > 0) return; // hiçbir yay yetişmiyorsa en çok 0,12 sn bekler
   hkWant = 0; p.hkLast = a; releaseHook(false); p.vx = s.vx; p.vy = s.vy; p.guide = s.t;
 }
 // havadaki dokunuş kanca mı, çift zıplama mı?
@@ -8708,6 +8722,18 @@ function hkAssist(dt, dir) {
     if (dir < 0 || p.dash || p.stomp || p.sup || p.stun > 0 || (t.pl && t.pl.broken)) p.guide = null;
     else { const g = hkAim(t), T = hkTime(p.vy, g.y - p.y); if (jumpQueued && !t.b && T > (hkHelping() ? 0 : 0.12)) jumpQueued = false; if (T > 0.02) { const v = (g.x - p.x) / T; p.vx = clamp(v, Math.max(0, p.vx - 900 * dt), Math.min(HOOK.maxFlingX, p.vx + 1500 * dt)); } }
   }
+  if (hkJump() && canHook()) {
+    const cy = p.y - p.h * 0.5;
+    if (!p.hkTouch) p.hkTouch = anchors.find((a) => !a.duel && a.kind !== 'secret' && a !== p.hkLast && Math.abs(a.x - p.x) < 32 && Math.abs(a.y - cy) < 36) || null;
+    const a = p.hkTouch;
+    if (a) {
+      if (Math.hypot(a.x - p.x, a.y - cy) > HK.far) p.hkTouch = null;
+      else if (cy - a.y > 50 && p.vy > 0) { jumpQueued = false; hookQ = 0; hkWant = 0; grabHook(a); return; }
+    }
+    // sıradaki kancaya fırlatıldı ama basmadı: altından düşüp gitmeden son anda tut
+    const b = p.guide && p.guide.b;
+    if (b && p.vy > 0 && cy - b.y > 100 && Math.hypot(b.x - p.x, b.y - cy) < HK.far) { jumpQueued = false; hookQ = 0; grabHook(b); return; }
+  } else p.hkTouch = null;
   if (jumpQueued && hkTapIsHook()) { jumpQueued = false; p.buffer = 0; hookQ = p.guide && p.guide.b ? 1.3 : HK.tapBuffer; }
   if (!canHook()) return;
   const q = hookQ > 0 ? hkReach() : null;
@@ -8743,10 +8769,12 @@ function hookStep(dt, dir) {
   if (jumpQueued || p.buffer > 0) { jumpQueued = false; p.buffer = 0; releaseHook(true); return false; }
   const a = p.hook.a;
   if (hkOn()) {
+    if (p.hook.L < HOOK.ropeMin) p.hook.L = Math.min(HOOK.ropeMin, p.hook.L + 520 * dt);
     if (p.hook.L > HOOK.ropeMax) p.hook.L = Math.max(HOOK.ropeMax, p.hook.L - 420 * dt);
     if (hkJump() && dir >= 0) dir = Math.hypot(p.vx, p.vy) > 600 ? 0 : p.vx < -30 ? -1 : 1;
     else if (!dir && !a.duel) dir = p.vx < -40 && p.x > a.x - 60 ? -1 : 1; // parmak yön tuşunda değilse salınım kendi hızlanır
   }
+  p.hook.sec = (p.hook.sec || 0) + dt;
   p.vy += C.gravity * dt;
   const cy = p.y - p.h * 0.5, dx = p.x - a.x, dy = cy - a.y, d = Math.hypot(dx, dy) || 1;
   let tx = -dy / d, ty = dx / d; if (tx < 0) { tx = -tx; ty = -ty; }
@@ -8761,7 +8789,10 @@ function hookStep(dt, dir) {
   // V13: gizli yol kancası bir fırlatıcıdır — ileri salınınca ya da kısa süre sonra kendiliğinden fırlatır
   if (a.kind === 'secret') { p.hook.t = (p.hook.t || 0) + dt; if ((p.x > a.x + 25 && p.vx > 0) || p.hook.t > 0.7) { releaseHook(false); return true; } }
   // kamera duvarı salınırken de geçerli
-  if (scrolling && p.x < cam.x + p.w * 0.5 + 1) { p.hook = null; hitScrollWall(); }
+  if (scrolling && p.x < cam.x + p.w * 0.5 + 1) {
+    if (!hkSafe()) { p.hook = null; hitScrollWall(); }
+    else if (p.vx < 0) { p.vx = 0; p.vy = 0; } // kenara dayandı: geri gitmez, ip onu öne taşır
+  }
   return true;
 }
 // V15: kanca menzili düşmansız güvenli alandır (grabR + keepOut). Düşman doğmaz, giremez; mermiler söner.
@@ -9288,7 +9319,7 @@ function updateCamera(dt) {
   const lz = state === 'play' ? lockZone() : null; // V13: dikey bölüm / arena → kamera kilidi, akış durur
   if (lz) { const lk = lz.cx - VW / 2; if (cam.tx < lk) cam.tx = lk; }
   else { const desired = p.x - VW * (p.sup ? 0.24 : state === 'win' ? 0.16 : C.cameraLead); if (desired > cam.tx) cam.tx = desired; } // V23: dansta karakter solda, sonuç panelinin yanında
-  if (state === 'play' && scrolling && !lz && !handWait(dt)) cam.tx += scrollSpeed() * dt;
+  if (state === 'play' && scrolling && !lz && !hkSafe() && !handWait(dt)) cam.tx += scrollSpeed() * dt;
   const wx = activeWaveX(); if (wx != null && cam.tx < wx - 30) cam.tx = wx - 30; // kovalamaca dalgası kamerayı iter
   if(nRun.arena&&!nRun.done){
     cam.tx=Math.min(cam.tx,nRun.left-50)
