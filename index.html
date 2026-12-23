@@ -2,6 +2,26 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8" />
+<script>
+/* DİL: ?lang=en / ?lang=tr bağlantısı > oyuncunun seçimi > cihazın dili (Türkçe değilse İngilizce) */
+var SR_EN = (function () {
+  var k = 'skyrush_lang', v = null, m = /[?&]lang=(tr|en)\b/.exec(location.search);
+  try {
+    v = localStorage.getItem(k);
+    if (m) { localStorage.setItem(k, m[1]); if (localStorage.getItem(k) === m[1]) { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u.href); } }
+  } catch (e) {}
+  if (m) v = m[1];
+  if (v !== 'tr' && v !== 'en') v = /^tr\b/i.test(navigator.language || 'tr') ? 'tr' : 'en';
+  return v === 'en';
+})(), SR_LOC = SR_EN ? 'en-US' : 'tr-TR';
+document.documentElement.lang = SR_EN ? 'en' : 'tr';
+function srSwitchLang() {
+  // Seçim adresle taşınır: kayıt diske yetişmeden sayfa yenilenirse eski dil okunabiliyordu
+  var to = SR_EN ? 'tr' : 'en', u = new URL(location.href);
+  try { localStorage.setItem('skyrush_lang', to); } catch (e) {}
+  u.searchParams.set('lang', to); location.replace(u.href);
+}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#11131C" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -624,7 +644,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #startScreen #nav{top:1.6%;left:4%;right:4%;justify-content:space-between;gap:2cqw}
  #startScreen #nav button{height:10cqw;font-size:5.33cqw;padding:0 2.4cqw;gap:1.7cqw}
  #startScreen #nav i{height:5cqw;width:5cqw}
- #nav #shardMenu{font-size:5cqw}
+ #nav #shardMenu{font-size:4.6cqw}
+ #startScreen #nav{gap:1.3cqw}
+ #startScreen #nav button{white-space:nowrap;padding:0 1.8cqw;gap:1.2cqw;font-size:4.7cqw}
+ #startScreen #nav #hangarBtn i,#startScreen #nav #guideBtn i{height:4.4cqw;width:4.4cqw;flex:none}
  #startScreen #picker{top:46%;width:100%;left:0;background:#100f2cf0;height:15%;display:flex;align-items:center;flex-direction:column;justify-content:center}
  #startScreen #pname{font-size:5cqw;gap:3cqw}
  #startScreen #pname i{height:5cqw;width:5cqw}
@@ -794,6 +817,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="nav">
  <button id="hangarBtn"><i data-i="shirt"></i>HANGAR <b id="shardMenu"></b></button>
  <button id="guideBtn"><i data-i="book"></i>REHBER</button>
+ <button id="langBtn" type="button"></button>
  <button id="vol" aria-label="Ses efektleri" title="Ses efektleri (M)"><i data-i="sound"></i></button>
  <button id="track" aria-label="Müzik" title="Müzik (N)"><i data-i="note"></i></button>
 </div>
@@ -839,7 +863,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="title small" id="firstTitle">HOŞ GELDİN</div>
     <div class="sub">Kontrolleri kısa derslerle öğrenmek ister misin? Bu soru bir daha sorulmaz; EĞİTİM menüde her zaman açık.</div>
     <button class="btn" id="firstTutBtn">HIZLI EĞİTİM</button>
-    <button class="btn ghost" id="firstRunBtn">DOĞRUDAN KOŞ</button>
+    <div class="row2"><button class="btn ghost" id="firstRunBtn">DOĞRUDAN KOŞ</button><button class="btn ghost" id="firstLangBtn" type="button"></button></div>
     <div class="sub" id="firstKeys"></div>
   </div>
 
@@ -895,16 +919,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </div>
 
 <script>
+if (SR_EN) (function () { // sayfadaki sabit yazılar
+  var H = {"Bu oyun bir web tarayıcısında çalışır. Şu an dosya önizlemesi açık ve oyunu başlatamıyor.":"This game runs in a web browser. You are looking at a file preview, which cannot start the game.","Dosyayı":"Open the file in","ya da":"or","ile aç, veya oyunun bağlantısını kullan.":", or use the link to the game.","↻ En iyi deneyim için cihazını yatay çevir":"↻ Turn your device sideways for the best experience","SÜPER":"SUPER","ZIPLA":"JUMP","SÜPÜR":"KICK","ATEŞ":"FIRE","SES":"SFX","MÜZ":"MUS","REHBER":"GUIDE","Ses efektleri":"Sound effects","Ses efektleri (M)":"Sound effects (M)","Müzik":"Music","Müzik (N)":"Music (N)","BÖLÜM":"LEVEL","SONSUZ":"ENDLESS","GÜNLÜK PARKUR":"DAILY RUN","EĞİTİM":"TUTORIAL","Önceki karakter":"Previous character","Sonraki karakter":"Next character","Ustalık rozetleri":"Mastery badges","// SİNYAL KAYBI":"// SIGNAL LOST","DÜŞTÜN!":"YOU FELL!","★ YENİ REKOR ★":"★ NEW RECORD ★","AYNI PARKUR":"SAME COURSE","YENİ PARKUR":"NEW COURSE","MENÜ":"MENU","// HEDEFE ERİŞİLDİ":"// GOAL REACHED","TAMAM!":"COMPLETE!","TEKRAR OYNA":"PLAY AGAIN","// İLK UÇUŞ":"// FIRST FLIGHT","HOŞ GELDİN":"WELCOME","Kontrolleri kısa derslerle öğrenmek ister misin? Bu soru bir daha sorulmaz; EĞİTİM menüde her zaman açık.":"Want to learn the controls in a few short lessons? We only ask once; TUTORIAL is always there in the menu.","HIZLI EĞİTİM":"QUICK TUTORIAL","DOĞRUDAN KOŞ":"JUST RUN","// SİSTEM BEKLEMEDE":"// SYSTEM ON HOLD","MOLA":"PAUSED","Devam: P / Esc • Baştan: R • Ana menü: Q":"Resume: P / Esc • Restart: R • Main menu: Q","MÜZİK":"MUSIC","CRT EFEKTİ":"CRT EFFECT","SARSINTI":"SHAKE","GRAFİK":"GRAPHICS","OTO ATEŞ":"AUTO FIRE","DOKUNMATİK":"TOUCH SIZE","YARDIM MODU":"ASSIST MODE","KANCA":"HOOK","FLAŞ AZALTMA":"REDUCE FLASH","Veri duvarı %30 yavaş; duvara ilk 2 temas kurtarır. Bu modda rekor yazılmaz.":"The data wall is 30% slower and your first 2 touches are forgiven. Records are not saved in this mode.","ZIPLA: havada zıpla tutun, ipteyken zıpla fırla. OTO: yalnızca zıpla, gerisi kendiliğinden.":"JUMP: jump in mid-air to grab, jump again on the rope to fling. AUTO: just jump, the rest is automatic.","Tam ekran parlamalar sönük ve yavaş, yanıp sönmeler yavaş, sarsıntı yarıya.":"Full-screen flashes are dimmer and slower, blinking is slower, shake is halved.","YARDIM: duvar yavaş, 2 kez kurtarır, rekor yazılmaz · FLAŞ AZALTMA: parlama ve yanıp sönme azalır":"ASSIST: slower wall, 2 saves, no records · REDUCE FLASH: less flashing and blinking","TOHUM":"SEED","TOHUM KODU":"SEED CODE","OYNA":"PLAY","DEVAM":"RESUME","BAŞTAN BAŞLA":"START OVER","ANA MENÜ":"MAIN MENU","// SİBER-ATÖLYE":"// CYBER WORKSHOP","VERİ PARÇACIĞI":"DATA SHARDS","// KROMALAR":"// CHROMAS","// DASH İZİ BİÇİMİ":"// DASH TRAIL STYLE","// PASİF SİBER-MODÜLLER":"// PASSIVE CYBER MODULES","GERİ":"BACK","// SAHA EL KİTABI":"// FIELD MANUAL","ROBOT ARŞİVİ":"ROBOT ARCHIVE"};
+  var w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT), n, t;
+  while ((n = w.nextNode())) { t = n.nodeValue.trim(); if (Object.prototype.hasOwnProperty.call(H, t)) n.nodeValue = n.nodeValue.replace(t, function () { return H[t]; }); }
+  document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(function (e) { ['title', 'aria-label', 'placeholder'].forEach(function (a) { var v = e.getAttribute(a); if (v && Object.prototype.hasOwnProperty.call(H, v)) e.setAttribute(a, H[v]); }); });
+  var nv = document.getElementById('nv'); if (nv) nv.setAttribute('aria-label', 'Robot archive');
+})();
+</script>
+<script>
 window.__srBooted = false;
 window.addEventListener('error', function (e) {
   if (window.__srBooted) return;
   try {
     var n = document.getElementById('nojs'); if (!n) return;
     var esc = function (t) { return String(t || '').replace(/[<>&]/g, ''); };
-    n.innerHTML = '<b>SKY RUSH</b><p>Oyun bu tarayıcıda başlatılamadı.</p>' +
-      '<p style="color:#ff9cc8;font-size:.85em">' + esc(e.message) + (e.lineno ? ' (satır ' + e.lineno + ')' : '') + '</p>' +
+    n.innerHTML = (SR_EN?'<b>SKY RUSH</b><p>The game could not start in this browser.</p>':'<b>SKY RUSH</b><p>Oyun bu tarayıcıda başlatılamadı.</p>') +
+      '<p style="color:#ff9cc8;font-size:.85em">' + esc(e.message) + (e.lineno ? (SR_EN?' (line ':' (satır ') + e.lineno + ')' : '') + '</p>' +
       '<p style="font-size:.72em;opacity:.7">' + esc(navigator.userAgent) + '</p>' +
-      '<p>Tarayıcıyı güncelleyip yeniden dene ya da bu ekranın görüntüsünü geliştiriciye gönder.</p>';
+      (SR_EN?'<p>Update your browser and try again, or send a screenshot of this screen to the developer.</p>':'<p>Tarayıcıyı güncelleyip yeniden dene ya da bu ekranın görüntüsünü geliştiriciye gönder.</p>');
   } catch (_) {}
 });
 </script>
@@ -1743,15 +1776,15 @@ const persist = () => { try { localStorage.setItem('skyrush_r1_save', JSON.strin
 // Görünüm & atkı temaları: ramp = kombo arttıkça iz/atkı rengi (düşük → orta → yüksek)
 // Little Star kromaları kendi renklerini charRamp üzerinden alır.
 const THEME_LIST = [
-  { id: 'cyan', name: 'NEON COMET', cost: 0, desc: 'Ana tasarım · turkuaz kuyruklu yıldız atkısı', scarf: [56, 189, 248], ramp: [[56, 189, 248], [251, 191, 36], [248, 250, 252]], hair: null },
+  { id: 'cyan', name: 'NEON COMET', cost: 0, desc: (SR_EN?'Original design · turquoise comet scarf':'Ana tasarım · turkuaz kuyruklu yıldız atkısı'), scarf: [56, 189, 248], ramp: [[56, 189, 248], [251, 191, 36], [248, 250, 252]], hair: null },
 ];
 const MOD_LIST = [
-  { id: 'shield', name: 'BAŞLANGIÇ KALKANI', cost: [50, 130, 260],
-    desc: ['Oyuna 1 Siber-Kalkan ile başla', 'Oyuna 2 kalkanla başla (kapasite 2)', 'Oyuna 3 kalkanla başla (kapasite 3)'] },
-  { id: 'charge', name: 'HIZLI ŞARJ', cost: [50, 130, 260],
-    desc: ['Süper Mod 60 yerine 52 parçacıkla şarj olur', 'Süper Mod 44 parçacıkla şarj olur', '44 parçacık + süper uçuş süresi +%20'] },
-  { id: 'magnet', name: 'ÇEKİRDEK MIKNATISI', cost: [50, 130, 260],
-    desc: ['Yakındaki Veri Parçacıklarını çeker (kısa menzil) • Süper +15 parçacık ister', 'Mıknatıs menzili orta • Süper +30 parçacık ister', 'Mıknatıs menzili geniş • Süper +45 parçacık ister'] },
+  { id: 'shield', name: (SR_EN?'STARTING SHIELD':'BAŞLANGIÇ KALKANI'), cost: [50, 130, 260],
+    desc: [(SR_EN?'Start with 1 Cyber Shield':'Oyuna 1 Siber-Kalkan ile başla'), (SR_EN?'Start with 2 shields (capacity 2)':'Oyuna 2 kalkanla başla (kapasite 2)'), (SR_EN?'Start with 3 shields (capacity 3)':'Oyuna 3 kalkanla başla (kapasite 3)')] },
+  { id: 'charge', name: (SR_EN?'FAST CHARGE':'HIZLI ŞARJ'), cost: [50, 130, 260],
+    desc: [(SR_EN?'Super Mode charges with 52 shards instead of 60':'Süper Mod 60 yerine 52 parçacıkla şarj olur'), (SR_EN?'Super Mode charges with 44 shards':'Süper Mod 44 parçacıkla şarj olur'), (SR_EN?'44 shards + 20% longer super flight':'44 parçacık + süper uçuş süresi +%20')] },
+  { id: 'magnet', name: (SR_EN?'CORE MAGNET':'ÇEKİRDEK MIKNATISI'), cost: [50, 130, 260],
+    desc: [(SR_EN?'Pulls in nearby Data Shards (short range) • Super costs +15 shards':'Yakındaki Veri Parçacıklarını çeker (kısa menzil) • Süper +15 parçacık ister'), (SR_EN?'Medium magnet range • Super costs +30 shards':'Mıknatıs menzili orta • Süper +30 parçacık ister'), (SR_EN?'Wide magnet range • Super costs +45 shards':'Mıknatıs menzili geniş • Süper +45 parçacık ister')] },
 ];
 const theme = () => {
   if(save.char!==5)return THEME_LIST[0];
@@ -1778,15 +1811,15 @@ const ASSIST = { wall: 0.7, saves: 2 };
 // TK-24: ustalık rozetleri. Bit 1 HASARSIZ (boss dahil hiç isabet yok; kalkanın emdiği isabet de sayılır),
 // bit 2 AKIŞ USTASI (seviyenin platformlarının ≥ %50'si akış kademesi ≥ 3'te, yani kombo ×8 ve üstündeyken kazanıldı),
 // bit 4 TAM ARŞİV (bölümün tüm altın çipleri). Eğitim, yardım modu ve günlük parkurda rozet yazılmaz.
-const BADGES = [{ id: 0, key: 'nohit', bit: 1, name: 'HASARSIZ' }, { id: 1, key: 'flow', bit: 2, name: 'AKIŞ USTASI' }, { id: 2, key: 'archive', bit: 4, name: 'TAM ARŞİV' }];
+const BADGES = [{ id: 0, key: 'nohit', bit: 1, name: (SR_EN?'NO DAMAGE':'HASARSIZ') }, { id: 1, key: 'flow', bit: 2, name: (SR_EN?'FLOW MASTER':'AKIŞ USTASI') }, { id: 2, key: 'archive', bit: 4, name: (SR_EN?'FULL ARCHIVE':'TAM ARŞİV') }];
 const BADGE_FLOW = { tier: 3, share: 0.5 };
-const TRAILS = [{ id: 'line', name: 'ÇİZGİ', need: 0 }, { id: 'pixel', name: 'PİKSEL', need: 3 }, { id: 'star', name: 'YILDIZ', need: 6 }, { id: 'glitch', name: 'GLİTCH', need: 9 }];
+const TRAILS = [{ id: 'line', name: (SR_EN?'LINE':'ÇİZGİ'), need: 0 }, { id: 'pixel', name: (SR_EN?'PIXEL':'PİKSEL'), need: 3 }, { id: 'star', name: (SR_EN?'STAR':'YILDIZ'), need: 6 }, { id: 'glitch', name: (SR_EN?'GLITCH':'GLİTCH'), need: 9 }];
 const runBadge = { hit: false, flowFloors: 0, lastHi: 0, got: 0, fresh: 0 };
 const badgeCount = () => { let n = 0; for (const k in save.badges) { let m = save.badges[k] | 0; while (m) { n += m & 1; m >>= 1; } } return n; };
 const trailOK = (id) => { const t = TRAILS.find((x) => x.id === id); return !!t && badgeCount() >= t.need; };
 const trailStyle = () => (trailOK(save.trail) ? save.trail : 'line');
 let runAssist = false, assistSaves = 0; // runAssist: koşu boyunca bir an bile açık olduysa true (rekor yazılmaz)
-const SHAKE_NAME = ['NORMAL', 'DÜŞÜK', 'KAPALI'];
+const SHAKE_NAME = ['NORMAL', (SR_EN?'LOW':'DÜŞÜK'), (SR_EN?'OFF':'KAPALI')];
 // Mobil dokunsal geri bildirim (destekleyen tarayıcılarda)
 const buzz = (pat) => { if (!isTouch) return; try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) {} };
 let menuPanel = ''; // açık menü paneli: '' | 'hangar' | 'guide'
@@ -2231,7 +2264,7 @@ const nxBox=$('nv'),nxPanel=$('nvPanel')
 let nxOpen=false,nRun={}
 const stageRun=()=>mode==='stage'&&!tutorialOn
 const nxChapter=(lv=stageLevel)=>(lv-1)%5
-const bossName=(lv=stageLevel)=>neonNames[8+nxChapter(lv)].toLocaleUpperCase('tr')
+const bossName=(lv=stageLevel)=>neonNames[8+nxChapter(lv)].toLocaleUpperCase(SR_LOC)
 function nxClose(){nxBox.hidden=true;nxOpen=false}
 nxBox.addEventListener('pointerdown',e=>e.stopPropagation())
 nxPanel.onclick=e=>{if(e.target.closest('button'))nxClose()}
@@ -2301,7 +2334,7 @@ function nxTick(dt){
   let danger=s>1.12&&s<2.65;
   const py=p.y-nRun.base;  let zone=nRun.kind===0?Math.abs(p.x-nRun.wave)<21&&py>-34:nRun.kind===1?py>-15&&s<1.72:nRun.kind===2?Math.abs(p.x-nRun.target)<36&&s<1.68:Math.abs(p.x-nRun.wave)<29&&Math.abs(py-21-(-64+Math.sin(s*5)*39))<31
   if(danger&&zone&&nRun.taken!==phase){nRun.taken=phase;nxHit(p.x+5)}
-  if(nRun.kind===3&&phase===1&&!nRun.lift){p.superReady=true;nRun.lift=true;nxMsg('SÜPER UÇUŞ  •  E')}
+  if(nRun.kind===3&&phase===1&&!nRun.lift){p.superReady=true;nRun.lift=true;nxMsg((SR_EN?'SUPER FLIGHT  •  E':'SÜPER UÇUŞ  •  E'))}
   // TK-03: saldırı evrelerine boss sesleri — döngü başına her biri en fazla bir kez
   if(nRun.phase!==nRun.oldPhase){nRun.oldPhase=nRun.phase;nRun.cue=0;Sfx.bossWarn(2)}
   if(s>=.82&&!(nRun.cue&1)){nRun.cue|=1;Sfx.bossCharge()}
@@ -2324,12 +2357,12 @@ function nxTick(dt){
 }
 
 // Handmade pixel atlas. 21 rows, eight poses; nearest-neighbour throughout.
-const neonNames=['Jelly','Magnet','Mimic','Echo','Weaver','Puff','Conductor','Lantern','Fare Kral','Ana Fırın','Gözetmen','Fırtına Ejderhası','Boş Taç','Blink','Byte','Prizma','Razorwing','Rhino','Boiler','Pusu','Glitch']
+const neonNames=['Jelly','Magnet','Mimic','Echo','Weaver','Puff','Conductor','Lantern',(SR_EN?'Rat King':'Fare Kral'),(SR_EN?'Main Furnace':'Ana Fırın'),(SR_EN?'Overseer':'Gözetmen'),(SR_EN?'Storm Dragon':'Fırtına Ejderhası'),(SR_EN?'Hollow Crown':'Boş Taç'),'Blink','Byte',(SR_EN?'Prism':'Prizma'),'Razorwing','Rhino','Boiler',(SR_EN?'Ambush':'Pusu'),'Glitch']
 const neoIds={flyer:13,walker:14,turret:15,diver:16,brute:17,miner:18,lurker:19,thief:20};
 // TK-08: düşman türü (ölüm ekranı ve arşiv aynı adı gösterir: "Byte · Siber Köpek" / "BYTE · SİBER KÖPEK")
-const ENEMY_KIND={flyer:'Dron',walker:'Siber Köpek',turret:'Taret',diver:'Dalgıç',brute:'Gergedan',miner:'Şok Mayıncısı',lurker:'Tavan Pusucusu',thief:'Veri Hırsızı'};
-const TR_NAMES=new Set(['Prizma','Pusu']); // Türkçe adlar büyük harfte İ kuralıyla; diğerleri özel ad (BLINK, GLITCH)
-const enemyLabel=(type,up)=>{const n=neonNames[neoIds[type]],k=ENEMY_KIND[type];return up?(TR_NAMES.has(n)?n.toLocaleUpperCase('tr'):n.toUpperCase())+' · '+k.toLocaleUpperCase('tr'):n+' · '+k}
+const ENEMY_KIND={flyer:(SR_EN?'Drone':'Dron'),walker:(SR_EN?'Cyber Hound':'Siber Köpek'),turret:(SR_EN?'Turret':'Taret'),diver:(SR_EN?'Diver':'Dalgıç'),brute:(SR_EN?'Charger':'Gergedan'),miner:(SR_EN?'Shock Miner':'Şok Mayıncısı'),lurker:(SR_EN?'Ceiling Lurker':'Tavan Pusucusu'),thief:(SR_EN?'Data Thief':'Veri Hırsızı')};
+const TR_NAMES=new Set([(SR_EN?'Prism':'Prizma'),(SR_EN?'Ambush':'Pusu')]); // Türkçe adlar büyük harfte İ kuralıyla; diğerleri özel ad (BLINK, GLITCH)
+const enemyLabel=(type,up)=>{const n=neonNames[neoIds[type]],k=ENEMY_KIND[type];return up?(TR_NAMES.has(n)?n.toLocaleUpperCase(SR_LOC):n.toUpperCase())+' · '+k.toLocaleUpperCase(SR_LOC):n+' · '+k}
 const neoSheets=[];
 function neoBake(){
  const sheet=cacheCanvas();sheet.width=512;sheet.height=64*21;
@@ -3140,7 +3173,7 @@ function drawBossPhaseFx(g, k, info) {
     box(fx+4,y+17,96,2,color);
     box(fx-4,y-13,4,26,color);
     box(fx+104,y-13,4,26,color);
-    ptext('FAZ 2',fx+52,y,{align:'center',sc:3,color:'#F8FAFC'});
+    ptext((SR_EN?'PHASE 2':'FAZ 2'),fx+52,y,{align:'center',sc:3,color:'#F8FAFC'});
   } finally { g.restore(); }
 }
 function stageBot(o){
@@ -3177,21 +3210,21 @@ const bossInfo=()=>({name:bossName(),chapter:nxChapter(),color:nxColor[nxChapter
 function guardHit(e,kind,amount){
  if(e.dead||nRun.done||e!==nRun.guard)return
  if(kind==='SUPER'){if(e.lastSuper===p.sup)return;e.lastSuper=p.sup}
- if(kind==='ATEŞ'){
+ if(kind===(SR_EN?'FIRE':'ATEŞ')){
   shots.hit++
   // TK-25: zırh — hasar vermeyen isabette yalnız hafif geri bildirim (freeze / sarsıntı yok)
   const armor=BOSS_FIRE_ARMOR[nxChapter()]||1
   e.fireAcc=(e.fireAcc||0)+1
   if(e.fireAcc<armor-1e-6){
    for(let i=0;i<4;i++)spark(e.x,e.y,rand(-140,140),rand(-140,60),i%2?'#ffffff':'#9aa3b8')
-   if(!(e.armorT>elapsed)){e.armorT=elapsed+.3;Sfx.block();popText('ZIRH',{world:true,x:e.x,y:e.y-30,vy:-30,size:11,life:.4,color:'#9aa3b8'})}
+   if(!(e.armorT>elapsed)){e.armorT=elapsed+.3;Sfx.block();popText((SR_EN?'ARMOR':'ZIRH'),{world:true,x:e.x,y:e.y-30,vy:-30,size:11,life:.4,color:'#9aa3b8'})}
    return
   }
   e.fireAcc-=armor
  }
  e.hp=Math.max(0,e.hp-amount);e.flash=1;e.cv=.25
- const col=kind==='ATEŞ'?'#78eaff':'#ffd775'
- addShake(kind==='ATEŞ'?1.5:4);freeze(kind==='ATEŞ'?.025:.052);buzz(18)
+ const col=kind===(SR_EN?'FIRE':'ATEŞ')?'#78eaff':'#ffd775'
+ addShake(kind===(SR_EN?'FIRE':'ATEŞ')?1.5:4);freeze(kind===(SR_EN?'FIRE':'ATEŞ')?.025:.052);buzz(18)
  Sfx.enemyHit();ring(e.x,e.y,6,37,col,.22);
  for(let i=0;i<14;i++)spark(e.x,e.y,rand(-235,235),rand(-240,140),i%2?col:'#fff')
  popText(kind+'  -'+amount,{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col})
@@ -3204,7 +3237,7 @@ function guardHit(e,kind,amount){
  if(e.hp>0)return
  killEnemy(e,kind);nRun.done=true;nRun.fighting=false;nRun.winAt=elapsed+.52;boss.st='dying';score+=1250;Sfx.bossDown()
  p.invuln=2;p.lock=null;ebullets.length=0;ring(e.x,e.y,10,92,'#ff91ec',.48)
- addShake(7);freeze(.08);nxMsg(bossName()+' YENİLDİ')
+ addShake(7);freeze(.08);nxMsg(bossName()+(SR_EN?' DEFEATED':' YENİLDİ'))
 }
 function drawDuel(){
  const e=nRun.guard;if(!e||e.dead)return;
@@ -3215,15 +3248,15 @@ function drawDuel(){
  ctx.fillStyle='#392b4d';ctx.fillRect(mid-w/2,y+11,w,5)
  ctx.fillStyle=e.flash>.67?'#fff':col;ctx.fillRect(mid-w/2,y+11,R(w*e.hp/e.maxHP),5)
  for(let i=1;i<e.maxHP;i++){ctx.fillStyle='#121129';ctx.fillRect(mid-w/2+R(i*w/e.maxHP),y+11,1,5)}
- const msg=boss.introT>0?'HAZIRLAN':nRun.clock%3<1.12?['ZIPLA','YÜKSEĞE','YANA KAÇ','DALGA'][nRun.kind]:(isTouch?'ATEŞ  /  ATIL  /  STOMP':'B/K ATEŞ   X ATIL   S STOMP')
+ const msg=boss.introT>0?(SR_EN?'GET READY':'HAZIRLAN'):nRun.clock%3<1.12?[(SR_EN?'JUMP':'ZIPLA'),(SR_EN?'GET HIGH':'YÜKSEĞE'),(SR_EN?'DODGE SIDEWAYS':'YANA KAÇ'),(SR_EN?'WAVE':'DALGA')][nRun.kind]:(isTouch?(SR_EN?'FIRE  /  DASH  /  STOMP':'ATEŞ  /  ATIL  /  STOMP'):(SR_EN?'B/K FIRE   X DASH   S STOMP':'B/K ATEŞ   X ATIL   S STOMP'))
  ptext(msg,mid,y+23,{align:'center',color:'#ffefa8'})
 }
 
 function nxArchive(){nxBox.hidden=false;nxOpen=true;nxPanel.scrollTop=0;
  const kindOf={};for(const t in neoIds)kindOf[neoIds[t]]=t
  let titles=neonNames.map((z,i)=>kindOf[i]?enemyLabel(kindOf[i]):z) // TK-08
- let desc=['Havada süzülür. Üstünden sek.','Yaklaşınca kendine çeker. Atıl.','Zeminden yükselir. Gözlerine bak.','Önceki yüksekliğini taklit eder.','Kablo boyunca yukarı çıkar.','Ekstra yüksekliğe sıçratır.','Yakındaki robotlara tempo verir.','Yaklaşınca görüş alanı daralır.','Zemin dalgasının üstünden atla.','Isınan zeminden yükseğe çık.','İşaret sabitlenince yana kaç.','Dalga yükselirken aşağıda kal.','Saldırılardan sıyrıl ve tacı düşür.'];desc.push('Devriye dronu. Üstünden sek.','Koşuya geçmeden önce yere eğilir.','Işığı parlayınca hareket et.','Dalış yönünü son anda değiştir.','Zırhı aşmak için arkasına geç.','Şok kürelerinden uzaklaş.','Tavana tutunur ve aniden iner.','Akışı geri almak için yakala.')
- nxPanel.innerHTML='<header><b>ROBOT ARŞİVİ</b><button data-n="back">Geri ×</button></header><div id="nxGrid">'+titles.map((z,i)=>'<div><canvas width="100" height="56"></canvas><b>'+z+'</b><small>'+desc[i]+'</small></div>').join('')+'</div><small>Her seviyenin sonunda bir boss seni bekliyor. Canını sıfırlayarak sonraki seviyeyi aç. X ile atıl, havada S ile çakıl veya B / K tuşuyla ateş et. Bosslara otomatik ateş kapalıdır.</small>'
+ let desc=[(SR_EN?'Floats in the air. Bounce off its head.':'Havada süzülür. Üstünden sek.'),(SR_EN?'Pulls you in when you get close. Dash away.':'Yaklaşınca kendine çeker. Atıl.'),(SR_EN?'Rises from the floor. Watch for its eyes.':'Zeminden yükselir. Gözlerine bak.'),(SR_EN?'Copies the height you were at a moment ago.':'Önceki yüksekliğini taklit eder.'),(SR_EN?'Climbs up along its cable.':'Kablo boyunca yukarı çıkar.'),(SR_EN?'Bounces you extra high.':'Ekstra yüksekliğe sıçratır.'),(SR_EN?'Speeds up nearby robots.':'Yakındaki robotlara tempo verir.'),(SR_EN?'Your view narrows when you get close.':'Yaklaşınca görüş alanı daralır.'),(SR_EN?'Jump over the ground wave.':'Zemin dalgasının üstünden atla.'),(SR_EN?'Get off the floor when it heats up.':'Isınan zeminden yükseğe çık.'),(SR_EN?'Dodge sideways once the marker locks.':'İşaret sabitlenince yana kaç.'),(SR_EN?'Stay low while the wave rises.':'Dalga yükselirken aşağıda kal.'),(SR_EN?'Slip past the attacks and drop the crown.':'Saldırılardan sıyrıl ve tacı düşür.')];desc.push((SR_EN?'Patrol drone. Bounce off its head.':'Devriye dronu. Üstünden sek.'),(SR_EN?'Crouches before it charges.':'Koşuya geçmeden önce yere eğilir.'),(SR_EN?'Move when its light flares.':'Işığı parlayınca hareket et.'),(SR_EN?'Change direction at the last moment of its dive.':'Dalış yönünü son anda değiştir.'),(SR_EN?'Get behind it to beat the armor.':'Zırhı aşmak için arkasına geç.'),(SR_EN?'Keep away from its shock orbs.':'Şok kürelerinden uzaklaş.'),(SR_EN?'Clings to the ceiling and drops suddenly.':'Tavana tutunur ve aniden iner.'),(SR_EN?'Catch it to win your flow back.':'Akışı geri almak için yakala.'))
+ nxPanel.innerHTML=(SR_EN?'<header><b>ROBOT ARCHIVE</b><button data-n="back">Back ×</button></header><div id="nxGrid">':'<header><b>ROBOT ARŞİVİ</b><button data-n="back">Geri ×</button></header><div id="nxGrid">')+titles.map((z,i)=>'<div><canvas width="100" height="56"></canvas><b>'+z+'</b><small>'+desc[i]+'</small></div>').join('')+(SR_EN?'</div><small>A boss waits at the end of every level. Bring its health to zero to unlock the next one. Dash with X, stomp with S in mid-air, or fire with B / K. Auto fire is off against bosses.</small>':'</div><small>Her seviyenin sonunda bir boss seni bekliyor. Canını sıfırlayarak sonraki seviyeyi aç. X ile atıl, havada S ile çakıl veya B / K tuşuyla ateş et. Bosslara otomatik ateş kapalıdır.</small>')
  nxPortraits()
 }
 function nxPortraits(){
@@ -3360,7 +3393,7 @@ function applyLevel() {
 }
 
 /* ---------- Sektörler (biyom) ve tempo fazları ---------- */
-const SECTORS = ['ALT SOKAKLAR', 'SANAYİ HATTI', 'LAZER GÜVENLİK AĞI', 'YÜKSEK İRTİFA KÖPRÜLERİ', 'HİSAR YAKLAŞIMI'];
+const SECTORS = [(SR_EN?'LOWER STREETS':'ALT SOKAKLAR'), (SR_EN?'INDUSTRIAL LINE':'SANAYİ HATTI'), (SR_EN?'LASER SECURITY GRID':'LAZER GÜVENLİK AĞI'), (SR_EN?'SKY BRIDGES':'YÜKSEK İRTİFA KÖPRÜLERİ'), (SR_EN?'CITADEL APPROACH':'HİSAR YAKLAŞIMI')];
 const segOf = (i) => Math.floor(Math.max(0, i - 1) / 10);
 const cycleOf = (i) => (mode === 'endless' ? Math.floor(segOf(i) / 5) : 0);
 function biomeOf(i) {
@@ -3408,8 +3441,8 @@ const V13 = { shaftW: 320, shaftWJ: 150, stepH: 185, shaftSteps: 5, // V18: basa
    wjHeight: 860, wellW: 300, wellStep: 130, wellLevels: 7, // V27: kuyu iç kat sayısı (3 → 7)
    arenaW: 540, chaseSpeed: 0.8, pocketDepth: 150 };
 const RHYTHM_OF_BIOME = ['silent', 'arena', 'chase', 'silent', 'arena'];
-const ZONE_NAME = { shaft: 'TIRMANIŞ BACASI', well: 'KUYU', arena: 'DÜŞMAN ARENASI', chase: 'KOVALAMACA', silent: 'SESSİZ BÖLGE' };
-const ZONE_SUB = { shaft: 'PLATFORMLARDAN YUKARI TIRMAN', well: 'STOMP İLE ZEMİNLERİ KIR', arena: 'KAPILAR KAPANDI: HEPSİNİ TEMİZLE', chase: 'VERİ DALGASI GELİYOR: DURMA!', silent: 'DÜŞMAN YOK - HASSAS ZIPLA' };
+const ZONE_NAME = { shaft: (SR_EN?'CLIMBING SHAFT':'TIRMANIŞ BACASI'), well: (SR_EN?'WELL':'KUYU'), arena: (SR_EN?'ENEMY ARENA':'DÜŞMAN ARENASI'), chase: (SR_EN?'CHASE':'KOVALAMACA'), silent: (SR_EN?'SILENT ZONE':'SESSİZ BÖLGE') };
+const ZONE_SUB = { shaft: (SR_EN?'CLIMB UP THE PLATFORMS':'PLATFORMLARDAN YUKARI TIRMAN'), well: (SR_EN?'BREAK THE FLOORS WITH STOMP':'STOMP İLE ZEMİNLERİ KIR'), arena: (SR_EN?'GATES SHUT: CLEAR THEM ALL':'KAPILAR KAPANDI: HEPSİNİ TEMİZLE'), chase: (SR_EN?'DATA WAVE INCOMING: KEEP MOVING!':'VERİ DALGASI GELİYOR: DURMA!'), silent: (SR_EN?'NO ENEMIES - PRECISE JUMPS':'DÜŞMAN YOK - HASSAS ZIPLA') };
 const WJ = { vx: 430, vy: 800, lock: 0.12, slide: 240, grip: 0.1 }; // duvar zıplaması (yalnızca dar bacada)
 const ZONE_COL = { shaft: '#38BDF8', well: '#FB923C', arena: '#F43F5E', chase: '#7DD3FC', silent: '#A78BFA' };
 
@@ -3647,7 +3680,7 @@ function arenaStep(z, dt) {
     ring(p.x, p.y - p.h * 0.5, 4, 40, '#F43F5E', 0.35);
     Object.assign(p, { x: z.gL.x + 34, y: z.plat.y, vx: 60, vy: 0, grounded: true, plat: z.plat, dash: null, stomp: null, invuln: Math.max(p.invuln, 0.6) });
     ring(p.x, p.y - p.h * 0.5, 4, 46, '#FBBF24', 0.4);
-    popText('ARENAYA DÖNDÜN', { size: 14, color: '#F43F5E', y: VH * 0.38, life: 1 });
+    popText((SR_EN?'BACK IN THE ARENA':'ARENAYA DÖNDÜN'), { size: 14, color: '#F43F5E', y: VH * 0.38, life: 1 });
   }
   // aşağı düştüyse (arenanın altında) kilitlenme yok — arena kapanır
   const outside = p.x > z.gR.x + 4 || p.y > z.plat.y + 140;
@@ -3655,13 +3688,13 @@ function arenaStep(z, dt) {
   if (z.outT > 0.8 && z.left > 0) {
     z.st = 'done'; z.gL.on = false; z.gR.on = false;
     for (const e of z.list) if (!e.dead) { e.dead = true; e.vy = -200; }
-    popText('ARENA KAPANDI', { size: 18, color: '#9aa3b8', y: VH * 0.3, life: 1.3 });
+    popText((SR_EN?'ARENA LOCKED':'ARENA KAPANDI'), { size: 18, color: '#9aa3b8', y: VH * 0.3, life: 1.3 });
     return;
   }
   if (z.left === 0 || z.t > 45) {
     z.st = 'done'; z.gL.on = false; z.gR.on = false;
     score += 300;
-    popText('ARENA TEMİZ! +300', { size: 22, color: '#FBBF24', y: VH * 0.3, life: 1.6 });
+    popText((SR_EN?'ARENA CLEAR! +300':'ARENA TEMİZ! +300'), { size: 22, color: '#FBBF24', y: VH * 0.3, life: 1.6 });
     for (let k = 0; k < 6; k++) addShard(z.x1 - 120 + (k % 3) * 26, z.plat.y - 40 - Math.floor(k / 3) * 26, k === 4 ? 5 : 1);
     if (combo.count > 0) combo.timer = C.comboTimeout;
     for (let k = 0; k < 14; k++) spark(z.gR.x, z.plat.y - rand(0, 120), rand(-200, 200), rand(-200, 100), k % 2 ? '#FBBF24' : '#ffffff');
@@ -3681,7 +3714,7 @@ function chaseStep(z, dt) {
   if (w.x >= z.x1 - 30) {
     z.done = true; z.fx = w.x; z.fade = 1; z.wave = null;
     score += 200;
-    popText('DALGADAN KAÇTIN! +200', { size: 20, color: '#7DD3FC', y: VH * 0.3, life: 1.5 });
+    popText((SR_EN?'YOU OUTRAN THE WAVE! +200':'DALGADAN KAÇTIN! +200'), { size: 20, color: '#7DD3FC', y: VH * 0.3, life: 1.5 });
     Sfx.tier();
   }
 }
@@ -3690,7 +3723,7 @@ function caughtByWave(z) {
     p.x = z.wave.x + 80; p.vx = C.maxSpeed; p.vy = -C.baseJumpVelocity; p.face = 1;
     p.grounded = false; p.plat = null; p.coyote = 0; p.hold = -1; p.dash = null; p.stomp = null;
     z.wave.x -= 60;
-    popText('DALGADAN KURTULDUN!', { size: 15, color: '#38BDF8', y: VH * 0.4, life: 1.1 });
+    popText((SR_EN?'SAVED FROM THE WAVE!':'DALGADAN KURTULDUN!'), { size: 15, color: '#38BDF8', y: VH * 0.4, life: 1.1 });
     return;
   }
   caughtByWall = true; waveCaught = true;
@@ -3703,7 +3736,7 @@ function updateZones(dt) {
   const pz = zoneAt(p.x, p.y);
   if (pz && !pz.announced && pz.type !== 'arena' && pz.type !== 'chase') {
     pz.announced = true;
-    zoneBanner(pz.type, pz.type !== 'shaft' ? null : pz.wj ? 'DUVARDAN DUVARA SEKEREK TIRMAN' : 'ÇİFT ZIPLAMAYLA BASAMAK BASAMAK TIRMAN'); // V36: kuyu / sessiz bölge kendi alt yazısını kullanır
+    zoneBanner(pz.type, pz.type !== 'shaft' ? null : pz.wj ? (SR_EN?'BOUNCE FROM WALL TO WALL TO CLIMB':'DUVARDAN DUVARA SEKEREK TIRMAN') : (SR_EN?'CLIMB STEP BY STEP WITH DOUBLE JUMPS':'ÇİFT ZIPLAMAYLA BASAMAK BASAMAK TIRMAN')); // V36: kuyu / sessiz bölge kendi alt yazısını kullanır
     if (pz.type === 'silent') { // sessiz bölge: bölgedeki düşmanlar sessizce çekilir
       for (let k = enemies.length - 1; k >= 0; k--) {
         const e = enemies[k];
@@ -3755,7 +3788,7 @@ function tryWallJump() {
   p.vx = -s * WJ.vx; p.vy = -WJ.vy; p.face = -s;
   p.hold = -1; p.ballistic = false; p.buffer = 0; jumpQueued = false;
   p.wallT = 0; p.airJumps = 1; p.wjLock = WJ.lock; p.wallJumps = (p.wallJumps || 0) + 1;
-  p.wjFlow = (p.wjFlow || 0) + 1; if (p.wjFlow % 3 === 0) addFlow(1, 'DUVAR'); // V28: her 3 duvar zıplaması +1
+  p.wjFlow = (p.wjFlow || 0) + 1; if (p.wjFlow % 3 === 0) addFlow(1, (SR_EN?'WALL':'DUVAR')); // V28: her 3 duvar zıplaması +1
   p.sy = 1.25; p.sx = 0.8; p.rot = 0;
   shockwave(p.x + s * p.w * 0.42, p.y - p.h * 0.5, -s, 1 + Math.min(p.wallJumps, 6) * 0.1);
   Sfx.wallJump(1.2, Math.min(p.wallJumps, 12)); buzz(12);
@@ -3779,14 +3812,14 @@ function openPocket(q) {
   q.open = true;
   for (const pl of q.plats) pl.hidden = false;
   score += 100;
-  popText('GİZLİ CEP! +100', { size: 20, color: '#FBBF24', y: VH * 0.3, life: 1.5 }); addFlow(2, 'GİZLİ');
+  popText((SR_EN?'SECRET ROOM! +100':'GİZLİ CEP! +100'), { size: 20, color: '#FBBF24', y: VH * 0.3, life: 1.5 }); addFlow(2, (SR_EN?'SECRET':'GİZLİ'));
   ring(q.c.x + q.c.w / 2, q.c.y + 20, 6, 70, '#FBBF24', 0.45);
   Sfx.shieldUp(); buzz([15, 20, 30]);
 }
 function revealSecret(id) {
   if (!id || secRev[id]) return;
   secRev[id] = true;
-  popText('GİZLİ YOL!', { size: 20, color: '#A78BFA', y: VH * 0.26, life: 1.5 }); addFlow(2, 'GİZLİ');
+  popText((SR_EN?'SECRET PATH!':'GİZLİ YOL!'), { size: 20, color: '#A78BFA', y: VH * 0.26, life: 1.5 }); addFlow(2, (SR_EN?'SECRET':'GİZLİ'));
   Sfx.tier();
 }
 // GİZLİ YOL: platformun üstünde, ekranın üst kenarında gizli kanca + yukarıda yarı görünmez 3 platform
@@ -4071,7 +4104,7 @@ function drawZonesBack() {
     const x0 = R(q.x0), w = R(q.x1 - q.x0), y0 = R(q.c.y + 14 - cam.y), y1 = R(q.y + 14 - cam.y);
     ctx.fillStyle = 'rgba(12,10,4,.6)'; ctx.fillRect(x0, y0, w, y1 - y0);
     ctx.fillStyle = 'rgba(251,191,36,.45)'; ctx.fillRect(x0, y0, 1, y1 - y0); ctx.fillRect(x0 + w - 1, y0, 1, y1 - y0); ctx.fillRect(x0, y0, w, 1);
-    ptext('BONUS ODASI', x0 + w / 2, y0 + 6, { color: '#FBBF24', align: 'center', outline: false });
+    ptext((SR_EN?'BONUS ROOM':'BONUS ODASI'), x0 + w / 2, y0 + 6, { color: '#FBBF24', align: 'center', outline: false });
   }
   // duvarlar ve kapılar
   for (const w of vwalls) {
@@ -4213,14 +4246,14 @@ function drawZoneHud() {
   const z = zoneAt(p.x, p.y);
   if (z && z.type === 'silent') {
     ctx.fillStyle = 'rgba(8,10,20,.2)'; ctx.fillRect(0, 0, VW, VH);
-    ptext('// SESSİZ BÖLGE', VW / 2, VH - 14, { color: '#A78BFA', align: 'center' });
+    ptext((SR_EN?'// SILENT ZONE':'// SESSİZ BÖLGE'), VW / 2, VH - 14, { color: '#A78BFA', align: 'center' });
   }
   for (const a of zones) if (a.type === 'arena' && a.st === 'fight') {
-    ptext(`ARENA: KALAN ${a.left}`, VW / 2, R(HUD_TOP) + HUD_SHIFT + 56, { sc: 2, color: NEON.mag, align: 'center', shadow: true });
+    ptext((SR_EN?`ARENA: ${a.left} LEFT`:`ARENA: KALAN ${a.left}`), VW / 2, R(HUD_TOP) + HUD_SHIFT + 56, { sc: 2, color: NEON.mag, align: 'center', shadow: true });
   }
   drawZoneStrip(); // TK-07
   const wx = activeWaveX();
-  if (wx != null && p.x - wx < 180) ptext('VERİ DALGASI', 16, VH * 0.5, { color: '#7DD3FC', shadow: true });
+  if (wx != null && p.x - wx < 180) ptext((SR_EN?'DATA WAVE':'VERİ DALGASI'), 16, VH * 0.5, { color: '#7DD3FC', shadow: true });
 }
 
 function addCracks(pl) { // her kırılan platforma sabit çatlak deseni
@@ -4571,7 +4604,7 @@ function handKit() {
   const FOE = (type, pl, fx, dy, elite) => HAND.foes.push({ type, pl, fx, dy: dy || 0, elite, done: false });
   const item = (type, x, y) => pickups.push({ type, x, y, ph: 0 });
   // Kontrol noktası: geniş platform + hız kapısı (kapı +1 can ve dolu şarjör verir)
-  const CP = (gap, dy) => { const pl = P(gap, 390, dy, { full: true }); HAND.cps.push(pl.floor); SIGN(pl, 70, 'KONTROL'); gates.push({ floor: pl.floor, x: pl.x + pl.w + 50, yc: pl.y - 92, h: 116, used: false, fx: 0 }); return pl; };
+  const CP = (gap, dy) => { const pl = P(gap, 390, dy, { full: true }); HAND.cps.push(pl.floor); SIGN(pl, 70, (SR_EN?'CHECKPOINT':'KONTROL')); gates.push({ floor: pl.floor, x: pl.x + pl.w + 50, yc: pl.y - 92, h: 116, used: false, fx: 0 }); return pl; };
   const SWING = (gap, pts, soft, mv) => {
     const a = gen.prev, ex = a.x + a.w;
     for (const [dx, dy] of pts) {
@@ -4620,7 +4653,7 @@ if (!bare) mkPlat(up.floor, up.x - 60, up.w + 40, pis.y + 80 + 40, { kind: 'spri
     for (let k = 0; k <= N; k++) addShard(L + W / 2 + (k % 2 ? 40 : -40), y + S * k + S * 0.55, k === N ? 5 : 1);
     vwalls.push({ sectorV: sv, x: L, top: y + 20, bot: bot.y + 200, dir: -1, on: true, kind: 'well' }, { sectorV: sv, x: L + W, top: y - 700, bot: bot.y - 150, dir: 1, on: true, kind: 'well' });
     zones.push({ sectorV: sv, type: 'well', x0: L - 4, x1: L + W + 6, top: y - 120, bot: bot.y + 60, cx: L + W / 2, spawnOn: [] });
-    SIGN(a, a.w - 40, isTouch ? 'ÇAKIL' : 'AŞAĞI: ÇAKIL');
+    SIGN(a, a.w - 40, isTouch ? (SR_EN?'STOMP':'ÇAKIL') : (SR_EN?'DOWN: STOMP':'AŞAĞI: ÇAKIL'));
     return bot;
   };
   const SHAFT = (N) => { // geniş baca: sağ sol basamaklar, çift zıplamayla çıkılır, üstten sağa çıkış
@@ -4657,7 +4690,7 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
   // --- 1) ÖĞRET (1-10): zıpla, basamak atla, kancayı ÖLÜMSÜZ iki yerde öğren -------------------------------
   a = P(60, 200, -20); b = P(70, 180, -30); shardArc(a, b, 5, 46);
   P(44, 92, -34); a = P(44, 92, -34); shardArc(b, a, 6, 100, 5);          // iki küçük basamak: tek zıplamada atla → ilk AKIŞ
-  a = P(60, 190, 24); SIGN(a, 140, hkHelping() ? 'SADECE ZIPLA' : hkOn() ? 'ZIPLA: TUTUN' : 'V: KANCA');
+  a = P(60, 190, 24); SIGN(a, 140, hkHelping() ? (SR_EN?'JUST JUMP':'SADECE ZIPLA') : hkOn() ? (SR_EN?'JUMP: GRAB':'ZIPLA: TUTUN') : (SR_EN?'V: HOOK':'V: KANCA'));
   // TAVAN KANCASI: altı bir sonraki platforma kadar yay — ıskalayan ölmez, geri fırlar
   { const ex = a.x + a.w;
     anchors.push({ floor: a.floor, x: ex + 75, y: a.y - 182, kind: 'ceil' });
@@ -4665,7 +4698,7 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
     b = P(175, 190, -134);
     for (let k = 0; k < 4; k++) addShard(ex + 115 + k * 30, a.y - 192 - Math.sin(k / 3 * Math.PI) * 30, k === 3 ? 5 : 1); }
   a = P(70, 150, 24); b = P(70, 260, 20); FOE('walker', b, 0.7);           // ilk düşman: geniş ve düz yerde
-  a = P(60, 190, 20); SIGN(a, 140, hkHelping() ? 'SADECE ZIPLA' : hkOn() ? 'YEŞİLDE FIRLA' : 'BOŞLUK: BIRAK');
+  a = P(60, 190, 20); SIGN(a, 140, hkHelping() ? (SR_EN?'JUST JUMP':'SADECE ZIPLA') : hkOn() ? (SR_EN?'FLING ON GREEN':'YEŞİLDE FIRLA') : (SR_EN?'SPACE: LET GO':'BOŞLUK: BIRAK'));
   mkPlat(a.floor, a.x + a.w + 10, 480, a.y + 90, { safe: true });          // GÜVENLİ SARKAÇ: altta zemin var, düşen koşarak devam eder
   CP(SWING(510, [[240, -172]], true), 0);
 
@@ -4728,7 +4761,7 @@ function hand2({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, GERGE
   // --- ÖĞRET (1-10): zemin kırılır, zemin yükselir; ikisinin de altı güvenli ---
   a = P(60, 210, -20); b = P(74, 180, -20); ARC(a, b);
   NET(b, 290); P(70, 130, -10, { kind: 'crumble' });                 // 3: kırılan, altı kapalı
-  P(74, 180, 0); a = P(80, 230, 0); SIGN(a, 180, 'BEKLE, BİN');
+  P(74, 180, 0); a = P(80, 230, 0); SIGN(a, 180, (SR_EN?'WAIT, HOP ON':'BEKLE, BİN'));
   NET(a, 150, 40); b = PISTON(230);                                  // 6-7: piston, altı kapalı
   P(74, 160, 40); a = P(70, 260, 24); FOE('walker', a, 0.7);
   CP(80, 0);
@@ -4765,8 +4798,8 @@ function hand3({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, GLASS,
   let a, b;
   // --- ÖĞRET (1-10): lazer "dur" der, cam "koş" der ---
   a = P(60, 210, -20); b = P(74, 170, -20); ARC(a, b);
-  a = P(74, 320, 0); LASER(a, 0.62); SIGN(a, 60, 'BEKLE');
-  P(74, 170, -20); a = P(74, 420, 10); GLASS(a, 0.72); SIGN(a, 60, 'HIZLAN');
+  a = P(74, 320, 0); LASER(a, 0.62); SIGN(a, 60, (SR_EN?'WAIT':'BEKLE'));
+  P(74, 170, -20); a = P(74, 420, 10); GLASS(a, 0.72); SIGN(a, 60, (SR_EN?'SPEED UP':'HIZLAN'));
   P(74, 230, -10); a = P(76, 260, 20); FOE('turret', a, 0.8);
   P(70, 120, -30); P(66, 160, -30);
   CP(80, 20);
@@ -4811,7 +4844,7 @@ function hand4({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, WIND, 
   let a, b;
   // --- ÖĞRET (1-10): akımın içinde yavaş düşersin ---
   a = P(60, 210, -20); b = P(74, 170, -20); ARC(a, b);
-  a = P(76, 330, 0); SIGN(a, 250, 'SÜZÜL'); NET(a, 380, 80);        // 3-4: ilk rüzgâr, altı kapalı
+  a = P(76, 330, 0); SIGN(a, 250, (SR_EN?'GLIDE':'SÜZÜL')); NET(a, 380, 80);        // 3-4: ilk rüzgâr, altı kapalı
   P(WIND(400), 260, 0); P(74, 170, -20);
   P(76, 330, 0); b = P(WIND(440), 270, 10);                          // 6-7: altı boş, bol paylı
   a = P(80, 170, -20); a = P(76, 230, 0); FOE('flyer', a, 0.6, -120);
@@ -4934,7 +4967,7 @@ function handCheckpoint() {
   let f = 0; for (const q of HAND.cps) if (p.lastFloor >= q) f = q;
   if (!f || (HAND.cp && HAND.cp.f >= f)) return;
   HAND.cp = { f, score, chips: chipsGot, t: elapsed };
-  popText(f === HAND.door ? 'BOSS KAPISI KAYDEDİLDİ' : 'KONTROL NOKTASI', { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
+  popText(f === HAND.door ? (SR_EN?'BOSS GATE SAVED':'BOSS KAPISI KAYDEDİLDİ') : (SR_EN?'CHECKPOINT':'KONTROL NOKTASI'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
 }
 function handResume() {
   const cp = HAND.cp, pl = cp && path.find((q) => q.floor === cp.f); if (!pl) return;
@@ -5059,11 +5092,11 @@ function heatAhead() {
 }
 // ---- Sonsuz mod sektör temaları ----
 const THEMES = [
-  { id: 'akro', name: 'AKROBASİ', w: { chZigzag: 3, chSpring: 2, chStairs: 1.6, chDropRun: 1.5 }, cr: 0.7, mv: 0.8, en: 0.9 },
-  { id: 'cokus', name: 'ÇÖKÜŞ', w: { chCrumbleRun: 3.2, chDual: 1.8, chGlass: 1.3 }, cr: 1.8, mv: 0.7, en: 1 },
-  { id: 'hiz', name: 'HIZ HATTI', w: { chDropRun: 3, chStairs: 2.2, chZigzag: 1.2 }, cr: 0.8, mv: 0.6, bo: 2.2, en: 0.85 },
-  { id: 'makine', name: 'MAKİNE', w: { chPiston: 2.6, chHookClimb: 2, chWind: 1.8 }, cr: 1, mv: 1.9, en: 1 },
-  { id: 'av', name: 'AV SAHASI', w: { chIsland: 3, chRhino: 1.6 }, cr: 0.8, mv: 0.8, en: 1.3 },
+  { id: 'akro', name: (SR_EN?'ACROBATICS':'AKROBASİ'), w: { chZigzag: 3, chSpring: 2, chStairs: 1.6, chDropRun: 1.5 }, cr: 0.7, mv: 0.8, en: 0.9 },
+  { id: 'cokus', name: (SR_EN?'COLLAPSE':'ÇÖKÜŞ'), w: { chCrumbleRun: 3.2, chDual: 1.8, chGlass: 1.3 }, cr: 1.8, mv: 0.7, en: 1 },
+  { id: 'hiz', name: (SR_EN?'SPEED LINE':'HIZ HATTI'), w: { chDropRun: 3, chStairs: 2.2, chZigzag: 1.2 }, cr: 0.8, mv: 0.6, bo: 2.2, en: 0.85 },
+  { id: 'makine', name: (SR_EN?'MACHINE':'MAKİNE'), w: { chPiston: 2.6, chHookClimb: 2, chWind: 1.8 }, cr: 1, mv: 1.9, en: 1 },
+  { id: 'av', name: (SR_EN?'HUNTING GROUND':'AV SAHASI'), w: { chIsland: 3, chRhino: 1.6 }, cr: 0.8, mv: 0.8, en: 1.3 },
 ];
 const NO_THEME = { id: '-', name: '', w: {}, cr: 1, mv: 1, bo: 1, en: 1 };
 function themeOf(i) {
@@ -5172,43 +5205,43 @@ function buildTutorial() {
 
   // 1) KOŞ & ZIPLA
   const a1 = P(80, 180, -40), a2 = P(90, 200, 10);
-  L({ title: 'KOŞ VE ZIPLA', cp: g, text: TK('D ile koş. Boşluk ile zıpla. Daha yükseğe çıkmak için basılı tut.', 'Sol pedle koş, ekranın sağına dokunup zıpla. Basılı tutarsan daha yükseğe çıkarsın.'), check: () => p.lastFloor >= a2.floor });
+  L({ title: (SR_EN?'RUN AND JUMP':'KOŞ VE ZIPLA'), cp: g, text: TK((SR_EN?'Run with D. Jump with SPACE. Hold it to jump higher.':'D ile koş. Boşluk ile zıpla. Daha yükseğe çıkmak için basılı tut.'), (SR_EN?'Run with the left pad, tap the right side to jump. Hold to jump higher.':'Sol pedle koş, ekranın sağına dokunup zıpla. Basılı tutarsan daha yükseğe çıkarsın.')), check: () => p.lastFloor >= a2.floor });
   // 2) HIZ = MENZİL
   const b1 = P(70, 440, 0), b2 = P(205, 220, 0);
-  L({ title: 'HIZ = MENZİL', cp: b1, text: 'Hızlandıkça zıplaman yükselir ve uzar. Platformun sonuna kadar koşup en son anda zıpla.', check: () => p.lastFloor >= b2.floor });
+  L({ title: (SR_EN?'SPEED = RANGE':'HIZ = MENZİL'), cp: b1, text: (SR_EN?'The faster you run, the higher and longer you jump. Run to the edge of the platform and jump at the last moment.':'Hızlandıkça zıplaman yükselir ve uzar. Platformun sonuna kadar koşup en son anda zıpla.'), check: () => p.lastFloor >= b2.floor });
   // 3) ÇİFT ZIPLAMA
   const c1 = P(70, 260, 0), c2 = P(-130, 190, -196);
-  L({ title: 'ÇİFT ZIPLAMA', cp: c1, text: TK('Havada tekrar SPACE: ÇİFT ZIPLAMA. Yüksek çıkıntının altına gel, zıpla ve havada bir daha zıpla.', 'Havadayken bir daha dokun: ÇİFT ZIPLAMA. Yüksek çıkıntıya çık.'), check: () => p.lastFloor >= c2.floor });
+  L({ title: (SR_EN?'DOUBLE JUMP':'ÇİFT ZIPLAMA'), cp: c1, text: TK((SR_EN?'SPACE again in mid-air: DOUBLE JUMP. Stand below the high ledge, jump, then jump again in the air.':'Havada tekrar SPACE: ÇİFT ZIPLAMA. Yüksek çıkıntının altına gel, zıpla ve havada bir daha zıpla.'), (SR_EN?'Tap again in mid-air: DOUBLE JUMP. Get up on the high ledge.':'Havadayken bir daha dokun: ÇİFT ZIPLAMA. Yüksek çıkıntıya çık.')), check: () => p.lastFloor >= c2.floor });
   // 4) ATILMA
   const d1 = P(70, 300, 40), d2 = P(360, 240, 0); // atılmasız menzil ~315 px
-  L({ title: 'ATILMA', cp: d1, text: TK('Zıpla, havadayken X ile ATIL: kısa, yerçekimsiz ileri hamle. Geniş boşluğu böyle geçersin.', 'Zıpla, havadayken DASH ya da sağa kaydır: kısa, yerçekimsiz ileri hamle. Geniş boşluğu böyle geçersin.') + (isTouch ? '' : ' (gamepad X / LB)'), check: () => p.lastFloor >= d2.floor });
+  L({ title: (SR_EN?'DASH':'ATILMA'), cp: d1, text: TK((SR_EN?'Jump, then DASH with X in mid-air: a short burst forward with no gravity. That is how you cross a wide gap.':'Zıpla, havadayken X ile ATIL: kısa, yerçekimsiz ileri hamle. Geniş boşluğu böyle geçersin.'), (SR_EN?'Jump, then press DASH or swipe right in mid-air: a short burst forward with no gravity. That is how you cross a wide gap.':'Zıpla, havadayken DASH ya da sağa kaydır: kısa, yerçekimsiz ileri hamle. Geniş boşluğu böyle geçersin.')) + (isTouch ? '' : ' (gamepad X / LB)'), check: () => p.lastFloor >= d2.floor });
   // 5) ÇAKILMA
   const e1 = P(70, 220, 0), e2 = P(60, 240, 0, { kind: 'crumble', stompOnly: true }), e3 = P(-(240 + 30), 470, 170);
   gate(e2);
-  L({ title: 'ÇAKILMA', cp: e1, text: TK('Kırık zemine zıpla, havadayken ↓ / S ile ÇAKIL: zemini kırar, altındaki düşmanları ezer.', 'Kırık zemine zıpla, havadayken aşağı kaydır ya da ÇAKILMA: zemini kırarsın.'), check: () => e2.broken });
+  L({ title: (SR_EN?'STOMP':'ÇAKILMA'), cp: e1, text: TK((SR_EN?'Jump onto the cracked floor and STOMP with ↓ / S in mid-air: it breaks the floor and crushes enemies below.':'Kırık zemine zıpla, havadayken ↓ / S ile ÇAKIL: zemini kırar, altındaki düşmanları ezer.'), (SR_EN?'Jump onto the cracked floor, then swipe down or press STOMP in mid-air to break it.':'Kırık zemine zıpla, havadayken aşağı kaydır ya da ÇAKILMA: zemini kırarsın.')), check: () => e2.broken });
   // 6) POGO
   const f1 = P(80, 340, 0); const gf = gate(f1);
-  L({ title: 'POGO', cp: f1, gate: gf, text: 'Düşmanın KAFASINA in: POGO sekmesi seni yükseltir, çift zıplama ve atılma yenilenir. Saldırmayan düşmana çarpmak sadece iter.', spawn: (l) => tutDog(f1, 0.62, true, l), check: (l) => !tutAlive(l).length });
+  L({ title: 'POGO', cp: f1, gate: gf, text: (SR_EN?'Land on an enemy\'s HEAD: the POGO bounce lifts you and refreshes your double jump and dash. Bumping an enemy that is not attacking only pushes you.':'Düşmanın KAFASINA in: POGO sekmesi seni yükseltir, çift zıplama ve atılma yenilenir. Saldırmayan düşmana çarpmak sadece iter.'), spawn: (l) => tutDog(f1, 0.62, true, l), check: (l) => !tutAlive(l).length });
   // 7) SÜPÜR
   const g1 = P(70, 340, 0); const gg = gate(g1);
-  L({ title: 'SÜPÜR', cp: g1, gate: gg, text: TK('Düşmanın yanında C ile SÜPÜR: iki yana dönerek tekme, 2 hasar, düşman mermilerini de siler.', 'Düşmanın yanında SÜPÜR düğmesi: iki yana dönerek tekme, 2 hasar.') + (isTouch ? '' : ' (gamepad LT)'), spawn: (l) => { tutDog(g1, 0.5, true, l); tutDog(g1, 0.75, true, l); }, check: (l) => !tutAlive(l).length });
+  L({ title: (SR_EN?'KICK':'SÜPÜR'), cp: g1, gate: gg, text: TK((SR_EN?'KICK with C next to an enemy: a spin kick to both sides, 2 damage, and it clears enemy bullets too.':'Düşmanın yanında C ile SÜPÜR: iki yana dönerek tekme, 2 hasar, düşman mermilerini de siler.'), (SR_EN?'Press KICK next to an enemy: a spin kick to both sides, 2 damage.':'Düşmanın yanında SÜPÜR düğmesi: iki yana dönerek tekme, 2 hasar.')) + (isTouch ? '' : ' (gamepad LT)'), spawn: (l) => { tutDog(g1, 0.5, true, l); tutDog(g1, 0.75, true, l); }, check: (l) => !tutAlive(l).length });
   // 8) ATEŞ + YANSITMA
   const h1 = P(70, 380, 0); const gh = gate(h1);
-  L({ title: 'ATEŞ', cp: h1, gate: gh, text: TK('B ile ATEŞ: menzildeki düşmana kilitlenir, taret 2 vuruşta düşer. İpucu: mermisine atılırsan geri yansıtırsın.', 'ATEŞ düğmesi (ya da OTO ATEŞ): taret 2 vuruşta düşer. Mermisine atılırsan geri yansıtırsın.'), spawn: (l) => { tutTurret(h1, 0.86, l); refillAmmo(); }, check: (l) => !tutAlive(l).length });
+  L({ title: (SR_EN?'FIRE':'ATEŞ'), cp: h1, gate: gh, text: TK((SR_EN?'FIRE with B: it locks on to an enemy in range, and a turret falls in 2 hits. Tip: dash into its bullet to send it back.':'B ile ATEŞ: menzildeki düşmana kilitlenir, taret 2 vuruşta düşer. İpucu: mermisine atılırsan geri yansıtırsın.'), (SR_EN?'Press FIRE (or use AUTO FIRE): a turret falls in 2 hits. Dash into its bullet to send it back.':'ATEŞ düğmesi (ya da OTO ATEŞ): taret 2 vuruşta düşer. Mermisine atılırsan geri yansıtırsın.')), spawn: (l) => { tutTurret(h1, 0.86, l); refillAmmo(); }, check: (l) => !tutAlive(l).length });
   // 9) KARŞILAMA
   const i1 = P(70, 440, 0); const gi = gate(i1);
-  L({ title: 'KARŞILAMA', cp: i1, gate: gi, text: TK('Dron kırmızı çizgiyle nişan alıp dalar. CAMGÖBEĞİ HALKA görününce ona doğru X ile atıl: sersemler, hasar almazsın.', 'Dron nişan alıp dalar. CAMGÖBEĞİ HALKA görününce ona doğru DASH: sersemler, hasar almazsın.'), spawn: (l) => tutDrone(i1.x + 300, i1.y - 110, false, l), check: () => TUT.stats.parry > 0,
+  L({ title: (SR_EN?'PARRY':'KARŞILAMA'), cp: i1, gate: gi, text: TK((SR_EN?'The drone aims with a red line, then dives. When the CYAN RING appears, dash into it with X: it gets stunned and you take no damage.':'Dron kırmızı çizgiyle nişan alıp dalar. CAMGÖBEĞİ HALKA görününce ona doğru X ile atıl: sersemler, hasar almazsın.'), (SR_EN?'The drone aims, then dives. When the CYAN RING appears, DASH into it: it gets stunned and you take no damage.':'Dron nişan alıp dalar. CAMGÖBEĞİ HALKA görününce ona doğru DASH: sersemler, hasar almazsın.')), spawn: (l) => tutDrone(i1.x + 300, i1.y - 110, false, l), check: () => TUT.stats.parry > 0,
     update: (l, dt) => { if (!l.done && !tutAlive(l).length) { l.rt = (l.rt || 0) + dt; if (l.rt > 1) { l.rt = 0; tutDrone(i1.x + 320, i1.y - 110, false, l); } } } });
   // 10) KANCA
   const j1 = P(70, 240, 0), jx = j1.x + j1.w, j2 = P(640, 240, 0);
   anchors.push({ floor: j1.floor, x: jx + 330, y: j1.y - 190, cx0: jx, cx1: j2.x });
   for (let q = 0; q < 5; q++) addShard(lerp(jx + 370, j2.x - 20, q / 4), Math.min(j1.y, j2.y) - 150 - Math.sin(q / 4 * Math.PI) * 40, 1);
-  L({ title: 'KANCA', cp: j1, text: TK('Uçuruma zıpla. Makara YEŞİLE dönünce V / F ile KANCA at, salın ve bırakıp fırla.', 'Uçuruma zıpla, havadayken TEKRAR ZIPLA: kancaya tutunursun. Yay YEŞİLKEN bir daha ZIPLA: karşıya fırlarsın.') + (isTouch ? '' : ' (gamepad RB)'), check: () => p.lastFloor >= j2.floor });
+  L({ title: (SR_EN?'HOOK':'KANCA'), cp: j1, text: TK((SR_EN?'Jump into the chasm. When the reel turns GREEN, throw your HOOK with V / F, swing, then let go to fling yourself.':'Uçuruma zıpla. Makara YEŞİLE dönünce V / F ile KANCA at, salın ve bırakıp fırla.'), (SR_EN?'Jump into the chasm and JUMP AGAIN in mid-air to grab the hook. JUMP once more while the arc is GREEN to fling yourself across.':'Uçuruma zıpla, havadayken TEKRAR ZIPLA: kancaya tutunursun. Yay YEŞİLKEN bir daha ZIPLA: karşıya fırlarsın.')) + (isTouch ? '' : ' (gamepad RB)'), check: () => p.lastFloor >= j2.floor });
   // 11) AKIŞ
   const k1 = P(70, 320, 0); let kl = null;
   for (let q = 0; q < 6; q++) kl = P(46, 54, -26);
   const k2 = P(60, 300, -10); const gk = gate(k2);
-  L({ title: 'AKIŞ', cp: k1, gate: gk, retry: true, flowT: 3, text: 'TEK ZIPLAMADA 2+ PLATFORM aşarsan AKIŞ artar (x2, x3…). Hızla koşup basamakların birkaçını tek seferde atla. Hedef: AKIŞ x3.', check: () => combo.count + 1 >= 3 });
+  L({ title: (SR_EN?'FLOW':'AKIŞ'), cp: k1, gate: gk, retry: true, flowT: 3, text: (SR_EN?'Clear 2+ PLATFORMS IN ONE JUMP and your FLOW goes up (x2, x3...). Run fast and skip several steps at once. Goal: FLOW x3.':'TEK ZIPLAMADA 2+ PLATFORM aşarsan AKIŞ artar (x2, x3…). Hızla koşup basamakların birkaçını tek seferde atla. Hedef: AKIŞ x3.'), check: () => combo.count + 1 >= 3 });
   // 12) AKIŞ = HIZ (demo)
   const m0 = P(70, 260, 0);
   orb(m0.x + m0.w + 60, m0.y - 120);
@@ -5220,30 +5253,30 @@ function buildTutorial() {
   for (let q = 0; q < 4; q++) m = P(q === 0 ? 120 : 70, 96, 56);
   const mr = P(80, 1300, 0); const gm = gate(mr);                            // uzun hız pisti
   for (let q = 0; q < 16; q++) addShard(mr.x + 120 + q * 70, mr.y - 40, q % 5 === 4 ? 5 : 1);
-  L({ title: 'AKIŞ = HIZ', cp: m0, gate: gm, retry: true, flowT: 3.2, demo: true, doneText: 'OVERDRIVE! Hızlandın, düşmanlar da sertleşti. Şimdi pistte koşmaya devam et: AKIŞ sönünce hızın birkaç saniyede yavaşça normale döner.',
-    text: 'AKIŞ YÜKSELDİKÇE HIZLANIRSIN ve düşmanlar sertleşir. Küreler (+2), pogo (+2) ve basamak atlayarak AKIŞ\'ı x8 (OVERDRIVE) yap, hız göstergesini izle.',
+  L({ title: (SR_EN?'FLOW = SPEED':'AKIŞ = HIZ'), cp: m0, gate: gm, retry: true, flowT: 3.2, demo: true, doneText: (SR_EN?'OVERDRIVE! You got faster, and so did the enemies. Keep running down the track: when FLOW runs out, your speed eases back to normal over a few seconds.':'OVERDRIVE! Hızlandın, düşmanlar da sertleşti. Şimdi pistte koşmaya devam et: AKIŞ sönünce hızın birkaç saniyede yavaşça normale döner.'),
+    text: (SR_EN?'HIGHER FLOW MAKES YOU FASTER and enemies tougher. Use orbs (+2), pogo (+2) and skipped steps to bring FLOW to x8 (OVERDRIVE), and watch the speed gauge.':'AKIŞ YÜKSELDİKÇE HIZLANIRSIN ve düşmanlar sertleşir. Küreler (+2), pogo (+2) ve basamak atlayarak AKIŞ\'ı x8 (OVERDRIVE) yap, hız göstergesini izle.'),
     spawn: (l) => { tutDog(md, 0.55, true, l); tutDog(me, 0.55, true, l); }, check: () => combo.count + 1 >= 8 });
   // 13) AKIŞ BİTİNCE (yavaşlamayı hisset) — hız pistinin ikinci yarısı
   const n1 = P(80, 300, 0);
-  L({ title: 'YAVAŞLAMA', cp: n1, text: 'AKIŞ süresi dolunca hız birkaç saniyede yavaşça normale döner. Hızını korumak için zinciri sürdür: zıpla, öldür, kürelere uzan.', check: () => p.lastFloor >= n1.floor });
+  L({ title: (SR_EN?'SLOWING DOWN':'YAVAŞLAMA'), cp: n1, text: (SR_EN?'When the FLOW timer runs out, your speed eases back to normal over a few seconds. Keep the chain alive to stay fast: jump, take down enemies, reach for orbs.':'AKIŞ süresi dolunca hız birkaç saniyede yavaşça normale döner. Hızını korumak için zinciri sürdür: zıpla, öldür, kürelere uzan.'), check: () => p.lastFloor >= n1.floor });
   // 14) SÜPER
   const o1 = P(70, 320, 0), o2 = P(960, 340, 0);
-  L({ title: 'SÜPER', cp: o1, text: TK('SÜPER HAZIR! Zıpla, havadayken SHIFT / E ile SÜPER MOD: ileri uçar, yoluna çıkan her şeyi parçalarsın.', 'SÜPER HAZIR! Zıpla, havadayken SÜPER düğmesi: ileri uçar, yoluna çıkan her şeyi parçalarsın.') + (isTouch ? '' : ' (gamepad RT)'),
+  L({ title: (SR_EN?'SUPER':'SÜPER'), cp: o1, text: TK((SR_EN?'SUPER READY! Jump, then press SHIFT / E in mid-air for SUPER MODE: you fly forward and smash everything in your way.':'SÜPER HAZIR! Zıpla, havadayken SHIFT / E ile SÜPER MOD: ileri uçar, yoluna çıkan her şeyi parçalarsın.'), (SR_EN?'SUPER READY! Jump, then press SUPER in mid-air: you fly forward and smash everything in your way.':'SÜPER HAZIR! Zıpla, havadayken SÜPER düğmesi: ileri uçar, yoluna çıkan her şeyi parçalarsın.')) + (isTouch ? '' : ' (gamepad RT)'),
     spawn: (l) => { p.superReady = true; tutDrone(o1.x + o1.w + 300, o1.y - 90, true, l); tutDrone(o1.x + o1.w + 560, o1.y - 60, true, l); }, check: () => TUT.stats.super > 0 && p.lastFloor >= o2.floor });
   // 15-17) SENARYO — hepsi birlikte
   const s1 = P(70, 320, 0); const s2 = P(90, 320, 20); const s3 = P(345, 220, -10);
-  L({ title: 'SENARYO 1/3', cp: s1, scen: true, text: 'Hepsi birlikte! Saldıran köpeği POGO ile ya da KARŞILAYARAK geç, sonra geniş boşluğu zıpla + ATIL.', spawn: (l) => tutDog(s2, 0.7, false, l), check: () => p.lastFloor >= s3.floor });
+  L({ title: (SR_EN?'SCENARIO 1/3':'SENARYO 1/3'), cp: s1, scen: true, text: (SR_EN?'All together! Get past the attacking hound with a POGO or a PARRY, then cross the wide gap with jump + DASH.':'Hepsi birlikte! Saldıran köpeği POGO ile ya da KARŞILAYARAK geç, sonra geniş boşluğu zıpla + ATIL.'), spawn: (l) => tutDog(s2, 0.7, false, l), check: () => p.lastFloor >= s3.floor });
   const t1 = P(70, 220, 0), t2 = P(60, 240, 0, { kind: 'crumble', stompOnly: true }), t3 = P(-(240 + 30), 520, 170); gate(t2);
   const t4 = P(70, 260, 0), t4x = t4.x + t4.w, t5 = P(640, 240, 0);
   anchors.push({ floor: t4.floor, x: t4x + 330, y: t4.y - 190, cx0: t4x, cx1: t5.x });
-  L({ title: 'SENARYO 2/3', cp: t1, scen: true, text: 'ÇAKIL ve zemini kır; aşağıda taret ve mayıncı var: mermiye ATIL ya da ATEŞ et, mayınları SÜPÜR. Sonra KANCA ile uçurumu geç.',
+  L({ title: (SR_EN?'SCENARIO 2/3':'SENARYO 2/3'), cp: t1, scen: true, text: (SR_EN?'STOMP to break the floor. A turret and a miner wait below: DASH into the bullet or FIRE, and KICK the mines. Then cross the chasm with the HOOK.':'ÇAKIL ve zemini kır; aşağıda taret ve mayıncı var: mermiye ATIL ya da ATEŞ et, mayınları SÜPÜR. Sonra KANCA ile uçurumu geç.'),
     spawn: (l) => { tutTurret(t3, 0.88, l); tutMiner(t3, 0.5, l); }, check: () => p.lastFloor >= t5.floor });
   const u1 = P(70, 300, 0); orb(u1.x + u1.w + 50, u1.y - 120);
   for (let q = 0; q < 5; q++) P(46, 56, -24);
   const u2 = P(70, 340, 0); orb(u2.x + u2.w + 50, u2.y - 120);
   for (let q = 0; q < 4; q++) P(q === 0 ? 120 : 70, 96, 56);
   goalPlat = pathPlat(f, 90, 460, gen.y, { full: true, goal: true });
-  L({ title: 'SENARYO 3/3', cp: u1, scen: true, text: 'Son düzlük: dronu KARŞILA, basamakları atlayarak AKIŞ zincirini sürdür ve hızlanarak HEDEF\'e ulaş!', spawn: (l) => { tutDrone(u2.x + 200, u2.y - 110, false, l); }, check: () => false });
+  L({ title: (SR_EN?'SCENARIO 3/3':'SENARYO 3/3'), cp: u1, scen: true, text: (SR_EN?'Final stretch: PARRY the drone, skip steps to keep your FLOW chain going, and speed all the way to the GOAL!':'Son düzlük: dronu KARŞILA, basamakları atlayarak AKIŞ zincirini sürdür ve hızlanarak HEDEF\'e ulaş!'), spawn: (l) => { tutDrone(u2.x + 200, u2.y - 110, false, l); }, check: () => false });
   C.goalFloor = f;
 }
 function tutLessonAt() { let k = -1; for (let i = 0; i < TUT.lessons.length; i++) if (p.lastFloor >= TUT.lessons[i].cp.floor) k = i; return k; }
@@ -5262,12 +5295,12 @@ function tutUpdate(dt) {
   if (l.update) l.update(l, dt);
   if (!l.done && l.check(l)) {
     l.done = true; if (l.gate) l.gate.on = false;
-    popText(l.scen ? 'KONTROL NOKTASI' : 'TAMAM! İLERLE >>', { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
-    if (l.demo) { popText(`OVERDRIVE! HIZ +${Math.round((flowFx.spd - 1) * 100)}%`, { size: 24, color: '#F43F5E', y: VH * 0.3, life: 2 }); C.comboTimeout = BASE_COMBO_T; }
+    popText(l.scen ? (SR_EN?'CHECKPOINT':'KONTROL NOKTASI') : (SR_EN?'DONE! KEEP GOING >>':'TAMAM! İLERLE >>'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
+    if (l.demo) { popText((SR_EN?`OVERDRIVE! SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`OVERDRIVE! HIZ +${Math.round((flowFx.spd - 1) * 100)}%`), { size: 24, color: '#F43F5E', y: VH * 0.3, life: 2 }); C.comboTimeout = BASE_COMBO_T; }
     Sfx.tier();
   }
   // kapıya geldin ama ders tamamlanmadı → dersin başından tekrar
-  if (!l.done && l.retry && l.gate && p.x > l.gate.x - 26 && p.grounded) tutRespawn(l.demo ? 'AKIŞ x8 OLMADI: TEKRAR DENE' : 'AKIŞ x3 OLMADI: TEKRAR DENE');
+  if (!l.done && l.retry && l.gate && p.x > l.gate.x - 26 && p.grounded) tutRespawn(l.demo ? (SR_EN?'FLOW x8 MISSED: TRY AGAIN':'AKIŞ x8 OLMADI: TEKRAR DENE') : (SR_EN?'FLOW x3 MISSED: TRY AGAIN':'AKIŞ x3 OLMADI: TEKRAR DENE'));
 }
 function tutRespawn(why) {
   if (!tutorialOn) return false;
@@ -5278,7 +5311,7 @@ function tutRespawn(why) {
   cam.tx = Math.max(cam.tx, p.x - VW * C.cameraLead); cam.y = cam.target = pl.y - VH * 0.7;
   mines.length = 0; ebullets.length = 0;
   tutEnter(l);
-  popText(why + ' — DERS BAŞINA DÖNDÜN', { size: 13, color: '#FBBF24', y: VH * 0.36, life: 1.4 });
+  popText(why + (SR_EN?' — BACK TO LESSON START':' — DERS BAŞINA DÖNDÜN'), { size: 13, color: '#FBBF24', y: VH * 0.36, life: 1.4 });
   return true;
 }
 function drawTutHud() {
@@ -5289,16 +5322,16 @@ function drawTutHud() {
   for (const w of words) { if ((cur + ' ' + w).trim().length > maxCh) { lines.push(cur.trim()); cur = w; } else cur += ' ' + w; }
   if (cur.trim()) lines.push(cur.trim());
   let status = '';
-  if (l.done) status = l.scen ? '' : 'TAMAM! KAPI AÇILDI >>';
-  else if (l.demo || l.title === 'AKIŞ') status = `AKIŞ x${combo.count + 1}   HIZ +${Math.round((flowFx.spd - 1) * 100)}%   SALDIRGANLIK ${Math.round(flowFx.agg * 100)}%`;
-  else if (l.title === 'YAVAŞLAMA') status = `HIZ +${Math.round((flowFx.spd - 1) * 100)}%`;
-  if (l.done && l.demo) status = `AKIŞ x${combo.count + 1}   HIZ +${Math.round((flowFx.spd - 1) * 100)}%`;
+  if (l.done) status = l.scen ? '' : (SR_EN?'DONE! THE GATE IS OPEN >>':'TAMAM! KAPI AÇILDI >>');
+  else if (l.demo || l.title === (SR_EN?'FLOW':'AKIŞ')) status = (SR_EN?`FLOW x${combo.count + 1}   SPEED +${Math.round((flowFx.spd - 1) * 100)}%   AGGRESSION ${Math.round(flowFx.agg * 100)}%`:`AKIŞ x${combo.count + 1}   HIZ +${Math.round((flowFx.spd - 1) * 100)}%   SALDIRGANLIK ${Math.round(flowFx.agg * 100)}%`);
+  else if (l.title === (SR_EN?'SLOWING DOWN':'YAVAŞLAMA')) status = (SR_EN?`SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`);
+  if (l.done && l.demo) status = (SR_EN?`FLOW x${combo.count + 1}   SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`AKIŞ x${combo.count + 1}   HIZ +${Math.round((flowFx.spd - 1) * 100)}%`);
   const n = lines.length + (status ? 1 : 0), w = Math.min(lane, Math.max(...lines.map((q) => q.length), status.length, 30) * 6 + 24), h = 8 + n * 11;
   const x = R((VW - w) / 2), y = R(52 + HUD_TOP);
   ctx.fillStyle = 'rgba(12,14,22,.9)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = l.done ? '#4ade80' : NEON.cyan; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 2, h);
   const nLes = TUT.lessons.length;
-  ptext(`EĞİTİM ${TUT.cur + 1}/${nLes} // ${l.title}`, x + 8, y - 8, { color: l.done ? '#4ade80' : NEON.cyan });
+  ptext((SR_EN?`TUTORIAL ${TUT.cur + 1}/${nLes} // ${l.title}`:`EĞİTİM ${TUT.cur + 1}/${nLes} // ${l.title}`), x + 8, y - 8, { color: l.done ? '#4ade80' : NEON.cyan });
   lines.forEach((q, i) => ptext(q, x + w / 2, y + 9 + i * 11, { color: '#E2E8F0', align: 'center' }));
   if (status) ptext(status, x + w / 2, y + 9 + lines.length * 11, { color: l.done ? '#4ade80' : '#FBBF24', align: 'center' });
 }
@@ -5644,8 +5677,8 @@ function useStation(pl) {
   const cap = shieldCap();
   if (p.shield < cap) p.shield = cap; else score += 200;
   if (C.superEnabled) gainCore(CORE.stationGift);
-  popText('AŞIRI ŞARJ İSTASYONU', { size: 16, color: '#A78BFA', y: VH * 0.34, life: 1.8 });
-  popText(`KALKAN DOLDU + ${CORE.stationGift} SÜPER ŞARJI`, { size: 14, color: '#FFD23A', y: VH * 0.34 + 22, life: 1.8 });
+  popText((SR_EN?'OVERCHARGE STATION':'AŞIRI ŞARJ İSTASYONU'), { size: 16, color: '#A78BFA', y: VH * 0.34, life: 1.8 });
+  popText((SR_EN?`SHIELD FULL + ${CORE.stationGift} SUPER CHARGE`:`KALKAN DOLDU + ${CORE.stationGift} SÜPER ŞARJI`), { size: 14, color: '#FFD23A', y: VH * 0.34 + 22, life: 1.8 });
   ring(st.x, pl.y - 20, 6, 80, '#A78BFA', 0.5); ring(st.x, pl.y - 20, 3, 50, '#38BDF8', 0.4);
   for (let i = 0; i < 18; i++) spark(st.x + rand(-14, 14), pl.y - 4, rand(-160, 160), rand(-420, -80), i % 2 ? '#A78BFA' : '#38BDF8');
   addShake(4); Sfx.shieldUp(); Sfx.superReady(); buzz([20, 30, 40]);
@@ -5667,7 +5700,7 @@ function postWorld3(dt) {
       if (glassBumpT <= 0) {
         glassBumpT = 0.35; Sfx.bump();
         for (let k = 0; k < 6; k++) spark(g.x, p.y - rand(4, p.h), rand(-200, -40), rand(-160, 160), k % 2 ? '#7DD3FC' : '#ffffff');
-        popText('HIZ YETERSİZ', { world: true, x: g.x - 40, y: p.y - p.h - 14, size: 11, color: '#7DD3FC', life: 0.6, vy: -30 });
+        popText((SR_EN?'NOT FAST ENOUGH':'HIZ YETERSİZ'), { world: true, x: g.x - 40, y: p.y - p.h - 14, size: 11, color: '#7DD3FC', life: 0.6, vy: -30 });
       }
     }
   }
@@ -5685,24 +5718,24 @@ function breakGlass(g) {
     spawn({ type: 'debris', x: g.x, y, vx: rand(40, 260) + p.vx * 0.25, vy: rand(-220, 60), life: rand(0.5, 0.9), s: rand(3, 6), c: (y / 9 | 0) % 2 ? '#7DD3FC' : '#e6feff', g: 1100, drag: 0.6, vr: rand(-12, 12), rot: rand(0, 6) });
   for (let k = 0; k < 8; k++) spark(g.x, p.y - rand(0, p.h), rand(60, 320), rand(-220, 220), k % 2 ? '#38BDF8' : '#ffffff');
   score += C.glassScore;
-  popText(`CAM KIRILDI +${C.glassScore}`, { world: true, x: g.x + 30, y: g.y0 - 10, size: 11, color: '#7DD3FC', life: 0.7, vy: -60 });
+  popText((SR_EN?`GLASS SMASHED +${C.glassScore}`:`CAM KIRILDI +${C.glassScore}`), { world: true, x: g.x + 30, y: g.y0 - 10, size: 11, color: '#7DD3FC', life: 0.7, vy: -60 });
   addShake(3); Sfx.glass(); buzz(12);
 }
 // Hız kapısı: aktif komboyla geçilirse kombo süresi dolar, parçacık patlar, kalkan yenilenir
 function passGate(g) {
   g.used = true; g.fx = 1;
   refillAmmo();
-  if (p.hp < C.maxHp) { p.hp++; p.hpFlash = 1; popText('+1 CAN', { size: 14, color: '#F43F5E', y: VH * 0.5, life: 1 }); } // V19
+  if (p.hp < C.maxHp) { p.hp++; p.hpFlash = 1; popText((SR_EN?'+1 HEALTH':'+1 CAN'), { size: 14, color: '#F43F5E', y: VH * 0.5, life: 1 }); } // V19
   const thN = themeOf(g.floor + 1).name;
-  const title = g.mid ? '// ARA HIZ KAPISI' : `// SEKTÖR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}: ${SECTORS[biomeOf(g.floor + 1)]}${thN ? ' • ' + thN : ''}`;
+  const title = g.mid ? (SR_EN?'// MID SPEED GATE':'// ARA HIZ KAPISI') : (SR_EN?`// SECTOR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}: ${SECTORS[biomeOf(g.floor + 1)]}${thN ? ' • ' + thN : ''}`:`// SEKTÖR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}: ${SECTORS[biomeOf(g.floor + 1)]}${thN ? ' • ' + thN : ''}`);
   if (combo.count >= C.gateCombo) {
     combo.timer = C.comboTimeout; combo.pop = 1;
     gainShards(C.gateShards);
     score += C.gateScore;
     if (p.shield < shieldCap()) p.shield++;
     popText(title, { size: 14, color: '#38BDF8', y: VH * 0.22, life: 1.9 });
-    popText(`+${C.gateScore} HIZLI GEÇİŞ`, { size: 20, color: '#FBBF24', y: VH * 0.22 + 24, life: 1.9 });
-    popText(`+${C.gateShards} PARÇACIK`, { world: true, x: g.x, y: g.yc - g.h / 2 - 12, size: 14, color: '#FBBF24', life: 0.9, vy: -70 });
+    popText((SR_EN?`+${C.gateScore} FAST PASS`:`+${C.gateScore} HIZLI GEÇİŞ`), { size: 20, color: '#FBBF24', y: VH * 0.22 + 24, life: 1.9 });
+    popText((SR_EN?`+${C.gateShards} SHARDS`:`+${C.gateShards} PARÇACIK`), { world: true, x: g.x, y: g.yc - g.h / 2 - 12, size: 14, color: '#FBBF24', life: 0.9, vy: -70 });
     for (let i = 0; i < C.gateShards * 2; i++) {
       const a = Math.random() * 6.283, s = rand(140, 360);
       spawn({ type: 'star', x: g.x, y: g.yc, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.35, 0.7), s: rand(3, 6), c: i % 2 ? '#38BDF8' : '#FBBF24', g: 300, drag: 2, vr: rand(-8, 8) });
@@ -5757,7 +5790,7 @@ function updateWeapon(dt) {
   if (want && p.gunCool <= 0) {
     fireQueued = 0;
     if (p.ammo <= 0) {
-      if (!(p.dryT > 0)) { p.dryT = 0.45; Sfx.deny(); popText('ŞARJ!', { world: true, x: p.x, y: p.y - p.h - 22, size: 12, color: '#94A3B8', life: 0.5, vy: -40 }); }
+      if (!(p.dryT > 0)) { p.dryT = 0.45; Sfx.deny(); popText((SR_EN?'CHARGED!':'ŞARJ!'), { world: true, x: p.x, y: p.y - p.h - 22, size: 12, color: '#94A3B8', life: 0.5, vy: -40 }); }
       return;
     }
     let best = null, bs = Infinity;
@@ -5836,7 +5869,7 @@ function fireBlank(gx, gy) {
 }
 function toggleAutoFire() {
   save.opt.autoFire = !save.opt.autoFire; persist(); refreshButtons(); Sfx.click();
-  if (state === 'play') popText(save.opt.autoFire ? 'OTO ATEŞ AÇIK' : 'OTO ATEŞ KAPALI', { size: 16, color: save.opt.autoFire ? '#38BDF8' : '#ffffff', y: VH * 0.55, life: 0.9 });
+  if (state === 'play') popText(save.opt.autoFire ? (SR_EN?'AUTO FIRE ON':'OTO ATEŞ AÇIK') : (SR_EN?'AUTO FIRE OFF':'OTO ATEŞ KAPALI'), { size: 16, color: save.opt.autoFire ? '#38BDF8' : '#ffffff', y: VH * 0.55, life: 0.9 });
 }
 
 /* =====================================================================
@@ -5853,7 +5886,7 @@ const widthMul = () => 1 - 0.065 * tierLv();                                    
 /* ---------- Günlük parkur: tohumlu üretim (aynı gün herkes aynı parkuru görür) ---------- */
 let daily = false;
 const dailyKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const AYLAR = ['OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'];
+const AYLAR = [(SR_EN?'JAN':'OCA'), (SR_EN?'FEB':'ŞUB'), 'MAR', (SR_EN?'APR':'NİS'), 'MAY', (SR_EN?'JUN':'HAZ'), (SR_EN?'JUL':'TEM'), (SR_EN?'AUG':'AĞU'), (SR_EN?'SEP':'EYL'), (SR_EN?'OCT':'EKİ'), (SR_EN?'NOV':'KAS'), (SR_EN?'DEC':'ARA')];
 const dailyLabel = () => { const d = new Date(); return `${d.getDate()} ${AYLAR[d.getMonth()]}`; };
 let drngS = 1;
 function drngSeed() { let h = 2166136261; for (const ch of 'skyrush:' + dailyKey()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } drngS = h >>> 0; }
@@ -5876,7 +5909,7 @@ function dailyOver() {
     dr.paid = true; bonus = Math.min(60, Math.floor(p.highest / 4));
     if (bonus) { runShards += bonus; save.shards += bonus; }
   }
-  ui.overRec.textContent = (rec ? '★ GÜNÜN REKORU ★' : `GÜNÜN REKORU: ${dr.best} PLATFORM`) + (bonus ? ` • GÜNLÜK ÖDÜL ◆+${bonus}` : '');
+  ui.overRec.textContent = (rec ? (SR_EN?'★ BEST OF THE DAY ★':'★ GÜNÜN REKORU ★') : (SR_EN?`TODAY'S BEST: ${dr.best} PLATFORMS`:`GÜNÜN REKORU: ${dr.best} PLATFORM`)) + (bonus ? (SR_EN?` • DAILY REWARD ◆+${bonus}`:` • GÜNLÜK ÖDÜL ◆+${bonus}`) : '');
   ui.overRec.classList.remove('hidden');
   persist();
   return rec;
@@ -5900,7 +5933,7 @@ function firstClear() { // her seviyenin ilk tamamlanışı: 60 x seviye bonus
   save.clr = stageLevel;
   const b = 60 * stageLevel;
   runShards += b; save.shards += b;
-  popText(`İLK TAMAMLAMA ◆ +${b}`, { size: 16, color: '#FBBF24', y: VH * 0.64, life: 2.4 });
+  popText((SR_EN?`FIRST CLEAR ◆ +${b}`:`İLK TAMAMLAMA ◆ +${b}`), { size: 16, color: '#FBBF24', y: VH * 0.64, life: 2.4 });
 }
 
 /* ---------- Yay: girdi yokken aynı yayda en fazla 2 kez seker, sonra oyuncu üstünde durur ---------- */
@@ -5914,14 +5947,14 @@ function springIdle(pl) {
 
 /* ---------- İlk tur ipuçları (her biri bir kez) ---------- */
 const TIPS = [
-  () => (isTouch ? 'KOŞMAK İÇİN SOL PEDİN SAĞINA BASILI TUT' : 'KOŞMAK İÇİN D VEYA SAĞ OK TUŞUNU BASILI TUT'),
-  () => isTouch?'UZUN ATLAYIŞ İÇİN SAĞA BASILI TUT':'UZUN ATLAYIŞ İÇİN BOŞLUK TUŞUNU BASILI TUT',
-  () => isTouch?'ÇİFT ZIPLAMA İÇİN HAVADA TEKRAR DOKUN':'HAVADA BİR DAHA BOŞLUĞA BAS: ÇİFT ZIPLAMA',
-  () => 'TEK ZIPLAMADA 2+ PLATFORM = AKIŞ +1',
-  () => 'SOLDAKİ VERİ DUVARINDAN UZAKLAŞ',
-  () => (isTouch ? 'SÜPER HAZIR: SÜPER DÜĞMESİNE DOKUN' : 'SÜPER HAZIR: HAVADAYKEN SHIFT / E'),
-  () => 'LAZER SÜTUNU YANINCA BEKLE YA DA ÜSTÜNDEN ATLA',
-  () => 'HAVA AKIMI: İÇİNDE YAVAŞ DÜŞERSİN, SÜZÜLEREK GEÇ', // TK-11
+  () => (isTouch ? (SR_EN?'HOLD THE RIGHT HALF OF THE LEFT PAD TO RUN':'KOŞMAK İÇİN SOL PEDİN SAĞINA BASILI TUT') : (SR_EN?'HOLD D OR THE RIGHT ARROW TO RUN':'KOŞMAK İÇİN D VEYA SAĞ OK TUŞUNU BASILI TUT')),
+  () => isTouch?(SR_EN?'HOLD THE RIGHT SIDE FOR A LONGER JUMP':'UZUN ATLAYIŞ İÇİN SAĞA BASILI TUT'):(SR_EN?'HOLD SPACE FOR A LONGER JUMP':'UZUN ATLAYIŞ İÇİN BOŞLUK TUŞUNU BASILI TUT'),
+  () => isTouch?(SR_EN?'TAP AGAIN IN MID-AIR TO DOUBLE JUMP':'ÇİFT ZIPLAMA İÇİN HAVADA TEKRAR DOKUN'):(SR_EN?'PRESS SPACE AGAIN IN MID-AIR: DOUBLE JUMP':'HAVADA BİR DAHA BOŞLUĞA BAS: ÇİFT ZIPLAMA'),
+  () => (SR_EN?'2+ PLATFORMS IN ONE JUMP = FLOW +1':'TEK ZIPLAMADA 2+ PLATFORM = AKIŞ +1'),
+  () => (SR_EN?'KEEP AWAY FROM THE DATA WALL ON THE LEFT':'SOLDAKİ VERİ DUVARINDAN UZAKLAŞ'),
+  () => (isTouch ? (SR_EN?'SUPER READY: TAP THE SUPER BUTTON':'SÜPER HAZIR: SÜPER DÜĞMESİNE DOKUN') : (SR_EN?'SUPER READY: SHIFT / E IN MID-AIR':'SÜPER HAZIR: HAVADAYKEN SHIFT / E')),
+  () => (SR_EN?'WHEN A LASER COLUMN FIRES, WAIT OR JUMP OVER IT':'LAZER SÜTUNU YANINCA BEKLE YA DA ÜSTÜNDEN ATLA'),
+  () => (SR_EN?'UPDRAFT: YOU FALL SLOWLY INSIDE IT, SO GLIDE ACROSS':'HAVA AKIMI: İÇİNDE YAVAŞ DÜŞERSİN, SÜZÜLEREK GEÇ'), // TK-11
 ];
 const TUT_TAUGHT_TIPS = 0b101111; // TK-14: eğitimin anlattığı ipuçları — 0 koş, 1 uzun zıplama, 2 çift zıplama, 3 akış, 5 süper
 let swipeHint = null; // TK-16 (resetGame'den önce tanımlı olmalı)
@@ -5958,11 +5991,11 @@ function updateTips(dt) {
 /* ---------- Tur raporu: 10 katlık blok süreleri + son darbe ---------- */
 let secT = [], lastHit = null, armorOut = false, hookSeenT = -99; // hookSeenT: kancada son görülme (TK-04)
 // TK-08: tek ad sistemi — Robot Arşivi adı + tür (ölüm ekranı ve arşiv aynı kaynaktan: enemyLabel)
-const HIT_NAMES = { gen: 'JENERATÖR', mine: 'ŞOK MAYINI' };
+const HIT_NAMES = { gen: (SR_EN?'GENERATOR':'JENERATÖR'), mine: (SR_EN?'SHOCK MINE':'ŞOK MAYINI') };
 for (const t in ENEMY_KIND) HIT_NAMES[t] = enemyLabel(t, true);
 function noteHit(e) {
   const boss = nRun && nRun.fighting; // TK-08: boss darbesi (nxHit 'turret' türüyle gelir) boss adıyla yazılır
-  const name = boss ? bossName() : e.type && HIT_NAMES[e.type] ? HIT_NAMES[e.type] : e.life != null ? 'MERMİ' : 'LAZER';
+  const name = boss ? bossName() : e.type && HIT_NAMES[e.type] ? HIT_NAMES[e.type] : e.life != null ? (SR_EN?'BULLET':'MERMİ') : (SR_EN?'LASER':'LAZER');
   lastHit = { name, t: elapsed, kind: boss ? 'boss' : e.type ? e.type : e.life != null ? 'bullet' : 'laser' }; // kind: TK-04
 }
 function resetWorld10() { zaps.length = 0; } // buildLevel → resetWorld3 başında: üretimden önce
@@ -5987,13 +6020,13 @@ function runReport(el, won) {
   const show = parts.slice(-6).map((q) => `<span class="${q === best ? 'hi' : ''}">P${q[0]} ${fmtTime(q[1])}</span>`).join(' ');
   let cause = '';
   if (!won) {
-    if (armorOut) cause = lastHit ? `SEBEP: CAN BİTTİ → ${lastHit.name}` : 'SEBEP: CAN BİTTİ';
-    else if (waveCaught) cause = 'SEBEP: VERİ DALGASI YETİŞTİ';
-    else if (caughtByWall) cause = lastHit && elapsed - lastHit.t < 4 ? `SEBEP: ${lastHit.name} DARBESİ → DUVAR YETİŞTİ` : 'SEBEP: TEMPO KAYBI → DUVAR YETİŞTİ';
-    else cause = lastHit && elapsed - lastHit.t < 3 ? `SEBEP: ${lastHit.name} DARBESİ → BOŞLUĞA DÜŞTÜN` : 'SEBEP: BOŞLUĞA DÜŞTÜN';
+    if (armorOut) cause = lastHit ? (SR_EN?`CAUSE: OUT OF HEALTH → ${lastHit.name}`:`SEBEP: CAN BİTTİ → ${lastHit.name}`) : (SR_EN?'CAUSE: OUT OF HEALTH':'SEBEP: CAN BİTTİ');
+    else if (waveCaught) cause = (SR_EN?'CAUSE: CAUGHT BY THE DATA WAVE':'SEBEP: VERİ DALGASI YETİŞTİ');
+    else if (caughtByWall) cause = lastHit && elapsed - lastHit.t < 4 ? (SR_EN?`CAUSE: HIT BY ${lastHit.name} → CAUGHT BY THE WALL`:`SEBEP: ${lastHit.name} DARBESİ → DUVAR YETİŞTİ`) : (SR_EN?'CAUSE: TOO SLOW → CAUGHT BY THE WALL':'SEBEP: TEMPO KAYBI → DUVAR YETİŞTİ');
+    else cause = lastHit && elapsed - lastHit.t < 3 ? (SR_EN?`CAUSE: HIT BY ${lastHit.name} → FELL INTO THE VOID`:`SEBEP: ${lastHit.name} DARBESİ → BOŞLUĞA DÜŞTÜN`) : (SR_EN?'CAUSE: FELL INTO THE VOID':'SEBEP: BOŞLUĞA DÜŞTÜN');
   }
-  el.innerHTML = (parts.length ? `<div class="rk">// 10 PLATFORMLUK BLOK SÜRELERİ${parts.length > 6 ? ' (SON 6)' : ''}</div><div class="rt">${show}</div>` : '') +
-    (cause ? `<div class="rc">${cause}</div>` : '') + (mode === 'stage' ? '' : `<div class="rk">// TOHUM ${seedCode(levelSeed)}${daily ? ' (GÜNLÜK)' : ''}</div>`);
+  el.innerHTML = (parts.length ? (SR_EN?`<div class="rk">// TIME PER 10 PLATFORMS${parts.length > 6 ? (SR_EN?' (LAST 6)':' (SON 6)') : ''}</div><div class="rt">${show}</div>`:`<div class="rk">// 10 PLATFORMLUK BLOK SÜRELERİ${parts.length > 6 ? (SR_EN?' (LAST 6)':' (SON 6)') : ''}</div><div class="rt">${show}</div>`) : '') +
+    (cause ? `<div class="rc">${cause}</div>` : '') + (mode === 'stage' ? '' : (SR_EN?`<div class="rk">// SEED ${seedCode(levelSeed)}${daily ? (SR_EN?' (DAILY)':' (GÜNLÜK)') : ''}</div>`:`<div class="rk">// TOHUM ${seedCode(levelSeed)}${daily ? (SR_EN?' (DAILY)':' (GÜNLÜK)') : ''}</div>`));
 }
 
 /* ---------- TK-04: yerel ölüm nedeni istatistiği (ağ yok; ?debug=1 ile panel) ---------- */
@@ -6018,7 +6051,7 @@ function noteDeath() {
   st.floorAtDeathSum += Math.max(0, p.highest | 0);
 }
 const DEBUG_STATS = /[?&]debug=1(&|$)/.test(location.search);
-const DEATH_LABELS = { wall: 'DUVAR', wave: 'VERİ DALGASI', pit: 'ÇUKUR', 'pit-after-hook': 'KANCA → ÇUKUR', 'pit-after-hit': 'DARBE → ÇUKUR', boss: 'BOSS', laser: 'LAZER', bullet: 'MERMİ', neon: 'ROBOT', unknown: 'BİLİNMİYOR', yok: '(bölge yok)' };
+const DEATH_LABELS = { wall: (SR_EN?'WALL':'DUVAR'), wave: (SR_EN?'DATA WAVE':'VERİ DALGASI'), pit: 'ÇUKUR', 'pit-after-hook': 'KANCA → ÇUKUR', 'pit-after-hit': 'DARBE → ÇUKUR', boss: 'BOSS', laser: (SR_EN?'LASER':'LAZER'), bullet: (SR_EN?'BULLET':'MERMİ'), neon: 'ROBOT', unknown: 'BİLİNMİYOR', yok: '(bölge yok)' };
 let dbgEl = null, dbgFold = innerHeight < 500; // kısa (telefon yatay) ekranda katlı başlar
 function debugStats() {
   if (!DEBUG_STATS) return; // bayrak yoksa DOM'a hiçbir şey eklenmez
@@ -6066,7 +6099,7 @@ function perfWatch(dtReal) { // oyun içinde 4 sn boyunca ortalama kare 26 ms'yi
   if (perfAcc / perfN > 0.026) {
     perfAuto = true; // TK-05: katman için bilgi
     setGfx(true, false);
-    popText('GRAFİK: DÜŞÜK (OTOMATİK)', { size: 13, color: '#7DD3FC', y: VH * 0.7, life: 2.2 });
+    popText((SR_EN?'GRAPHICS: LOW (AUTOMATIC)':'GRAFİK: DÜŞÜK (OTOMATİK)'), { size: 13, color: '#7DD3FC', y: VH * 0.7, life: 2.2 });
   }
 }
 
@@ -6168,7 +6201,7 @@ function pollPad() {
   padKey('KeyS', b(13) || hy('KeyS', ay, 0.75, 0.45));
   padKey('KeyP', b(9));
 }
-window.addEventListener('gamepadconnected', () => { popText('GAMEPAD BAĞLANDI', { size: 14, color: '#38BDF8', y: VH * 0.45, life: 1.4 }); });
+window.addEventListener('gamepadconnected', () => { popText((SR_EN?'GAMEPAD CONNECTED':'GAMEPAD BAĞLANDI'), { size: 14, color: '#38BDF8', y: VH * 0.45, life: 1.4 }); });
 
 /* ---------- Kare / adım kancaları ---------- */
 function v10Post(dt) { // her fizik adımından sonra (oyun içinde)
@@ -6185,7 +6218,7 @@ function v10Frame(dtReal) { // her karede
 /* ---------- Menü ---------- */
 function refreshMenuV10() {
   const dr = dailyRec(), el = $('dailyMini');
-  if(el){ el.textContent=dailyLabel()+(dr.paid?'':' ◆');$('dailyBtn').title='En iyi '+dr.best+' platform'; }
+  if(el){ el.textContent=dailyLabel()+(dr.paid?'':' ◆');$('dailyBtn').title=(SR_EN?'Best: ':'En iyi ')+dr.best+(SR_EN?' platforms':' platform'); }
   const tc = $('techCard');
   if (tc) tc.classList.toggle('hidden', (save.runs | 0) >= 3); // 3 turdan sonra teknikler REHBER'de
 }
@@ -6267,7 +6300,7 @@ function goMenu() { nxClose();
 const needFirstChoice = () => !(save.runs | 0) && !save.tutDone && !save.firstChoice;
 function startStage() {
   if (!needFirstChoice()) { startGame('stage'); return; }
-  $('firstKeys').textContent = isTouch ? '' : 'Enter / 1: eğitim • Esc / 2: doğrudan koş';
+  $('firstKeys').textContent = isTouch ? '' : (SR_EN?'Enter / 1: tutorial • Esc / 2: straight to the run':'Enter / 1: eğitim • Esc / 2: doğrudan koş');
   showOnly($('firstScreen')); Sfx.click();
 }
 function firstPick(k) {
@@ -6280,15 +6313,15 @@ function firstPick(k) {
 function retryRun() { HAND.resume = HAND.on; restartSame(); } // ölüm ekranı: elle tasarlanmış bölümde son kontrol noktasından
 function restartSame() { if (!daily) forcedSeed = levelSeed; startGame(); }
 function newLevel() {
-  if (daily) { popText('GÜNLÜK PARKURDA TOHUM SABİT', { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
-  if (mode === 'stage') { popText('BÖLÜM PARKURU SABİT • R: BAŞTAN', { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
-  startGame(); popText(`YENİ PARKUR • TOHUM ${seedCode(levelSeed)}`, { size: 14, color: '#FBBF24', y: VH * 0.32 + 62, life: 2 });
+  if (daily) { popText((SR_EN?'THE DAILY RUN HAS A FIXED SEED':'GÜNLÜK PARKURDA TOHUM SABİT'), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
+  if (mode === 'stage') { popText((SR_EN?'LEVELS HAVE A FIXED COURSE • R: RESTART':'BÖLÜM PARKURU SABİT • R: BAŞTAN'), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
+  startGame(); popText((SR_EN?`NEW COURSE • SEED ${seedCode(levelSeed)}`:`YENİ PARKUR • TOHUM ${seedCode(levelSeed)}`), { size: 14, color: '#FBBF24', y: VH * 0.32 + 62, life: 2 });
 }
 function playSeed(code) {
   const v = parseSeed(code);
-  if (v == null) { popText('GEÇERSİZ TOHUM', { size: 14, color: '#F43F5E', y: VH * 0.4, life: 1.2 }); return; }
+  if (v == null) { popText((SR_EN?'INVALID SEED':'GEÇERSİZ TOHUM'), { size: 14, color: '#F43F5E', y: VH * 0.4, life: 1.2 }); return; }
   daily = false; tutorialOn = false; mode = 'endless'; // tohum kodu yalnız Sonsuz parkurları için
-  forcedSeed = v; startGame(); popText(`TOHUM ${seedCode(levelSeed)}`, { size: 14, color: '#FBBF24', y: VH * 0.32 + 62, life: 2 });
+  forcedSeed = v; startGame(); popText((SR_EN?`SEED ${seedCode(levelSeed)}`:`TOHUM ${seedCode(levelSeed)}`), { size: 14, color: '#FBBF24', y: VH * 0.32 + 62, life: 2 });
 }
 function startGame(m) {
   starImpact=-9;
@@ -6321,25 +6354,25 @@ function gameOver() {
     if (rec) best.endlessFloor = p.highest;
     if (!runAssist && score > (best.endlessScore || 0)) best.endlessScore = score;
     saveBest();
-    ui.overRec.textContent = runAssist ? 'YARDIM MODU • REKOR YAZILMADI' : rec ? '★ YENİ REKOR ★' : `REKOR: ${best.endlessFloor || 0} PLATFORM`;
+    ui.overRec.textContent = runAssist ? (SR_EN?'ASSIST MODE • RECORD NOT SAVED':'YARDIM MODU • REKOR YAZILMADI') : rec ? (SR_EN?'★ NEW RECORD ★':'★ YENİ REKOR ★') : (SR_EN?`BEST: ${best.endlessFloor || 0} PLATFORMS`:`REKOR: ${best.endlessFloor || 0} PLATFORM`);
     ui.overRec.classList.remove('hidden');
   } else {
     const L = levelBest(stageLevel); // TK-09: seçili seviyenin rekoru
     rec = !tutorialOn && !runAssist && (p.highest > L.floor || (p.highest === L.floor && score > L.score)); // TK-20
     if (rec) { L.floor = p.highest; L.score = Math.max(L.score, score); saveBest(); }
-    ui.overRec.textContent = runAssist && !tutorialOn ? 'YARDIM MODU • REKOR YAZILMADI' : '★ YENİ REKOR ★';
+    ui.overRec.textContent = runAssist && !tutorialOn ? (SR_EN?'ASSIST MODE • RECORD NOT SAVED':'YARDIM MODU • REKOR YAZILMADI') : (SR_EN?'★ NEW RECORD ★':'★ YENİ REKOR ★');
     ui.overRec.classList.toggle('hidden', !rec && !(runAssist && !tutorialOn));
   }
   ui.overStats.innerHTML =
-    `<div><b>${p.highest}</b><span>PLATFORM</span></div>` +
-    `<div><b>${score}</b><span>SKOR</span></div>` +
-    `<div><b>${combo.best}</b><span>EN UZUN ZİNCİR</span></div>`;
-  ui.overTitle.textContent = caughtByWall ? 'YAKALANDIN!' : armorOut ? 'YOK EDİLDİN!' : 'DÜŞTÜN!';
+    (SR_EN?`<div><b>${p.highest}</b><span>PLATFORMS</span></div>`:`<div><b>${p.highest}</b><span>PLATFORM</span></div>`) +
+    (SR_EN?`<div><b>${score}</b><span>SCORE</span></div>`:`<div><b>${score}</b><span>SKOR</span></div>`) +
+    (SR_EN?`<div><b>${combo.best}</b><span>LONGEST CHAIN</span></div>`:`<div><b>${combo.best}</b><span>EN UZUN ZİNCİR</span></div>`);
+  ui.overTitle.textContent = caughtByWall ? (SR_EN?'CAUGHT!':'YAKALANDIN!') : armorOut ? (SR_EN?'DESTROYED!':'YOK EDİLDİN!') : (SR_EN?'YOU FELL!':'DÜŞTÜN!');
   endRun(ui.overShards);
   runReport(ui.overInfo, false);
   if (HAND.on && HAND.cp) { HAND.cp.t = elapsed; HAND.cp.flow = Math.min(runBadge.flowFloors, HAND.cp.f); }
-  ui.retryBtn.textContent = HAND.on ? (HAND.cp ? (HAND.cp.f === HAND.door ? 'BOSS KAPISINDAN DEVAM' : `${HAND.cp.f}. PLATFORMDAN DEVAM`) : 'TEKRAR DENE') : 'AYNI PARKUR';
-  $('fresh').textContent = HAND.on ? 'BAŞTAN BAŞLA' : 'YENİ PARKUR';
+  ui.retryBtn.textContent = HAND.on ? (HAND.cp ? (HAND.cp.f === HAND.door ? (SR_EN?'CONTINUE AT BOSS GATE':'BOSS KAPISINDAN DEVAM') : (SR_EN?`CONTINUE AT PLATFORM ${HAND.cp.f}`:`${HAND.cp.f}. PLATFORMDAN DEVAM`)) : (SR_EN?'TRY AGAIN':'TEKRAR DENE')) : (SR_EN?'SAME COURSE':'AYNI PARKUR');
+  $('fresh').textContent = HAND.on ? (SR_EN?'START OVER':'BAŞTAN BAŞLA') : (SR_EN?'NEW COURSE':'YENİ PARKUR');
   $('fresh').classList.toggle('hidden',daily||tutorialOn||(HAND.on&&!HAND.cp));
   showOnly(ui.over);
 }
@@ -6353,7 +6386,7 @@ function winGame() {
   score += timeBonus;
   Sfx.win(); addShake(8);
   popText('GOAL!', { size: 60, color: '#FBBF24', life: 1.6 });
-  if (timeBonus > 0) popText(`HIZ BONUSU +${timeBonus}`, { size: 18, color: '#38BDF8', y: VH * 0.56, life: 1.6 });
+  if (timeBonus > 0) popText((SR_EN?`SPEED BONUS +${timeBonus}`:`HIZ BONUSU +${timeBonus}`), { size: 18, color: '#38BDF8', y: VH * 0.56, life: 1.6 });
   for (let i = 0; i < 160; i++) confetti(rand(cam.x, cam.x + VW), cam.y + rand(-40, VH * 0.4));
   const L = tutorialOn || runAssist ? null : levelBest(stageLevel); // TK-09: seviye rekoru; eğitim rekor yazmaz (V37) · TK-20: yardımlı koşu da
   const rec = !!L && (score > L.score || L.floor < C.goalFloor);
@@ -6364,21 +6397,21 @@ function winGame() {
     saveBest();
   }
   const finale = stageRun() && stageLevel >= LAST_LEVEL;
-  $('winTag').textContent = finale ? '// TÜM BOSSLAR YENİLDİ' : '// HEDEFE ERİŞİLDİ';
-  $('winTitle').innerHTML = finale ? 'OYUN<span>BİTTİ!</span>' : tutorialOn ? 'EĞİTİM<span>TAMAM!</span>' : 'BÖLÜM<span>TAMAM!</span>';
+  $('winTag').textContent = finale ? (SR_EN?'// ALL BOSSES DEFEATED':'// TÜM BOSSLAR YENİLDİ') : (SR_EN?'// GOAL REACHED':'// HEDEFE ERİŞİLDİ');
+  $('winTitle').innerHTML = finale ? (SR_EN?'GAME<span>COMPLETE!</span>':'OYUN<span>BİTTİ!</span>') : tutorialOn ? (SR_EN?'TUTORIAL<span>COMPLETE!</span>':'EĞİTİM<span>TAMAM!</span>') : (SR_EN?'LEVEL<span>COMPLETE!</span>':'BÖLÜM<span>TAMAM!</span>');
   ui.winStats.innerHTML =
-    `<div><b>${fmtTime(elapsed)}</b><span>SÜRE</span></div>` +
-    `<div><b>${score}</b><span>SKOR</span></div>` +
-    `<div><b>x${combo.bestMult}</b><span>EN YÜKSEK AKIŞ</span></div>` +
-    (chipsTotal > 0 && !tutorialOn ? `<div><b>${chipsGot}/${chipsTotal}</b><span>ALTIN ÇİP</span></div>` : '');
+    (SR_EN?`<div><b>${fmtTime(elapsed)}</b><span>TIME</span></div>`:`<div><b>${fmtTime(elapsed)}</b><span>SÜRE</span></div>`) +
+    (SR_EN?`<div><b>${score}</b><span>SCORE</span></div>`:`<div><b>${score}</b><span>SKOR</span></div>`) +
+    (SR_EN?`<div><b>x${combo.bestMult}</b><span>BEST FLOW</span></div>`:`<div><b>x${combo.bestMult}</b><span>EN YÜKSEK AKIŞ</span></div>`) +
+    (chipsTotal > 0 && !tutorialOn ? (SR_EN?`<div><b>${chipsGot}/${chipsTotal}</b><span>GOLD CHIPS</span></div>`:`<div><b>${chipsGot}/${chipsTotal}</b><span>ALTIN ÇİP</span></div>`) : '');
   if (!tutorialOn && !runAssist && mode === 'stage') { save.chipBest = save.chipBest || {}; save.chipBest[stageLevel] = Math.max(save.chipBest[stageLevel] | 0, chipsGot); persist(); }
   ui.winRec.classList.toggle('hidden', !(rec || timeRec));
   awardBadges(); // TK-24
-  if (runAssist && !tutorialOn) popText('YARDIM MODU • REKOR YAZILMADI', { size: 13, color: '#4ade80', y: VH * 0.64, life: 2.4 }); // TK-20
+  if (runAssist && !tutorialOn) popText((SR_EN?'ASSIST MODE • RECORD NOT SAVED':'YARDIM MODU • REKOR YAZILMADI'), { size: 13, color: '#4ade80', y: VH * 0.64, life: 2.4 }); // TK-20
   if (tutorialOn) { // V37: eğitim bitti — seviye ilerlemesi yok
-    popText('EĞİTİM TAMAMLANDI!', { size: 26, color: '#4ade80', y: VH * 0.36, life: 2.4 });
+    popText((SR_EN?'TUTORIAL COMPLETE!':'EĞİTİM TAMAMLANDI!'), { size: 26, color: '#4ade80', y: VH * 0.36, life: 2.4 });
     save.tutDone = 1; save.tut = (save.tut | 0) | TUT_TAUGHT_TIPS; persist(); // TK-14: eğitimde anlatılan ipuçları normal koşuda çıkmaz
-    ui.againBtn.textContent = 'EĞİTİMİ TEKRARLA';
+    ui.againBtn.textContent = (SR_EN?'REPLAY TUTORIAL':'EĞİTİMİ TEKRARLA');
     endRun(ui.winShards); runReport(ui.winInfo, true); refreshLevelUi();
     return;
   }
@@ -6386,12 +6419,12 @@ function winGame() {
   if (finale) { // son bölüm: toplam süre ve çipler, sonra Sonsuz mod
     let tm = 0, all = true, chips = 0;
     for (let n = 1; n <= LAST_LEVEL; n++) { const q = best.levels[n]; if (q && q.time) tm += q.time; else all = false; chips += (save.chipBest && save.chipBest[n]) | 0; }
-    ui.winStats.innerHTML += (all ? `<div><b>${fmtTime(tm)}</b><span>${LAST_LEVEL} BÖLÜM TOPLAM</span></div>` : '') + `<div><b>${chips}/${LAST_LEVEL * 3}</b><span>TÜM ÇİPLER</span></div>`;
-    ui.againBtn.textContent = 'SONSUZ MODA GEÇ';
+    ui.winStats.innerHTML += (all ? (SR_EN?`<div><b>${fmtTime(tm)}</b><span>${LAST_LEVEL} LEVELS TOTAL</span></div>`:`<div><b>${fmtTime(tm)}</b><span>${LAST_LEVEL} BÖLÜM TOPLAM</span></div>`) : '') + (SR_EN?`<div><b>${chips}/${LAST_LEVEL * 3}</b><span>ALL CHIPS</span></div>`:`<div><b>${chips}/${LAST_LEVEL * 3}</b><span>TÜM ÇİPLER</span></div>`);
+    ui.againBtn.textContent = (SR_EN?'PLAY ENDLESS MODE':'SONSUZ MODA GEÇ');
   } else {
     if (stageLevel >= save.level) save.level = stageLevel + 1;
     save.lvSel = stageLevel + 1;
-    ui.againBtn.textContent = `BÖLÜM ${stageLevel + 1} (${stageGoal(stageLevel + 1)} PLATFORM)`;
+    ui.againBtn.textContent = (SR_EN?`LEVEL ${stageLevel + 1} (${stageGoal(stageLevel + 1)} PLATFORMS)`:`BÖLÜM ${stageLevel + 1} (${stageGoal(stageLevel + 1)} PLATFORM)`);
   }
   firstClear();
   endRun(ui.winShards);
@@ -6412,8 +6445,8 @@ function awardBadges() {
   const after = badgeCount(), unlocked = TRAILS.filter((t) => t.need > before && t.need <= after);
   if (!row) return;
   const have = save.badges[stageLevel] | 0;
-  row.innerHTML = BADGES.map((b) => `<span class="${have & b.bit ? 'on' : ''}${runBadge.fresh & b.bit ? ' new' : ''}"><canvas width="18" height="18"></canvas>${b.name}${runBadge.fresh & b.bit ? ' • YENİ' : ''}</span>`).join('')
-    + unlocked.map((t) => `<span class="on new">YENİ DASH İZİ: ${t.name}</span>`).join('');
+  row.innerHTML = BADGES.map((b) => `<span class="${have & b.bit ? 'on' : ''}${runBadge.fresh & b.bit ? ' new' : ''}"><canvas width="18" height="18"></canvas>${b.name}${runBadge.fresh & b.bit ? (SR_EN?' • NEW':' • YENİ') : ''}</span>`).join('')
+    + unlocked.map((t) => (SR_EN?`<span class="on new">NEW DASH TRAIL: ${t.name}</span>`:`<span class="on new">YENİ DASH İZİ: ${t.name}</span>`)).join('');
   row.dataset.have = have;
   paintResultBadges();
   row.classList.remove('hidden');
@@ -6537,7 +6570,7 @@ function drawTrailVariant(g, style, pts, rgb) {
   return true;
 }
 function setPaused(on) {
-  if (on && state === 'play') { state = 'paused'; showOnly(ui.pause); document.querySelector('.seedbox').classList.toggle('hidden', mode === 'stage'); $('pauseHelp').textContent = 'Devam: P / Esc • Baştan: R' + (mode === 'stage' || daily ? '' : ' • Yeni parkur: G') + ' • Ana menü: Q'; const st = $('seedTxt'); if (st) st.textContent = seedCode(levelSeed) + (daily ? ' (GÜNLÜK)' : ''); }
+  if (on && state === 'play') { state = 'paused'; showOnly(ui.pause); document.querySelector('.seedbox').classList.toggle('hidden', mode === 'stage'); $('pauseHelp').textContent = (SR_EN?'Resume: P / Esc • Restart: R':'Devam: P / Esc • Baştan: R') + (mode === 'stage' || daily ? '' : (SR_EN?' • New course: G':' • Yeni parkur: G')) + (SR_EN?' • Main menu: Q':' • Ana menü: Q'); const st = $('seedTxt'); if (st) st.textContent = seedCode(levelSeed) + (daily ? (SR_EN?' (DAILY)':' (GÜNLÜK)') : ''); }
   else if (!on && state === 'paused') { state = 'play'; showOnly(null); }
 }
 
@@ -6654,7 +6687,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function toggleAuto() {
   autoJump = !autoJump; refreshButtons(); Sfx.click();
-  popText(autoJump ? 'AUTO-JUMP AÇIK' : 'AUTO-JUMP KAPALI', { size: 16, color: autoJump ? '#38BDF8' : '#ffffff', y: VH * 0.55, life: 0.9 });
+  popText(autoJump ? (SR_EN?'AUTO-JUMP ON':'AUTO-JUMP AÇIK') : (SR_EN?'AUTO-JUMP OFF':'AUTO-JUMP KAPALI'), { size: 16, color: autoJump ? '#38BDF8' : '#ffffff', y: VH * 0.55, life: 0.9 });
 }
 function toggleSound() { Sfx.setMuted(!Sfx.muted); save.opt.sfx = !Sfx.muted; persist(); refreshButtons(); Sfx.click(); }
 // V12: dokunmatik arayüz durumu (ped vurgusu, ZIPLA basılı, KANCA yalnızca menzildeyken, bekleme süresi soluklaşması)
@@ -6665,7 +6698,7 @@ function syncTouchUi() {
   const hk = state === 'play' && (!!p.hook || (canHook() && !!anchorInRange()));
   const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp);
   const am = p.ammo | 0, af = !!save.opt.autoFire;
-  const hkLab = hkOn() && (p.hook ? hkJump() || !p.hook.a.duel : hkTapIsHook()) ? (p.hook ? 'FIRLA' : 'KANCA') : 'ZIPLA', hkLit = hkLab === 'KANCA' || (hkLab === 'FIRLA' && (!hkJump() || !!p.hook.a.duel || p.hook.a.kind === 'secret' || hkShot().ok));
+  const hkLab = hkOn() && (p.hook ? hkJump() || !p.hook.a.duel : hkTapIsHook()) ? (p.hook ? (SR_EN?'FLING':'FIRLA') : (SR_EN?'HOOK':'KANCA')) : (SR_EN?'JUMP':'ZIPLA'), hkLit = hkLab === (SR_EN?'HOOK':'KANCA') || (hkLab === (SR_EN?'FLING':'FIRLA') && (!hkJump() || !!p.hook.a.duel || p.hook.a.kind === 'secret' || hkShot().ok));
   const key = `${hkLab}|${hkLit}|${p.hook ? p.hook.a.kind : ''}|${d}|${j}|${hk}|${dc}|${kc}|${sc}|${am}|${af}`;
   if (key === touchUiKey) return;
   touchUiKey = key;
@@ -6675,7 +6708,7 @@ function syncTouchUi() {
   $('dashBtn').classList.toggle('cd', dc);
   $('kickBtn').classList.toggle('cd', kc);
   $('stompBtn').classList.toggle('cd', sc);
-  const fb = $('fireBtn'); if (fb) { fb.innerHTML = `ATEŞ<br>${am}/${C.ammoMax}`; fb.classList.toggle('cd', am <= 0); fb.classList.toggle('auto', af); }
+  const fb = $('fireBtn'); if (fb) { fb.innerHTML = (SR_EN?`FIRE<br>${am}/${C.ammoMax}`:`ATEŞ<br>${am}/${C.ammoMax}`); fb.classList.toggle('cd', am <= 0); fb.classList.toggle('auto', af); }
 }
 function toggleTouchSize() { save.opt.bigTouch = !save.opt.bigTouch; frame.classList.toggle('bigtouch', !!save.opt.bigTouch); persist(); refreshButtons(); Sfx.click(); }
 function refreshButtons() {
@@ -6683,7 +6716,7 @@ function refreshButtons() {
   $('track').setAttribute('aria-pressed',Sfx.musicOn);
   ui.autoBtn.textContent = autoJump ? 'AUTO ✓' : 'AUTO ✕';
   ui.autoBtn.classList.toggle('on', autoJump); ui.autoBtn.classList.toggle('off', !autoJump);
-  ui.soundBtn.textContent = Sfx.muted ? 'SES ✕' : 'SES ♪';
+  ui.soundBtn.textContent = Sfx.muted ? (SR_EN?'SFX ✕':'SES ✕') : (SR_EN?'SFX ♪':'SES ♪');
   ui.soundBtn.classList.toggle('on', !Sfx.muted); ui.soundBtn.classList.toggle('off', Sfx.muted);
   refreshOpts();
 }
@@ -6703,6 +6736,8 @@ tapBtn($('kickBtn'), () => startKick());
 tapBtn($('stompBtn'), () => startStomp());
 tapBtn(ui.stageBtn, startStage); // TK-14: ilk açılışta seçim
 tapBtn($('firstTutBtn'), () => firstPick(1));
+// Dil düğmeleri: seçimi kaydeder, sayfayı o dilde yeniden açar
+for (const id of ['langBtn', 'firstLangBtn']) { const b = $(id); b.textContent = id === 'langBtn' ? (SR_EN ? 'TR' : 'EN') : (SR_EN ? 'TÜRKÇE' : 'ENGLISH'); b.lang = SR_EN ? 'tr' : 'en'; b.title = SR_EN ? 'Türkçe oyna' : 'Play in English'; b.setAttribute('aria-label', b.title); tapBtn(b, srSwitchLang); }
 tapBtn($('firstRunBtn'), () => firstPick(2));
 tapBtn(ui.endlessBtn, () => startGame('endless'));
 tapBtn(ui.retryBtn, retryRun);
@@ -6803,14 +6838,14 @@ function hitScrollWall() {
   if (absorbHit()) {
     p.x = cam.x + p.w + 26; p.vx = C.maxSpeed * 0.95; p.vy = -C.baseJumpVelocity * 1.15;
     p.grounded = false; p.plat = null; p.coyote = 0; p.face = 1; p.hold = -1;
-    popText('DUVARDAN KURTULDUN!', { size: 15, color: '#38BDF8', y: VH * 0.4, life: 1.1 });
+    popText((SR_EN?'SAVED FROM THE WALL!':'DUVARDAN KURTULDUN!'), { size: 15, color: '#38BDF8', y: VH * 0.4, life: 1.1 });
     return false;
   }
   if (save.opt.assist && assistSaves < ASSIST.saves) { // TK-20: YARDIM MODU — kalkan kurtarmasıyla aynı itiş, kalkan harcanmaz
     assistSaves++; runAssist = true; p.invuln = Math.max(p.invuln, 1.0);
     p.x = cam.x + p.w + 26; p.vx = C.maxSpeed * 0.95; p.vy = -C.baseJumpVelocity * 1.15;
     p.grounded = false; p.plat = null; p.coyote = 0; p.face = 1; p.hold = -1;
-    popText(`YARDIM: KURTULDUN ${assistSaves}/${ASSIST.saves}`, { size: 15, color: '#4ade80', y: VH * 0.4, life: 1.1 });
+    popText((SR_EN?`ASSIST: SAVED ${assistSaves}/${ASSIST.saves}`:`YARDIM: KURTULDUN ${assistSaves}/${ASSIST.saves}`), { size: 15, color: '#4ade80', y: VH * 0.4, life: 1.1 });
     return false;
   }
   caughtByWall = true;
@@ -6938,7 +6973,7 @@ function stepPlayer(dt) {
       continue;
     }
     if (p.dash) dashHit(e);
-    else if (p.kick && !p.kick.hit.has(e)) { p.kick.hit.add(e); strikeEnemy(e, ABIL.kickDmg, 'SÜPÜR', '#7DD3FC', Math.sign(e.x - p.x) || p.face); }
+    else if (p.kick && !p.kick.hit.has(e)) { p.kick.hit.add(e); strikeEnemy(e, ABIL.kickDmg, (SR_EN?'KICK':'SÜPÜR'), '#7DD3FC', Math.sign(e.x - p.x) || p.face); }
     else if (pierceActive()&&e.type!=='guardian'&&!(e.type==='neon'&&p.vy>0&&prevY<=top+10)) pierceEnemy(e);
     else if (!p.grounded && p.vy > 0 && prevY <= top + 10) stomp(e);
     else if (e.type === 'thief') thiefTouch(e); // V35
@@ -6976,7 +7011,7 @@ function land(pl) {
   if (pl.goal) { if(nRun.arena)return; winGame(); return; }
 
   if (pl.stompOnly) { // V13: kuyu zemini yalnızca STOMP ile kırılır
-    if (!wasStomp && !pl.hinted) { pl.hinted = true; popText(isTouch ? 'STOMP İLE KIR!' : 'STOMP İLE KIR! (↓)', { world: true, x: p.x, y: p.y - p.h - 24, size: 14, color: '#FB923C', life: 1.1, vy: -40 }); }
+    if (!wasStomp && !pl.hinted) { pl.hinted = true; popText(isTouch ? (SR_EN?'BREAK IT WITH STOMP!':'STOMP İLE KIR!') : (SR_EN?'BREAK IT WITH STOMP! (↓)':'STOMP İLE KIR! (↓)'), { world: true, x: p.x, y: p.y - p.h - 24, size: 14, color: '#FB923C', life: 1.1, vy: -40 }); }
   } else if (pl.kind === 'crumble' && !pl.crumbling) { pl.crumbling = true; pl.crumbleT = C.crumbleDelay; Sfx.crack(false); }
   if (pl.kind === 'spring' && springIdle(pl)) pl.spring = 0.6; // girdi yok: 2 sekmeden sonra üstünde durur
   else if (pl.kind === 'spring') {
@@ -6990,7 +7025,7 @@ function land(pl) {
   if (mode === 'endless') {
     if (!daily && !runAssist && !recordPopped && best.endlessFloor > 0 && p.highest > best.endlessFloor) {
       recordPopped = true;
-      popText('YENİ REKOR!', { size: 30, color: '#38BDF8', y: VH * 0.22, life: 1.6, wobble: true });
+      popText((SR_EN?'NEW RECORD!':'YENİ REKOR!'), { size: 30, color: '#38BDF8', y: VH * 0.22, life: 1.6, wobble: true });
       Sfx.tier();
     }
     const ms = Math.floor(p.highest / 25);
@@ -6999,7 +7034,7 @@ function land(pl) {
 
   if (!nRun.fighting&&!nRun.done&&!scrolling && C.autoScroll && p.highest >= C.autoScrollStartFloor && !tutorialOn) {
     scrolling = true;
-    popText('İLERİ!', { size: 24, color: '#99eaff', y: VH * 0.5, life: 1.3 });
+    popText((SR_EN?'GO!':'İLERİ!'), { size: 24, color: '#99eaff', y: VH * 0.5, life: 1.3 });
     Sfx.hurry();
   }
 }
@@ -7035,7 +7070,7 @@ function updateFlowFx(dt) {
   C.groundAccel = BASE_ACCEL * (1 + bo * 1.5);
   // kontrol: hız arttıkça fren / dönüş gücü daha da fazla artar (yön tuşunu bırakınca ya da ters basınca hızla durabilirsin)
   C.airDrag = BASE_AIR_DRAG * (1 + bo * 2.5); C.airTurnAccel = BASE_AIR_TURN * (1 + bo * 2); C.groundTurnAccel = BASE_GND_TURN * (1 + bo * 2); C.groundFriction = BASE_FRICTION * (1 + bo * 2);
-  if (ti > flowFx.shownTier && state === 'play') popText(`HIZ +${Math.round(FLOW_SPD[ti] * 100)}% • DÜŞMANLAR SERTLEŞİYOR`, { size: 12, color: '#F43F5E', y: VH * 0.3 + 30, life: 1.2 });
+  if (ti > flowFx.shownTier && state === 'play') popText((SR_EN?`SPEED +${Math.round(FLOW_SPD[ti] * 100)}% • ENEMIES GET TOUGHER`:`HIZ +${Math.round(FLOW_SPD[ti] * 100)}% • DÜŞMANLAR SERTLEŞİYOR`), { size: 12, color: '#F43F5E', y: VH * 0.3 + 30, life: 1.2 });
   flowFx.shownTier = ti;
 }
 function resetFlowFx() { flowFx.spd = 1; flowFx.agg = 0; flowFx.shownTier = 0; C.maxSpeed = BASE_MAX_SPEED; C.groundAccel = BASE_ACCEL; C.airDrag = BASE_AIR_DRAG; C.airTurnAccel = BASE_AIR_TURN; C.groundTurnAccel = BASE_GND_TURN; C.groundFriction = BASE_FRICTION; }
@@ -7059,7 +7094,7 @@ function addFlow(n, label, floors) {
     }
     if (C.superEnabled) gainCore(FLOW.tierCore * tiers.length);
   }
-  popText(label ? `AKIŞ +${n} ${label}` : 'x' + m, { world: true, x: p.x, y: p.y - p.h - 14, size: label ? 13 : 22, color: label ? '#FBBF24' : comboColor(m), life: 0.8, vy: -60 });
+  popText(label ? (SR_EN?`FLOW +${n} ${label}`:`AKIŞ +${n} ${label}`) : 'x' + m, { world: true, x: p.x, y: p.y - p.h - 14, size: label ? 13 : 22, color: label ? '#FBBF24' : comboColor(m), life: 0.8, vy: -60 });
   if (m >= C.hitstopComboMin && !label) { freeze(C.hitstop); addShake(2.5); }
   if (m >= C.comboShakeThreshold) addShake(Math.min(13, 2 + m * 0.6));
 }
@@ -7068,7 +7103,7 @@ function dropFlowTier() {
   if (combo.count <= 0) return;
   const cur = TIERS.filter((t) => t.m <= combo.count + 1), target = cur.length >= 2 ? cur[cur.length - 2].m : 1;
   combo.count = Math.max(0, target - 1); combo.timer = C.comboTimeout;
-  popText('AKIŞ -1 KADEME', { size: 15, color: '#38BDF8', y: VH * 0.42, life: 1 });
+  popText((SR_EN?'FLOW -1 TIER':'AKIŞ -1 KADEME'), { size: 15, color: '#38BDF8', y: VH * 0.42, life: 1 });
 }
 function endCombo(silent) {
   if (combo.count >= 1) {
@@ -7076,7 +7111,7 @@ function endCombo(silent) {
     score += bonus;
     if (combo.floors > combo.best) combo.best = combo.floors;
     if (!silent && combo.count >= 2) {
-      popText(`AKIŞ x${combo.count + 1} BİTTİ!`, { size: 24, color: '#FBBF24', y: VH * 0.42, life: 1.5 });
+      popText((SR_EN?`FLOW x${combo.count + 1} OVER!`:`AKIŞ x${combo.count + 1} BİTTİ!`), { size: 24, color: '#FBBF24', y: VH * 0.42, life: 1.5 });
       popText(`+${bonus}`, { size: 18, color: '#ffffff', y: VH * 0.42 + 28, life: 1.5 });
       Sfx.comboEnd(combo.count);
     }
@@ -7088,7 +7123,7 @@ function endCombo(silent) {
 function breakCombo() {
   if (combo.count >= 1) {
     if (combo.floors > combo.best) combo.best = combo.floors;
-    popText('AKIŞ KIRILDI', { size: 18, color: '#F43F5E', y: VH * 0.42, life: 1.1 });
+    popText((SR_EN?'FLOW BROKEN':'AKIŞ KIRILDI'), { size: 18, color: '#F43F5E', y: VH * 0.42, life: 1.1 });
   }
   combo.count = 0; combo.floors = 0; combo.timer = 0;
 }
@@ -7109,7 +7144,7 @@ function stomp(e) {
     if (!e.launched) pogo(); p.invuln = Math.max(p.invuln, 0.3);
     return;
   }
-  if (e.elite === 'armor') { eliteBlock(e, 'ZIRH'); pogo(); p.invuln = Math.max(p.invuln, 0.3); return; }
+  if (e.elite === 'armor') { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); pogo(); p.invuln = Math.max(p.invuln, 0.3); return; }
   if (e.type === 'thief') thiefReward(e); // V35
   e.dead = true; e.vy = -220; e.vx = p.vx * 0.3;
   pogo(e.type==='neon'&&e.id===5?1.32:1); onKill(e, 'POGO'); p.grounded = false; p.plat = null; p.coyote = 0; p.wallJumps = 0; p.wallRuns = 0; p.wr = null;
@@ -7133,7 +7168,7 @@ function hurt(e) {
   if (absorbHit()) { dropFlowTier(); return; } // V28: siber-kalkan hasarı emer, AKIŞ bir kademe düşer
    noteHit(e); p.invuln = C.hurtInvuln; p.wr = null;
   p.hp = (p.hp == null ? C.maxHp : p.hp) - 1; p.hpFlash = 1; // V19: can
-  if (p.hp <= 0 && tutorialOn) { p.hp = C.maxHp; tutRespawn('CANIN BİTTİ'); return; } // V37: eğitimde ölüm yok
+  if (p.hp <= 0 && tutorialOn) { p.hp = C.maxHp; tutRespawn((SR_EN?'OUT OF HEALTH':'CANIN BİTTİ')); return; } // V37: eğitimde ölüm yok
   if (p.hp <= 0) {
     armorOut = true;
     for (let i = 0; i < 26; i++) spark(p.x, p.y - p.h * 0.5, rand(-320, 320), rand(-380, 200), i % 3 ? '#F43F5E' : '#ffffff');
@@ -7177,7 +7212,7 @@ function pickPlatform(minW) {
 
 // V28: 3. sektörden itibaren elit varyantlar (kalkanlı köpek, ikiz dron, zırhlı taret)
 const ELITE_OF = { walker: 'shield', flyer: 'twin', turret: 'armor' };
-const ELITE_TIP = { shield: 'ELİT: KALKANLI KÖPEK — ÜSTÜNE BAS / KARŞILA', twin: 'ELİT: İKİZ DRON — ÇİFT DALIŞ', armor: 'ELİT: ZIRHLI TARET — MERMİSİNİ YANSIT' };
+const ELITE_TIP = { shield: (SR_EN?'ELITE: SHIELDED HOUND — STOMP ON IT / PARRY':'ELİT: KALKANLI KÖPEK — ÜSTÜNE BAS / KARŞILA'), twin: (SR_EN?'ELITE: TWIN DRONE — DOUBLE DIVE':'ELİT: İKİZ DRON — ÇİFT DALIŞ'), armor: (SR_EN?'ELITE: ARMORED TURRET — REFLECT ITS BULLET':'ELİT: ZIRHLI TARET — MERMİSİNİ YANSIT') };
 let eliteSeen = {};
 function maybeElite(e) {
   if (!e || !ELITE_OF[e.type] || (segOf(p.highest) < 2 && flowFx.agg < 0.6) || Math.random() > 0.3 + 0.3 * flowFx.agg) return; // V32: yüksek AKIŞ'ta elit daha sık (ve erken)
@@ -7514,7 +7549,7 @@ function rhinoAI(e, dt, d) {
 // TK-12: ilk karşılaşmada kural ipucu (kayıtta rhinoTaught yoksa): gergedan ekrana girince bir kez, ilk önden vuruşta bir kez daha
 let rhinoTeach = null, rhinoTeachShown = false;
 const rhinoHints = { spawn: 0, front: 0 }; // test sayacı
-const RHINO_HINT = 'ZIRH! ÜSTÜNDEN ATLA, ARKADAN VUR'; // '→' piksel yazı tipinde yok
+const RHINO_HINT = (SR_EN?'ARMOR! JUMP OVER IT, HIT FROM BEHIND':'ZIRH! ÜSTÜNDEN ATLA, ARKADAN VUR'); // '→' piksel yazı tipinde yok
 function rhinoHint(e, kind) {
   rhinoHints[kind]++;
   const old = texts.find((t) => t.text === RHINO_HINT && t.life > 0); // ilk yazı hâlâ ekrandaysa ikinci kopya yerine onu tazele
@@ -7537,24 +7572,24 @@ function rhinoDamage(e, ax, label, col) {
   const face = e.vx >= 0 ? 1 : -1;
   if (rhinoFront(e, ax)) { // önden: zırh/kalkan her şeyi durdurur
     if (e === rhinoTeach) { rhinoTeach = null; if (!rhinoTeachShown) { rhinoTeachShown = true; save.rhinoTaught = 1; persist(); } rhinoHint(e, 'front'); } // TK-12
-    else popText('ZIRH!', { world: true, x: e.x, y: e.y - e.h - 12, size: 11, color: '#9aa3b8', life: 0.5, vy: -50 });
+    else popText((SR_EN?'ARMOR!':'ZIRH!'), { world: true, x: e.x, y: e.y - e.h - 12, size: 11, color: '#9aa3b8', life: 0.5, vy: -50 });
     for (let i = 0; i < 6; i++) spark(e.x + face * 18, e.y - e.h * 0.5, face * rand(40, 200), rand(-160, 40), i % 2 ? '#ffffff' : '#9aa3b8');
     Sfx.block();
     return 'block';
   }
   const tired = e.st === 'rest', dmg = tired ? 2 : 1; // V28: yorgunken arkadan vuruş 2 sayılır
   e.hp -= dmg; e.flash = 1;
-  if (e.hp > 0 && (label === 'STOMP' || label === 'SÜPÜR' || label === 'DASH' || label === 'KICK')) hitFeel('hit', face); // TK-19: arkadan yakın dövüş isabeti
-  if (tired && e.hp > 0) popText('YORGUN x2!', { world: true, x: e.x, y: enemyTop(e) - 28, size: 11, color: '#FB923C', life: 0.6, vy: -50 });
+  if (e.hp > 0 && (label === 'STOMP' || label === (SR_EN?'KICK':'SÜPÜR') || label === 'DASH' || label === 'KICK')) hitFeel('hit', face); // TK-19: arkadan yakın dövüş isabeti
+  if (tired && e.hp > 0) popText((SR_EN?'TIRED x2!':'YORGUN x2!'), { world: true, x: e.x, y: enemyTop(e) - 28, size: 11, color: '#FB923C', life: 0.6, vy: -50 });
   for (let i = 0; i < 8; i++) spark(e.x - face * 12, enemyCY(e), -face * rand(60, 260), rand(-200, 100), i % 2 ? '#ffffff' : col);
   if (e.hp <= 0) {
     const pts = 300 * (combo.count + 1);
     score += pts;
-    popText(`GERGEDAN DEVRİLDİ! +${pts}`, { world: true, x: e.x, y: enemyTop(e) - 14, size: 15, color: '#FBBF24', life: 1, vy: -70 });
+    popText((SR_EN?`CHARGER DOWN! +${pts}`:`GERGEDAN DEVRİLDİ! +${pts}`), { world: true, x: e.x, y: enemyTop(e) - 14, size: 15, color: '#FBBF24', life: 1, vy: -70 });
     killEnemy(e, label);
     e.vx = -face * rand(160, 260); e.vy = -360;
     freeze(0.05); addShake(6); buzz([20, 30, 30]);
-    addFlow(3, 'DEVİRME'); meleeAmmo(label);
+    addFlow(3, (SR_EN?'TAKEDOWN':'DEVİRME')); meleeAmmo(label);
     if (!p.grounded || p.dash) { // V28 iade: devirme fırlatması
       if (p.dash) endDash(true);
       p.vx = (p.face || 1) * FLOW.rhinoLaunchX; p.vy = -FLOW.rhinoLaunchY; p.grounded = false; p.plat = null; p.airJumps = 1; p.airDashed = false; p.hold = -1;
@@ -7672,13 +7707,13 @@ function explodeMine(m, opt = {}) {
   for (const e of enemies) {
     if (e.dead || Math.hypot(e.x - m.x, enemyCY(e) - cy) > R0) continue;
     if(e.type==='guardian')continue;
-    if (e.type === 'brute') { rhinoDamage(e, m.x, 'MAYIN', '#FB923C'); continue; }
-    if (e.elite === 'armor') { eliteBlock(e, 'ZIRH'); continue; }
+    if (e.type === 'brute') { rhinoDamage(e, m.x, (SR_EN?'MINE':'MAYIN'), '#FB923C'); continue; }
+    if (e.elite === 'armor') { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); continue; }
     e.hp -= m.kicked ? 2 : 1; e.flash = 1;
     if (e.hp <= 0) { killEnemy(e, 'mine'); kills++; score += 80 * (combo.count + 1); }
   }
-  if (kills && (m.kicked || opt.safe)) addFlow(2 + (m.chain ? 1 : 0), m.chain ? 'ZİNCİRLEME' : 'MAYIN');
-  else if (kills) addFlow(1, 'MAYIN');
+  if (kills && (m.kicked || opt.safe)) addFlow(2 + (m.chain ? 1 : 0), m.chain ? (SR_EN?'CHAIN':'ZİNCİRLEME') : (SR_EN?'MINE':'MAYIN'));
+  else if (kills) addFlow(1, (SR_EN?'MINE':'MAYIN'));
   for (const o of mines) if (!o.dead && o !== m && Math.hypot(o.x - m.x, o.y - m.y) < R0 * 0.9 && o.st !== 'roll') { o.kicked = o.kicked || m.kicked; o.chain = true; o.st = 'warn'; o.wt = Math.min(o.wt != null ? o.wt : 1, 0.12); }
 }
 function kickMines() { // süpürme alanındaki mayınları tekmeler
@@ -7687,7 +7722,7 @@ function kickMines() { // süpürme alanındaki mayınları tekmeler
     const nx = (m.x - p.x) / (ABIL.kickRX + 10), ny = ((m.y - 3) - (p.y - 12)) / (ABIL.kickRY + 12);
     if (nx * nx + ny * ny > 1) continue;
     m.st = 'roll'; m.kicked = true; m.vx = (Math.sign(m.x - p.x) || p.face) * MINER.kick; m.rollEnd = m.t + 2.2;
-    popText('TEKME!', { world: true, x: m.x, y: m.y - 18, size: 11, color: '#7DD3FC', life: 0.5, vy: -50 });
+    popText((SR_EN?'KICK!':'TEKME!'), { world: true, x: m.x, y: m.y - 18, size: 11, color: '#7DD3FC', life: 0.5, vy: -50 });
   }
 }
 function lurkerAI(e, dt, d) {
@@ -7718,7 +7753,7 @@ function spawnThief() {
   const x = cam.x + VW + 30, y = terrainY(x) - 70;
   enemies.push({ vy: 0, t: 0, dead: false, rot: 0, flash: 0, hp: ENEMY_HP.thief, type: 'thief', x, y, w: 24, h: 13, vx: -280, st: 'grab', stT: THIEF.grab, life: THIEF.life, loot: 0, touchCd: 0 });
   thiefSeg = segOf(p.highest);
-  popText('VERİ HIRSIZI! YAKALA!', { size: 16, color: '#FBBF24', y: VH * 0.26, life: 1.4 });
+  popText((SR_EN?'DATA THIEF! CATCH IT!':'VERİ HIRSIZI! YAKALA!'), { size: 16, color: '#FBBF24', y: VH * 0.26, life: 1.4 });
   Sfx.thief();
 }
 function thiefGrab(e) {
@@ -7742,22 +7777,22 @@ function thiefAI(e, dt) {
   e.vx = sp; e.x += sp * dt;
   e.y += (terrainY(e.x + 60) - 70 + Math.sin(e.t * 5) * 10 - e.y) * Math.min(1, dt * 3);
   thiefGrab(e);
-  if (e.life <= 0 || e.x - cam.x > VW + 60) { e.gone = true; popText(e.loot ? `HIRSIZ KAÇTI (-${e.loot} PARÇACIK)` : 'HIRSIZ KAÇTI', { size: 13, color: '#9aa3b8', y: VH * 0.3, life: 1.2 }); }
+  if (e.life <= 0 || e.x - cam.x > VW + 60) { e.gone = true; popText(e.loot ? (SR_EN?`THIEF ESCAPED (-${e.loot} SHARDS)`:`HIRSIZ KAÇTI (-${e.loot} PARÇACIK)`) : (SR_EN?'THIEF ESCAPED':'HIRSIZ KAÇTI'), { size: 13, color: '#9aa3b8', y: VH * 0.3, life: 1.2 }); }
   return true;
 }
 function thiefTouch(e) { // çarpma: AKIŞ süresinden çalar ve sıçrar
   if (e.touchCd > 0) return;
   e.touchCd = 0.8; e.x += 60; e.y -= 20;
-  if (combo.count > 0) { combo.timer = Math.max(0.05, combo.timer - 0.5); popText('-0.5 SN AKIŞ', { world: true, x: p.x, y: p.y - p.h - 18, size: 12, color: '#FBBF24', life: 0.7, vy: -50 }); }
+  if (combo.count > 0) { combo.timer = Math.max(0.05, combo.timer - 0.5); popText((SR_EN?'-0.5 S FLOW':'-0.5 SN AKIŞ'), { world: true, x: p.x, y: p.y - p.h - 18, size: 12, color: '#FBBF24', life: 0.7, vy: -50 }); }
   Sfx.thief();
 }
 function thiefReward(e) {
   const n = Math.min(30, e.loot * 2 + 6);
   for (let k = 0; k < n; k++) addShard(e.x + 26 + k * 13, e.y - 10 + Math.sin(k * 0.8) * 16, k % 6 === 5 ? 5 : 1);
-  addFlow(3, 'HIRSIZ'); if (C.superEnabled) gainCore(10);
+  addFlow(3, (SR_EN?'THIEF':'HIRSIZ')); if (C.superEnabled) gainCore(10);
   p.dashCd = 0; p.airDashed = false; p.airJumps = 1;
   score += 500 * (combo.count + 1);
-  popText(`HIRSIZ YAKALANDI! x2 PARÇACIK`, { size: 16, color: '#FBBF24', y: VH * 0.3, life: 1.5 });
+  popText((SR_EN?`THIEF CAUGHT! x2 SHARDS`:`HIRSIZ YAKALANDI! x2 PARÇACIK`), { size: 16, color: '#FBBF24', y: VH * 0.3, life: 1.5 });
   ring(e.x, e.y, 6, 70, '#FBBF24', 0.45); Sfx.tier();
 }
 // ---- çizim ----
@@ -7899,11 +7934,11 @@ function onKill(e, how) {
   meleeAmmo(how);
   const air = !p.grounded || !!p.dash;
   if (how === 'POGO') addFlow(2, 'POGO');
-  else if (how === 'DASH') { addFlow(1, 'ATILMA'); p.dashCd = 0; p.airDashed = false; p.airJumps = 1; }
-  else if (how === 'SÜPÜR' || how === 'KICK') { addFlow(1, 'SÜPÜR'); clearBulletsNear(p.x, p.y - p.h * 0.5, 150); }
-  else if (how === 'STOMP') { addFlow(2, 'ÇAKILMA'); }
-  else if (how === 'shot') { addFlow(1, 'ATEŞ'); if (air && !p.hook) p.hoverT = FLOW.hover; }
-  else if (how === 'refl') addFlow(2, 'YANSIT');
+  else if (how === 'DASH') { addFlow(1, (SR_EN?'DASH':'ATILMA')); p.dashCd = 0; p.airDashed = false; p.airJumps = 1; }
+  else if (how === (SR_EN?'KICK':'SÜPÜR') || how === 'KICK') { addFlow(1, (SR_EN?'KICK':'SÜPÜR')); clearBulletsNear(p.x, p.y - p.h * 0.5, 150); }
+  else if (how === 'STOMP') { addFlow(2, (SR_EN?'STOMP':'ÇAKILMA')); }
+  else if (how === 'shot') { addFlow(1, (SR_EN?'FIRE':'ATEŞ')); if (air && !p.hook) p.hoverT = FLOW.hover; }
+  else if (how === 'refl') addFlow(2, (SR_EN?'REFLECT':'YANSIT'));
   else addFlow(1, null);
 }
 function clearBulletsNear(x, y, r) {
@@ -7918,10 +7953,10 @@ function eliteBlock(e, txt) {
 // kalkanlı köpek: önden gelen ateş / atılma / süpürme bloklanır (sersemken kalkan düşer)
 const shieldFront = (e, ax) => e.elite === 'shield' && !(e.stun > 0) && (ax - e.x) * (e.vx >= 0 ? 1 : -1) > -4;
 function shotEnemy(e, b) {
-  if(e.type==='guardian'){guardHit(e,'ATEŞ',1);return}
-  if (e.type === 'brute') { if (rhinoDamage(e, p.x, 'ATEŞ', '#38BDF8') === 'hit') shots.hit++; return; }
-  if (e.elite === 'armor' && !b.refl) { eliteBlock(e, 'ZIRH'); return; }
-  if (shieldFront(e, b.x - b.vx * 0.05)) { eliteBlock(e, 'KALKAN'); return; }
+  if(e.type==='guardian'){guardHit(e,(SR_EN?'FIRE':'ATEŞ'),1);return}
+  if (e.type === 'brute') { if (rhinoDamage(e, p.x, (SR_EN?'FIRE':'ATEŞ'), '#38BDF8') === 'hit') shots.hit++; return; }
+  if (e.elite === 'armor' && !b.refl) { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); return; }
+  if (shieldFront(e, b.x - b.vx * 0.05)) { eliteBlock(e, (SR_EN?'SHIELD':'KALKAN')); return; }
   spawn({ type: 'anim', name: 'hit', n: 3, x: b.x, y: b.y, vx: 0, vy: 0, life: 0.16 });
   e.hp -= 1; e.flash = 1;
   shots.hit++;
@@ -7965,7 +8000,7 @@ function updateBullets(dt) {
         if (e.dead) continue;
         if (b.x > e.x - e.w / 2 - 5 && b.x < e.x + e.w / 2 + 5 && b.y > enemyTop(e) - 5 && b.y < enemyBottom(e) + 5) {
           done = true; spawn({ type: 'anim', name: 'hit', n: 3, x: b.x, y: b.y, vx: 0, vy: 0, life: 0.16 });
-          if (e.type === 'brute') rhinoDamage(e, b.x - b.vx * 0.05, 'YANSIT', '#38BDF8'); else shotEnemy(e, b);
+          if (e.type === 'brute') rhinoDamage(e, b.x - b.vx * 0.05, (SR_EN?'REFLECT':'YANSIT'), '#38BDF8'); else shotEnemy(e, b);
           break;
         }
       }
@@ -7991,14 +8026,14 @@ function reflectBullet(b) {
   b.refl = true; b.life = 3;
   ring(b.x, b.y, 3, 26, '#22D3EE', 0.25);
   for (let k = 0; k < 8; k++) spark(b.x, b.y, rand(-200, 200), rand(-200, 200), k % 2 ? '#22D3EE' : '#ffffff');
-  popText('YANSIT!', { world: true, x: b.x, y: b.y - 12, size: 12, color: '#22D3EE', life: 0.6, vy: -60 });
+  popText((SR_EN?'REFLECT!':'YANSIT!'), { world: true, x: b.x, y: b.y - 12, size: 12, color: '#22D3EE', life: 0.6, vy: -60 });
   freeze(0.03); addShake(2); Sfx.parry();
 }
 /* ---------- Yüksek komboda delip geçme ---------- */
 const pierceActive = () => !p.grounded && combo.count + 1 >= C.pierceCombo;
 function pierceEnemy(e) {
   if (e.type === 'brute') { rhinoDamage(e, p.x, 'PIERCE', '#F43F5E'); p.invuln = Math.max(p.invuln, 0.4); return; } // V22
-  if (e.elite === 'armor') { eliteBlock(e, 'ZIRH'); p.invuln = Math.max(p.invuln, 0.3); return; }
+  if (e.elite === 'armor') { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); p.invuln = Math.max(p.invuln, 0.3); return; }
   const pts = C.stompScore * (combo.count + 1);
   score += pts;
   popText(`PIERCE! +${pts}`, { world: true, x: e.x, y: enemyTop(e) - 14, size: 15, color: '#F43F5E', life: 0.8, vy: -80 });
@@ -8022,7 +8057,7 @@ function activateSuper() {
   p.wr = null; p.grounded = false; p.plat = null; p.rot = 0; p.coyote = 0;
   p.vx *= 0.25; p.vy = 0; p.buffer = 0; jumpQueued = false;
   freeze(0.07); addShake(7);
-  popText('SÜPER MOD!', { size: 42, color: '#FFD23A', y: VH * 0.28, life: 1.1, wobble: true });
+  popText((SR_EN?'SUPER MODE!':'SÜPER MOD!'), { size: 42, color: '#FFD23A', y: VH * 0.28, life: 1.1, wobble: true });
   if (kxOn()) popText(KX.superName[kurSkin], { size: 20, color: KX.col[kurSkin], y: VH * 0.28 + 34, life: 1.1 }); // V51: İYON / ANKA / PANZEHİR
   ring(p.x, p.y - p.h * 0.6, 6, 70, '#FBBF24', 0.4); ring(p.x, p.y - p.h * 0.6, 2, 40, '#ffffff', 0.3);
   for (let i = 0; i < 24; i++) { // içe çekilen enerji kıvılcımları
@@ -8118,8 +8153,8 @@ function startZoneSmash(s, z) {
     for (let k = 0; k < 16; k++) spawn({ type: 'debris', x: w.x + rand(-4, 4), y: rand(w.top, w.bot), vx: rand(-180, 180), vy: rand(-260, 40), life: rand(0.8, 1.4), s: rand(4, 9), c: k % 2 ? '#e879f9' : '#4a2030', g: 1300, drag: 0.4, vr: rand(-12, 12), rot: rand(0, 6) });
   }
   smashBurst(p.x + 24, p.y - p.h * 0.5, true);
-  popText('SÜPER DELİŞ!', { size: 26, color: '#FFD23A', y: VH * 0.44, life: 1.1, wobble: true });
-  popText(z.type === 'shaft' ? 'BACA PARÇALANDI' : 'KUYU PARÇALANDI', { size: 13, color: '#ffffff', y: VH * 0.44 + 28, life: 1.1 });
+  popText((SR_EN?'SUPER PIERCE!':'SÜPER DELİŞ!'), { size: 26, color: '#FFD23A', y: VH * 0.44, life: 1.1, wobble: true });
+  popText(z.type === 'shaft' ? (SR_EN?'SHAFT SMASHED':'BACA PARÇALANDI') : (SR_EN?'WELL SMASHED':'KUYU PARÇALANDI'), { size: 13, color: '#ffffff', y: VH * 0.44 + 28, life: 1.1 });
 }
 function superZoneStep(s, dt) {
   const Z = s.zone; Z.t += dt;
@@ -8189,7 +8224,7 @@ function superRescue() {
   cam.y = cam.target = pl.y - VH * 0.7; cam.tx = Math.max(cam.tx, p.x - VW * C.cameraLead);
   ring(p.x, p.y - p.h * 0.5, 6, 70, '#FFD23A', 0.45);
   for (let i = 0; i < 14; i++) spark(p.x, p.y - p.h * 0.5, rand(-220, 220), rand(-260, 60), i % 2 ? '#FFD23A' : '#ffffff');
-  popText('SÜPER İNİŞ!', { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1 });
+  popText((SR_EN?'SUPER LANDING!':'SÜPER İNİŞ!'), { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1 });
   Sfx.superEnd();
   return true;
 }
@@ -8215,7 +8250,7 @@ function chargeSuper(m) {
   p.superTier = tier;
   if (p.superReady || p.sup) return;
   p.superReady = true;
-  popText(isTouch ? 'SÜPER HAZIR! (DOKUN)' : 'SÜPER HAZIR! (SHIFT / E)', { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1.6 });
+  popText(isTouch ? (SR_EN?'SUPER READY! (TAP)':'SÜPER HAZIR! (DOKUN)') : (SR_EN?'SUPER READY! (SHIFT / E)':'SÜPER HAZIR! (SHIFT / E)'), { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1.6 });
   Sfx.superReady(); buzz([20, 30, 20]);
 }
 let superBtnShown = false;
@@ -8284,10 +8319,10 @@ function parry(e) {
   if (e.type === 'walker') { e.plat = null; e.vx = dir * 160; e.vy = -260; }
   else { e.kx = dir * 260; e.ky = -80; e.vx = dir * 0.001; }
   p.invuln = Math.max(p.invuln, 0.35);
-  addFlow(2, 'KARŞILAMA');
+  addFlow(2, (SR_EN?'PARRY':'KARŞILAMA'));
   ring(e.x, enemyCY(e), 4, 46, '#22D3EE', 0.35); ring(p.x, p.y - p.h * 0.5, 3, 34, '#ffffff', 0.25);
   for (let k = 0; k < 14; k++) spark(e.x, enemyCY(e), rand(-260, 260), rand(-240, 120), k % 2 ? '#22D3EE' : '#ffffff');
-  popText('KARŞILAMA!', { world: true, x: e.x, y: enemyTop(e) - 18, size: 16, color: '#22D3EE', life: 0.9, vy: -70 });
+  popText((SR_EN?'PARRY!':'KARŞILAMA!'), { world: true, x: e.x, y: enemyTop(e) - 18, size: 16, color: '#22D3EE', life: 0.9, vy: -70 });
   freeze(0.07); addShake(4); Sfx.parry(); buzz([15, 25, 15]);
 }
 // V28: saldırmayan düşmana temas hasar vermez — 180 px/s itme
@@ -8334,7 +8369,7 @@ function kickStep(dt) {
     const nx = (ex - cx) / (ABIL.kickRX), ny = (ey - cy) / ABIL.kickRY;
     if (nx * nx + ny * ny > 1) continue;
     k.hit.add(e);
-    strikeEnemy(e, ABIL.kickDmg, 'SÜPÜR', '#7DD3FC', Math.sign(e.x - p.x) || p.face);
+    strikeEnemy(e, ABIL.kickDmg, (SR_EN?'KICK':'SÜPÜR'), '#7DD3FC', Math.sign(e.x - p.x) || p.face);
   }
   // düşman mermilerini savur
   for (const b of ebullets) {
@@ -8342,18 +8377,18 @@ function kickStep(dt) {
     if (nx * nx + ny * ny > 1 || b.life <= 0) continue;
     b.life = 0; score += 10;
     for (let i = 0; i < 6; i++) spark(b.x, b.y, rand(-180, 180), rand(-180, 60), i % 2 ? '#F43F5E' : '#ffffff');
-    popText('SAVUŞTUR +10', { world: true, x: b.x, y: b.y - 10, size: 10, color: '#7DD3FC', life: 0.5, vy: -50 });
+    popText((SR_EN?'DODGE +10':'SAVUŞTUR +10'), { world: true, x: b.x, y: b.y - 10, size: 10, color: '#7DD3FC', life: 0.5, vy: -50 });
   }
   kickMines(); // V35
   if (k.t <= 0) p.kick = null;
 }
 // Dash / kick isabeti: hasar verir; can biterse puan + patlama, bitmezse geri iter
 function strikeEnemy(e, dmg, label, col, dir) {
-  if(starOn()&&(label==='DASH'||label==='SÜPÜR'))col=rgbS(charRamp()[label==='DASH'?0:1]);
+  if(starOn()&&(label==='DASH'||label===(SR_EN?'KICK':'SÜPÜR')))col=rgbS(charRamp()[label==='DASH'?0:1]);
   if(e.type==='guardian'){guardHit(e,label,label==='STOMP'?3:2);return}
   if (e.type === 'brute') { rhinoDamage(e, p.x, label, col); return; } // V22
-  if (e.elite === 'armor') { eliteBlock(e, 'ZIRH'); return; }
-  if (label !== 'STOMP' && shieldFront(e, p.x)) { eliteBlock(e, 'KALKAN'); return; }
+  if (e.elite === 'armor') { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); return; }
+  if (label !== 'STOMP' && shieldFront(e, p.x)) { eliteBlock(e, (SR_EN?'SHIELD':'KALKAN')); return; }
   e.hp -= dmg; e.flash = 1;
   for (let i = 0; i < 8; i++) spark(e.x, enemyCY(e), dir * rand(60, 300), rand(-220, 120), i % 2 ? '#ffffff' : col);
   if (e.hp <= 0) {
@@ -8456,7 +8491,7 @@ function drawAbilityHUD() {
   };
   const dReady = dashReady();
   bar(y, 'DASH', 1 - Math.max(0, p.dashCd || 0) / ABIL.dashCooldown, dReady, NEON.cyan);
-  bar(y + 12, 'SÜPÜR', 1 - Math.max(0, p.kickCd || 0) / ABIL.kickCooldown, kickReady(), '#7DD3FC');
+  bar(y + 12, (SR_EN?'KICK':'SÜPÜR'), 1 - Math.max(0, p.kickCd || 0) / ABIL.kickCooldown, kickReady(), '#7DD3FC');
 }
 /* =====================================================================
    KANCA SARKACI — "Sarkaç Uçurumu" bölgeleri (zamanla değil, parkurun belirli yerlerinde)
@@ -8520,7 +8555,7 @@ function grabHook(a) {
   if (a.kind === 'secret') revealSecret(a.sec);
   ring(a.x, a.y, 4, 40, '#FBBF24', 0.35);
   for (let k = 0; k < 12; k++) spark(a.x, a.y, rand(-200, 200), rand(-200, 200), k % 2 ? '#FBBF24' : '#ffffff');
-  popText('KANCA!', { world: true, x: a.x, y: a.y - 26, size: 15, color: '#FBBF24', life: 0.6, vy: -50 });
+  popText((SR_EN?'HOOK!':'KANCA!'), { world: true, x: a.x, y: a.y - 26, size: 15, color: '#FBBF24', life: 0.6, vy: -50 });
   addShake(2); Sfx.hook(); buzz(15);
 }
 function releaseHook(jump) {
@@ -8536,10 +8571,10 @@ function releaseHook(jump) {
   p.comboFrom = h.from - 1; // uçurum inişte 2 platform sayılır → kombo bozulmaz (+1)
   const sp = Math.hypot(p.vx, p.vy);
   score += sp > 900 ? 100 : 50;
-  popText(sp > 900 ? 'SÜPER FIRLATMA! +100' : 'FIRLAT! +50', { world: true, x: p.x, y: p.y - p.h - 20, size: 14, color: sp > 900 ? '#FBBF24' : '#38BDF8', life: 0.8, vy: -70 });
+  popText(sp > 900 ? (SR_EN?'SUPER FLING! +100':'SÜPER FIRLATMA! +100') : (SR_EN?'FLING! +50':'FIRLAT! +50'), { world: true, x: p.x, y: p.y - p.h - 20, size: 14, color: sp > 900 ? '#FBBF24' : '#38BDF8', life: 0.8, vy: -70 });
   for (let k = 0; k < 10; k++) spark(p.x, p.y - p.h * 0.5, -p.vx * rand(0.1, 0.4), rand(-120, 120), starOn()?rgbS(charRamp()[1+k%2]):k % 2 ? '#38BDF8' : '#ffffff');
   Sfx.fling(sp > 900);
-  addFlow(1, 'FIRLAT');
+  addFlow(1, (SR_EN?'FLING':'FIRLAT'));
 }
 /* ---------- Dokunmatik kanca: ayrı düğme yok ----------
    opt.hook: 3 ZIPLA (dokunmatikte varsayılan), 1 OTO, 2 klavye düzeni (V / F ile tut, BOŞLUK ile fırla)
@@ -8651,9 +8686,9 @@ function hookStep(dt, dir) {
   if (p.hookCool > 0) p.hookCool -= dt;
   for (const a of anchors) if (!a.warned && a.x - cam.x < VW + 480 && a.x - cam.x > -40) { // uçurum ekrana girince bir kez uyar
     a.warned = true;if(a.duel)continue;
-    if (a.kind === 'ceil') popText(hkHelping() ? 'TAVAN KANCASI: SADECE ZIPLA!' : hkOn() ? 'TAVAN KANCASI: HAVADA ZIPLA!' : 'TAVAN KANCASI: ZIPLA, TUTUN, YUKARI SALIN!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
+    if (a.kind === 'ceil') popText(hkHelping() ? (SR_EN?'CEILING HOOK: JUST JUMP!':'TAVAN KANCASI: SADECE ZIPLA!') : hkOn() ? (SR_EN?'CEILING HOOK: JUMP IN MID-AIR!':'TAVAN KANCASI: HAVADA ZIPLA!') : (SR_EN?'CEILING HOOK: JUMP, GRAB, SWING UP!':'TAVAN KANCASI: ZIPLA, TUTUN, YUKARI SALIN!'), { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
     else if (!a.kind && !anchors.some((b) => b !== a && b.warned && !b.kind && Math.abs(b.x - a.x) < 400))
-      popText(hkHelping() ? 'SARKAÇ UÇURUMU: SADECE ZIPLA!' : hkOn() ? 'SARKAÇ UÇURUMU: HAVADA ZIPLA!' : 'SARKAÇ UÇURUMU: ZIPLA + KANCA AT!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
+      popText(hkHelping() ? (SR_EN?'SWING CHASM: JUST JUMP!':'SARKAÇ UÇURUMU: SADECE ZIPLA!') : hkOn() ? (SR_EN?'SWING CHASM: JUMP IN MID-AIR!':'SARKAÇ UÇURUMU: HAVADA ZIPLA!') : (SR_EN?'SWING CHASM: JUMP + THROW HOOK!':'SARKAÇ UÇURUMU: ZIPLA + KANCA AT!'), { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
   }
   if (slowMo > 0) slowMo -= dt;
   if (hkOn()) hkAssist(dt, dir);
@@ -8785,7 +8820,7 @@ function drawAnchors() {
     for (let s = 0; s < 24; s++) { const t = s / 24 * Math.PI * 2; ctx.fillRect(R(x + Math.cos(t) * (11 + pulse * 2)), R(y + Math.sin(t) * (11 + pulse * 2)), 1, 1); }
     ctx.globalAlpha = 1;
     if (isNear) { // V17: koyu zeminli, okunaklı etiket
-      const lab = isTouch ? 'ZIPLA!' : 'KANCA: V', lw = ptWidth(lab) * 2 + 12;
+      const lab = isTouch ? (SR_EN?'JUMP!':'ZIPLA!') : (SR_EN?'HOOK: V':'KANCA: V'), lw = ptWidth(lab) * 2 + 12;
       const ly = y - 48 < 78 + R(HUD_TOP) ? y + 28 : y - 48; // ekranın üstündeyse (ipucu bandı / HUD) makaranın altına
       ctx.fillStyle = 'rgba(5,46,22,.92)'; ctx.fillRect(R(x - lw / 2), ly, R(lw), 22);
       ctx.fillStyle = '#4ADE80'; ctx.fillRect(R(x - lw / 2), ly, R(lw), 1); ctx.fillRect(R(x - lw / 2), ly + 21, R(lw), 1);
@@ -8859,9 +8894,9 @@ function stompImpact(pl) {
     if (struck.has(e) || Math.abs(dx) > STOMP.radius + e.w / 2 || Math.abs(dy) > 56) continue;
     strikeEnemy(e, STOMP.dmg, 'STOMP', '#FBBF24', Math.sign(dx) || 1); n++;
   }
-  if (n >= 2) popText(`ŞOK DALGASI x${n}!`, { size: 16, color: '#FBBF24', y: VH * 0.36, life: 1 });
+  if (n >= 2) popText((SR_EN?`SHOCKWAVE x${n}!`:`ŞOK DALGASI x${n}!`), { size: 16, color: '#FBBF24', y: VH * 0.36, life: 1 });
   { let mn = 0; for (const m of mines) if (!m.dead && Math.abs(m.x - p.x) < STOMP.radius && Math.abs(m.y - p.y) < 40) { explodeMine(m, { safe: true }); mn++; } // V35: çakılma mayını güvenle patlatır
-    if (mn) { addFlow(1, 'MAYIN'); pogo(0.9); } }
+    if (mn) { addFlow(1, (SR_EN?'MINE':'MAYIN')); pogo(0.9); } }
   if (pl.pocket && !pl.pocket.open) openPocket(pl.pocket); // V13: stomp gizli cebi açar
   if (pl.kind === 'crumble' && !pl.broken) { pl.crumbling = true; pl.crumbleT = Math.min(pl.crumbleT || 9, 0.12); }
   pl.offV = (pl.offV || 0) + 10;
@@ -8888,8 +8923,8 @@ const ECON = { taxFrom: 5, taxStep: 0.08, taxMax: 1.6, chainTax: 0.6, shardFrom:
 const comboTax = () => Math.min(ECON.taxMax, ECON.taxStep * Math.max(0, combo.count + 1 - ECON.taxFrom));
 const coreSurcharge = () => comboTax() + ECON.chainTax * supChain; // süper ihtiyacındaki toplam zam (kombo + zincir)
 const coreNeed = () => Math.round(coreBase() * (1 + coreSurcharge()) / 5) * 5;
-const fmtPct = (x) => '%' + Math.round(x * 100);
-const fmtMult = (m, sign = '×') => sign + String(Math.round(m * 100) / 100).replace('.', ','); // HUD yazı tipinde × yok → HUD 'x' kullanır
+const fmtPct = (x) => (SR_EN ? Math.round(x * 100) + '%' : '%' + Math.round(x * 100));
+const fmtMult = (m, sign = '×') => sign + String(Math.round(m * 100) / 100).replace('.', SR_EN ? '.' : ','); // HUD yazı tipinde × yok → HUD 'x' kullanır
 const hudEcon = { need: null, tax: '', mult: '' }; // TK-23: HUD'da son çizilen ekonomi metinleri (test)
 
 function placeCore(i, prev, pl, gap) {
@@ -8913,10 +8948,10 @@ function gainCore(n, x, y) {
   cores += n;
   if (!p.superReady && !p.sup && cores >= need) {
     cores -= need; p.superReady = true;
-    popText(isTouch ? 'SÜPER HAZIR! (DOKUN)' : 'SÜPER HAZIR! (SHIFT / E)', { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1.6 });
+    popText(isTouch ? (SR_EN?'SUPER READY! (TAP)':'SÜPER HAZIR! (DOKUN)') : (SR_EN?'SUPER READY! (SHIFT / E)':'SÜPER HAZIR! (SHIFT / E)'), { size: 16, color: '#FFD23A', y: VH * 0.38, life: 1.6 });
     Sfx.superReady(); buzz([20, 30, 20]);
   } else if (p.superReady || p.sup) cores = Math.min(cores, need - 1);
-  if (x != null) popText(`SÜPER ${Math.min(cores, need)}/${need}`, { world: true, x, y: y - 16, size: 12, color: '#FFD23A', life: 0.8, vy: -60 });
+  if (x != null) popText((SR_EN?`SUPER ${Math.min(cores, need)}/${need}`:`SÜPER ${Math.min(cores, need)}/${need}`), { world: true, x, y: y - 16, size: 12, color: '#FFD23A', life: 0.8, vy: -60 });
 }
 function collectCore(k) {
   score += 100;
@@ -8929,7 +8964,7 @@ function loseCores() {
   if (cores <= 0) return;
   const n = Math.min(cores, CORE.hurtLoss); cores -= n;
   for (let i = 0; i < n * 3; i++) spark(p.x, p.y - p.h * 0.5, rand(-200, 200), rand(-260, -40), '#FFD23A');
-  popText(`-${n} ÇEKİRDEK`, { world: true, x: p.x, y: p.y - p.h - 34, size: 13, color: '#FFD23A', life: 0.9, vy: -50 });
+  popText((SR_EN?`-${n} CORES`:`-${n} ÇEKİRDEK`), { world: true, x: p.x, y: p.y - p.h - 34, size: 13, color: '#FFD23A', life: 0.9, vy: -50 });
 }
 
 function drawCore(k, x, y) {
@@ -8951,7 +8986,7 @@ const hudPW = () => HUDK > 1 ? 150 : R(Math.min(232, VW * .36));
 function drawCoreHUD(sx, sy) {
   const need = coreNeed(), fr = clamp(cores / need, 0, 1), tax = coreSurcharge();
   pixPanel(sx,sy,rightWidth,24,'#ad9aff');
-  ptext('SÜPER',sx+6,sy+6,{color:'#7dd3fc'});
+  ptext((SR_EN?'SUPER':'SÜPER'),sx+6,sy+6,{color:'#7dd3fc'});
   ptext(cores+'/'+need,sx+46,sy+6,{color:'#bff6ff'});
   hudEcon.need = need; hudEcon.tax = tax > 0 ? '+' + fmtPct(tax) : ''; // TK-23: kombo / zincir zammı görünür
   if (hudEcon.tax) ptext(hudEcon.tax, sx + 32, sy + 16, { color: NEON.org, align: 'right' });
@@ -8986,7 +9021,7 @@ function tryAirJump(dir) {
   if (!airJumpOk() || nearLanding()) return false;
   if (inChasm()) { // uçurumda kanca zorunlu
     p.buffer = 0; if (hkOn()) return false;
-    if (!p.djWarn) { p.djWarn = true; popText('KANCA AT!', { world: true, x: p.x, y: p.y - p.h - 22, size: 14, color: '#FBBF24', life: 0.7, vy: -50 }); }
+    if (!p.djWarn) { p.djWarn = true; popText((SR_EN?'THROW HOOK!':'KANCA AT!'), { world: true, x: p.x, y: p.y - p.h - 22, size: 14, color: '#FBBF24', life: 0.7, vy: -50 }); }
     return false;
   }
   if (p.dash) endDash(true);
@@ -9089,7 +9124,7 @@ function absorbHit() {
   for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; spark(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, Math.cos(a) * 380, Math.sin(a) * 380, i % 2 ? '#38BDF8' : '#ffffff'); }
   for (const b of ebullets) if (Math.hypot(b.x - cx, b.y - cy) < 130) b.life = 0;                 // yakındaki mermiler silinir
   // V25: kalkan yalnızca gelen hasarı emer — yakındaki düşmanları artık patlatmaz
-  popText('KALKAN EMDİ!', { world: true, x: p.x, y: p.y - p.h - 18, size: 15, color: '#38BDF8', life: 0.9, vy: -70 });
+  popText((SR_EN?'SHIELD BLOCKED IT!':'KALKAN EMDİ!'), { world: true, x: p.x, y: p.y - p.h - 18, size: 15, color: '#38BDF8', life: 0.9, vy: -70 });
   freeze(0.05); addShake(6); Sfx.shieldBreak(); buzz(40);
   return true;
 }
@@ -9100,7 +9135,7 @@ function breakLaser(h) {
   spawn({ type: 'anim', name: 'boom', n: 6, x: ex, y: ey, vx: 0, vy: 0, life: 0.42 });
   for (let i = 0; i < 10; i++) spark(ex, rand(h.y0, h.y1), rand(-160, 320), rand(-240, 240), i % 2 ? '#FFD23A' : '#ffffff');
   score += C.laserBreakScore;
-  popText(`LAZER KIRILDI +${C.laserBreakScore}`, { world: true, x: ex + 40, y: ey - 10, size: 11, color: '#FFD23A', life: 0.7, vy: -50 });
+  popText((SR_EN?`LASER BROKEN +${C.laserBreakScore}`:`LAZER KIRILDI +${C.laserBreakScore}`), { world: true, x: ex + 40, y: ey - 10, size: 11, color: '#FFD23A', life: 0.7, vy: -50 });
   Sfx.superBreak(true); addShake(4);
 }
 
@@ -9117,27 +9152,27 @@ function collect(k) {
     const hp = p.hp == null ? C.maxHp : p.hp, cap = C.maxHp + C.hpBonusMax;
     if (hp < cap) {
       p.hp = hp + 1; p.hpFlash = 1;
-      popText(p.hp > C.maxHp ? 'FAZLADAN CAN!' : '+1 CAN', { world: true, x: cx, y: cy - 16, size: 15, color: p.hp > C.maxHp ? '#FBBF24' : '#F43F5E', life: 0.9, vy: -60 });
-    } else { score += 200; popText('CAN DOLU +200', { world: true, x: cx, y: cy - 16, size: 12, color: '#F43F5E', life: 0.8, vy: -60 }); }
+      popText(p.hp > C.maxHp ? (SR_EN?'EXTRA HEALTH!':'FAZLADAN CAN!') : (SR_EN?'+1 HEALTH':'+1 CAN'), { world: true, x: cx, y: cy - 16, size: 15, color: p.hp > C.maxHp ? '#FBBF24' : '#F43F5E', life: 0.9, vy: -60 });
+    } else { score += 200; popText((SR_EN?'HEALTH FULL +200':'CAN DOLU +200'), { world: true, x: cx, y: cy - 16, size: 12, color: '#F43F5E', life: 0.8, vy: -60 }); }
     ring(cx, cy, 4, 40, '#F43F5E', 0.4); ring(cx, cy, 2, 26, '#ffffff', 0.3);
     for (let i = 0; i < 10; i++) spark(cx, cy, rand(-160, 160), rand(-200, 60), i % 2 ? '#F43F5E' : '#ffffff');
     Sfx.shieldUp(); buzz(20);
   } else if (k.type === 'shield') {
-    if (p.shield < shieldCap()) { p.shield++; popText('SİBER-KALKAN!', { world: true, x: cx, y: cy - 16, size: 15, color: '#38BDF8', life: 0.9, vy: -60 }); }
-    else { score += 200; popText('KALKAN DOLU +200', { world: true, x: cx, y: cy - 16, size: 12, color: '#38BDF8', life: 0.8, vy: -60 }); }
+    if (p.shield < shieldCap()) { p.shield++; popText((SR_EN?'CYBER SHIELD!':'SİBER-KALKAN!'), { world: true, x: cx, y: cy - 16, size: 15, color: '#38BDF8', life: 0.9, vy: -60 }); }
+    else { score += 200; popText((SR_EN?'SHIELD FULL +200':'KALKAN DOLU +200'), { world: true, x: cx, y: cy - 16, size: 12, color: '#38BDF8', life: 0.8, vy: -60 }); }
     ring(cx, cy, 4, 40, '#38BDF8', 0.4); Sfx.shieldUp(); buzz(20);
   } else if (k.type === 'core') { collectCore(k);
   } else if (k.type === 'chip') { // V39: ALTIN ÇİP
     chipsGot++;
-    const pts = 500 * (combo.count + 1); score += pts; gainShards(10); addFlow(2, 'ÇİP');
-    popText(`ALTIN ÇİP! ${chipsGot}${mode === 'stage' ? '/' + chipsTotal : ''}`, { size: 20, color: '#FBBF24', y: VH * 0.3, life: 1.4 });
+    const pts = 500 * (combo.count + 1); score += pts; gainShards(10); addFlow(2, (SR_EN?'CHIP':'ÇİP'));
+    popText((SR_EN?`GOLD CHIP! ${chipsGot}${mode === 'stage' ? '/' + chipsTotal : ''}`:`ALTIN ÇİP! ${chipsGot}${mode === 'stage' ? '/' + chipsTotal : ''}`), { size: 20, color: '#FBBF24', y: VH * 0.3, life: 1.4 });
     popText(`+${pts}`, { world: true, x: cx, y: cy - 20, size: 14, color: '#FBBF24', life: 0.9, vy: -60 });
     ring(cx, cy, 6, 70, '#FBBF24', 0.5); ring(cx, cy, 3, 40, '#ffffff', 0.35);
     for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, sp = rand(120, 360); spawn({ type: 'star', x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.4, 0.8), s: rand(3, 6), c: i % 2 ? '#FBBF24' : '#ffffff', g: 300, drag: 2 }); }
     freeze(0.05); addShake(4); Sfx.tier(); buzz([20, 30, 20]);
   } else if (k.type === 'orb') {
-    addFlow(2, 'ŞARJ'); const m = combo.count + 1;
-    popText('AŞIRI ŞARJ! AKIŞ +2', { world: true, x: cx, y: cy - 18, size: 15, color: '#F43F5E', life: 1.0, vy: -70 });
+    addFlow(2, (SR_EN?'CHARGE':'ŞARJ')); const m = combo.count + 1;
+    popText((SR_EN?'OVERCHARGE! FLOW +2':'AŞIRI ŞARJ! AKIŞ +2'), { world: true, x: cx, y: cy - 18, size: 15, color: '#F43F5E', life: 1.0, vy: -70 });
     ring(cx, cy, 4, 54, '#F43F5E', 0.45); ring(cx, cy, 2, 34, '#FBBF24', 0.35);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, s = rand(120, 320); spawn({ type: 'star', x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.6), s: rand(3, 6), c: i % 2 ? '#F43F5E' : '#FBBF24', g: 300, drag: 2 }); }
     freeze(0.03); addShake(3); Sfx.orb(); buzz(25);
@@ -9183,7 +9218,7 @@ function updateExtras(dt) {
 // Tur sonu: bakiyeyi kaydet, ekrana yaz
 function endRun(el) {
   unsavedShards = 0; persist();
-  if (el) el.textContent = runShards > 0 ? `◆ +${runShards} VERİ PARÇACIĞI • TOPLAM ${save.shards}` : `VERİ PARÇACIĞI: ◆ ${save.shards}`;
+  if (el) el.textContent = runShards > 0 ? (SR_EN?`◆ +${runShards} DATA SHARDS • TOTAL ${save.shards}`:`◆ +${runShards} VERİ PARÇACIĞI • TOPLAM ${save.shards}`) : (SR_EN?`DATA SHARDS: ◆ ${save.shards}`:`VERİ PARÇACIĞI: ◆ ${save.shards}`);
 }
 
 
@@ -9488,7 +9523,7 @@ function update(dt) {
       updateCamera(dt);
       if (p.highest > runBadge.lastHi) { if (tierIdx(combo.count + 1) >= BADGE_FLOW.tier) runBadge.flowFloors += p.highest - runBadge.lastHi; runBadge.lastHi = p.highest; } // TK-24
       if (p.supNet) { p.supNet.t -= dt; if (p.supNet.t <= 0 || (p.grounded && p.plat && !p.plat.vsec)) p.supNet = null; }
-      if (state === 'play' && !p.sup && p.y - p.h > cam.y + VH + 12 && !superRescue() && !tutRespawn('DÜŞTÜN')) gameOver(); // V33 / V37
+      if (state === 'play' && !p.sup && p.y - p.h > cam.y + VH + 12 && !superRescue() && !tutRespawn((SR_EN?'YOU FELL':'DÜŞTÜN'))) gameOver(); // V33 / V37
     }
   } else if (state === 'win') {
     updateCamera(dt);
@@ -9580,6 +9615,7 @@ const GLYPH_SRC = {
   '>': '#...|.#..|..#.|...#|..#.|.#..|#...', '<': '...#|..#.|.#..|#...|.#..|..#.|...#',
   '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.', "'": '#|#|.|.|.|.|.', '=': '.....|.....|#####|.....|#####|.....|.....',
   '*': '.....|#.#.#|.###.|#####|.###.|#.#.#|.....', '_': '....|....|....|....|....|....|####', '★': '.....|#.#.#|.###.|#####|.###.|#.#.#|.....',
+  '•': '...|...|.#.|###|.#.|...|...', '—': '.....|.....|.....|#####|.....|.....|.....', '↓': '..#..|..#..|..#..|..#..|#.#.#|.###.|..#..',
 };
 const GLYPHS = {};
 for (const ch in GLYPH_SRC) {
@@ -9590,7 +9626,7 @@ for (const ch in GLYPH_SRC) {
   rows.forEach((r, y) => { w = Math.max(w, r.length); for (let x = 0; x < r.length; x++) if (r[x] === '#') px.push(x, y + off); });
   GLYPHS[ch] = { w, px };
 }
-const upTRRaw = (s) => { let o = ''; for (const ch of String(s)) o += ch === 'x' ? 'x' : ch.toLocaleUpperCase('tr-TR'); return o; };
+const upTRRaw = (s) => { let o = ''; for (const ch of String(s)) o += ch === 'x' && !(SR_EN && /[a-z]$/i.test(o)) ? 'x' : ch.toLocaleUpperCase(SR_LOC); return o; };
 // TK-22: küçük LRU önbellek (≤ 256 giriş); Map ekleme sırası = kullanım sırası
 const UPTR_MAX = 256, upTRCache = new Map();
 const upTR = (s) => { s = String(s); let o = upTRCache.get(s);
@@ -10052,7 +10088,7 @@ const KX_SRC = [
 const KX = {
   img: [], ok: [false, false, false, false], SWEEP: 0, ACT: 16, SUP: 32, REC: 64,
   sweepMs: [190, 70, 60, 60, 60, 60, 50, 50, 60, 110, 60, 50, 50, 60, 80, 240], // anim.json → tekme süresine orantılı yayılır
-  superName: ['İYON', 'ANKA', 'PANZEHİR', 'HİLAL'],
+  superName: [(SR_EN?'ION':'İYON'), (SR_EN?'PHOENIX':'ANKA'), (SR_EN?'ANTIDOTE':'PANZEHİR'), (SR_EN?'CRESCENT':'HİLAL')],
   col: ['rgb(84,250,255)', 'rgb(255,230,78)', 'rgb(198,255,23)', 'rgb(56,245,255)'], // süper formun vurgu rengi (iz / hayalet)
 };
 if (typeof Image !== 'undefined') KX_SRC.forEach((src, k) => { const im = new Image(); im.onload = () => { KX.ok[k] = true; }; im.src = src; KX.img[k] = im; });
@@ -11240,7 +11276,7 @@ function drawPlatform(pl){
   if(z)gapLight(ctx,X<z.cx-100?X+W+42:X-42,yy,reduced.matches?0:time)
  }
  if(pl.ground){
-  ptext('BAŞLANGIÇ',120,yy+46,{color:'#a1e8ff',align:'center'});return
+  ptext((SR_EN?'START':'BAŞLANGIÇ'),120,yy+46,{color:'#a1e8ff',align:'center'});return
  }
  if(pl.full){
     const cx = X + (W >> 1);
@@ -11257,7 +11293,7 @@ function drawPlatform(pl){
     } else {
       ctx.fillStyle = '#07051a'; ctx.fillRect(cx - 20, yy + 5, 40, 13);
       ctx.fillStyle = 'rgba(244,63,94,.7)'; ctx.fillRect(cx - 20, yy + 5, 40, 1);
-      ptext(pl.station && !pl.station.used ? 'ŞARJ' : `P-${String(pl.floor).padStart(2, '0')}`, cx, yy + 12, { color: '#ff8acb', outline: false, align: 'center' });
+      ptext(pl.station && !pl.station.used ? (SR_EN?'CHARGE':'ŞARJ') : `P-${String(pl.floor).padStart(2, '0')}`, cx, yy + 12, { color: '#ff8acb', outline: false, align: 'center' });
     }
 
  }else if(pl.floor%5===0&&!pl.safe&&deckKind(pl)===0){
@@ -12054,7 +12090,7 @@ function drawWorld3Back() {
     ctx.fillStyle = '#0C0E16'; ctx.fillRect(x - 1, y - 12, w + 2, 25);
     ctx.fillStyle = '#181B28'; ctx.fillRect(x, y - 11, w, 23);
     ctx.fillStyle = on ? (s.type === 2 || s.type >= 8 ? NEON.yel : NEON.cyan) : '#2a3352'; ctx.fillRect(x, y - 11, w, 1); ctx.fillRect(x, y + 11, w, 1);
-    ptext([(isTouch?'KOŞ':'D İLE KOŞ'),(isTouch?'ZIPLA':'BOŞLUK'), 'YOL AYRIMI', 'TIRMAN', 'KUYU', 'ARENA', 'KAÇ!', 'SESSİZ', 'KATMANLAR', 'AÇIK ALAN'][s.type] || s.text, x + w / 2, y - 5, { color: on ? '#E2E8F0' : '#6a7aa0', align: 'center', outline: false });
+    ptext([(isTouch?(SR_EN?'RUN':'KOŞ'):(SR_EN?'D: RUN':'D İLE KOŞ')),(isTouch?(SR_EN?'JUMP':'ZIPLA'):(SR_EN?'SPACE':'BOŞLUK')), (SR_EN?'FORK':'YOL AYRIMI'), (SR_EN?'CLIMB':'TIRMAN'), (SR_EN?'WELL':'KUYU'), 'ARENA', (SR_EN?'RUN!':'KAÇ!'), (SR_EN?'SILENT':'SESSİZ'), (SR_EN?'LAYERS':'KATMANLAR'), (SR_EN?'OPEN FIELD':'AÇIK ALAN')][s.type] || s.text, x + w / 2, y - 5, { color: on ? '#E2E8F0' : '#6a7aa0', align: 'center', outline: false });
     ctx.fillStyle = on ? NEON.yel : '#6a5a00';
     const f = Math.floor(time * 9) % 3;
     if (s.type) for (let k = 0; k < 3; k++) upChevron(x + 17 + k * 16, y + 6 - (f === k ? 2 : 0));
@@ -12199,8 +12235,8 @@ function drawHUD() {
   // --- Üst panel: hedef çubuğu (sol üst) ---
   const pw=hudPW(),px=R((VW-pw)/2),py=7+T,ph=30;
   pixPanel(px, py, pw, ph, NEON.cyan);
-  const leftW = ptext(daily ? 'GÜNLÜK '+p.lastFloor : endless ? `PLATFORM ${String(p.lastFloor).padStart(3, '0')}` : `PLATFORM ${String(p.lastFloor).padStart(2, '0')}/${C.goalFloor}`, px + 9, py + 9, { color: NEON.cyan });
-  const rightTxt = tutorialOn ? "EĞİTİM" : nRun.fighting ? "BOSS" : nRun.done ? "ZAFER" : endless ? `REKOR ${Math.max(rec, p.highest)}` : bossName();
+  const leftW = ptext(daily ? (SR_EN?'DAILY ':'GÜNLÜK ')+p.lastFloor : endless ? `PLATFORM ${String(p.lastFloor).padStart(3, '0')}` : `PLATFORM ${String(p.lastFloor).padStart(2, '0')}/${C.goalFloor}`, px + 9, py + 9, { color: NEON.cyan });
+  const rightTxt = tutorialOn ? (SR_EN?'TUTORIAL':"EĞİTİM") : nRun.fighting ? "BOSS" : nRun.done ? (SR_EN?'VICTORY':"ZAFER") : endless ? (SR_EN?`BEST ${Math.max(rec, p.highest)}`:`REKOR ${Math.max(rec, p.highest)}`) : bossName();
   if (HUDK === 1 || ptWidth(upTR(rightTxt)) <= pw - 24 - leftW) // TK-17: dar panelde sığmayan sağ yazı (uzun boss adı) gizlenir
     ptext(rightTxt, px + pw - 9, py + 9, { color: endless && p.highest > rec && rec > 0 ? NEON.yel : '#94A3B8', align: 'right' });
   const bx = px + 9, by = py + 18, bw = pw - 28, bh = 9;
@@ -12228,8 +12264,8 @@ function drawHUD() {
     ctx.globalAlpha = 0.52 * hudA; spr('chev', lx, cy); ctx.globalAlpha = hudA;
     const lw = R(cw * sf);
     if (lw > 0) { const s2 = SPR[over ? 'chevO' : sf > 0.6 ? 'chevY' : 'chev']; ctx.drawImage(atlasImg, s2[0], s2[1], lw, ch, lx, cy, lw, ch); }
-    ptext('HIZ', lx + cw + 5, cy + 10, { color: over ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
-    if (save.opt.assist) ptext('YARDIM', lx + 126, cy + 10, { color: '#4ade80', align: 'right', alpha: hudA }); // TK-20
+    ptext((SR_EN?'SPD':'HIZ'), lx + cw + 5, cy + 10, { color: over ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
+    if (save.opt.assist) ptext((SR_EN?'ASSIST':'YARDIM'), lx + 126, cy + 10, { color: '#4ade80', align: 'right', alpha: hudA }); // TK-20
     // Silah hazır göstergesi
     const am = p.ammo | 0, ready = p.gunCool <= 0 && am > 0, gy = cy + ch + 5;
     spr('gun', lx, gy, false, (ready ? (p.muzzle > 0 ? 1 : 0.9) : 0.35) * hudA);
@@ -12251,7 +12287,7 @@ function drawHUD() {
         ctx.fillStyle = c; ctx.fillRect(hx, hy, 3, 2); ctx.fillRect(hx + 4, hy, 3, 2); ctx.fillRect(hx, hy + 2, 7, 2); ctx.fillRect(hx + 1, hy + 4, 5, 1); ctx.fillRect(hx + 2, hy + 5, 3, 1);
       }
     }
-    ptext(save.opt.autoFire ? 'OTO' : am <= 0 ? 'ŞARJ' : '', lx + 47 + C.ammoMax * 6, gy + 2, { color: am <= 0 ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
+    ptext(save.opt.autoFire ? (SR_EN?'AUTO':'OTO') : am <= 0 ? (SR_EN?'CHARGE':'ŞARJ') : '', lx + 47 + C.ammoMax * 6, gy + 2, { color: am <= 0 ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
   }
   ctx.globalAlpha = hudA;
 
@@ -12260,7 +12296,7 @@ function drawHUD() {
   else if (combo.count > 0 && (state === 'play' || state === 'paused')) {
     const m = combo.count + 1, col = comboColor(m);
     const cx = 52, ccy = hudBot+37;
-    ptext('AKIŞ', cx - 34, ccy - 30, { color: '#FB7185', alpha: hudA });
+    ptext((SR_EN?'FLOW':'AKIŞ'), cx - 34, ccy - 30, { color: '#FB7185', alpha: hudA });
     const sc = combo.pop > 0.45 ? 4 : 3;
     if (combo.pop > 0.4) {
       ctx.globalCompositeOperation = 'lighter';
@@ -12273,9 +12309,9 @@ function drawHUD() {
     const tcol = tf > 0.5 ? NEON.cyan : tf > 0.25 ? NEON.yel : NEON.org;
     ctx.globalAlpha = hudA;
     pixBar(cx - 36, ccy + 22, 72, 7, tf, () => tcol, 4);
-    ptext(`${combo.floors} PUAN`, cx, ccy + 38, { color: '#E2E8F0', align: 'center', alpha: hudA });
-    if (flowFx.spd > 1.01) ptext(`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`, cx, ccy + 62, { color: '#F43F5E', align: 'center', alpha: hudA });
-    if (m >= C.pierceCombo && (p.grounded || Math.sin(time * 16) > -0.5)) ptext(p.grounded ? 'PIERCE HAZIR' : '>> PIERCE <<', cx, ccy + 50, { color: NEON.yel, align: 'center', alpha: hudA });
+    ptext((SR_EN?`${combo.floors} PTS`:`${combo.floors} PUAN`), cx, ccy + 38, { color: '#E2E8F0', align: 'center', alpha: hudA });
+    if (flowFx.spd > 1.01) ptext((SR_EN?`SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`), cx, ccy + 62, { color: '#F43F5E', align: 'center', alpha: hudA });
+    if (m >= C.pierceCombo && (p.grounded || Math.sin(time * 16) > -0.5)) ptext(p.grounded ? (SR_EN?'PIERCE READY':'PIERCE HAZIR') : '>> PIERCE <<', cx, ccy + 50, { color: NEON.yel, align: 'center', alpha: hudA });
   }
   ctx.globalAlpha = 1;
   // --- Süper göstergesi (sağ) ---
@@ -12284,13 +12320,13 @@ function drawHUD() {
     if (p.sup) {
       const left = p.sup.phase === 'fly' ? clamp(1 - p.sup.t / superDur(), 0, 1) : 1;
       pixPanel(sx, sy, rightWidth, 24, GOLD);
-      ptext('SÜPER UÇUŞ', sx + 6, sy + 7, { color: GOLD });
+      ptext((SR_EN?'SUPER FLIGHT':'SÜPER UÇUŞ'), sx + 6, sy + 7, { color: GOLD });
       pixBar(sx + 46, sy + 14, 60, 6, left, () => GOLD, 3);
     } else if (p.superReady) {
       const on = Math.sin(time * 10) > -0.2;
       pixPanel(sx, sy, rightWidth, 24, on ? GOLD : '#7a5a10');
-      ptext('SÜPER HAZIR', sx + 56, sy + 7, { color: on ? GOLD : '#b8902a', align: 'center' });
-      ptext(isTouch ? 'DÜĞMEYE DOKUN' : 'SHIFT / E', sx + 56, sy + 17, { color: '#fff3c4', align: 'center', outline: false });
+      ptext((SR_EN?'SUPER READY':'SÜPER HAZIR'), sx + 56, sy + 7, { color: on ? GOLD : '#b8902a', align: 'center' });
+      ptext(isTouch ? (SR_EN?'TAP THE BUTTON':'DÜĞMEYE DOKUN') : 'SHIFT / E', sx + 56, sy + 17, { color: '#fff3c4', align: 'center', outline: false });
     } else {
       drawCoreHUD(sx, sy);
     }
@@ -12307,14 +12343,14 @@ function drawHUD() {
 // oyuncunun ve zeminin üstüne biniyordu. Sıkışık düzen: AKIŞ xN + PUAN / HIZ yan yana, süre çubuğu, PIERCE; bitiş ≈ hudBot + 34.
 function drawComboCompact(lx, hudBot, hudA) {
   const m = combo.count + 1, col = comboColor(m), y0 = hudBot + 9;
-  ptext('AKIŞ', lx, y0, { color: '#FB7185', alpha: hudA });
+  ptext((SR_EN?'FLOW':'AKIŞ'), lx, y0, { color: '#FB7185', alpha: hudA });
   const sc = combo.pop > 0.45 ? 3 : 2, xw = ptext('x' + m, lx + 28, y0 + 1, { sc, color: col, shadow: true, alpha: hudA });
   const rx = lx + 28 + Math.max(xw, 22) + 6;
-  ptext(`${combo.floors} PUAN`, rx, y0 - 4, { color: '#E2E8F0', alpha: hudA });
-  if (flowFx.spd > 1.01) ptext(`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`, rx, y0 + 6, { color: '#F43F5E', alpha: hudA });
+  ptext((SR_EN?`${combo.floors} PTS`:`${combo.floors} PUAN`), rx, y0 - 4, { color: '#E2E8F0', alpha: hudA });
+  if (flowFx.spd > 1.01) ptext((SR_EN?`SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`), rx, y0 + 6, { color: '#F43F5E', alpha: hudA });
   const tf = clamp(combo.timer / C.comboTimeout, 0, 1), tcol = tf > 0.5 ? NEON.cyan : tf > 0.25 ? NEON.yel : NEON.org;
   ctx.globalAlpha = hudA; pixBar(lx, y0 + 11, 72, 5, tf, () => tcol, 3); ctx.globalAlpha = 1;
-  if (m >= C.pierceCombo && (p.grounded || Math.sin(time * 16) > -0.5)) ptext(p.grounded ? 'PIERCE HAZIR' : '>> PIERCE <<', lx, y0 + 23, { color: NEON.yel, alpha: hudA });
+  if (m >= C.pierceCombo && (p.grounded || Math.sin(time * 16) > -0.5)) ptext(p.grounded ? (SR_EN?'PIERCE READY':'PIERCE HAZIR') : '>> PIERCE <<', lx, y0 + 23, { color: NEON.yel, alpha: hudA });
 }
 
 /* ---------- Gren (cihaz pikselinde, çok hafif) ---------- */
@@ -12404,7 +12440,7 @@ function swipeHintStep(dt) {
   if (swipeHint) { swipeHint.t += dt; if (swipeHint.t > 2.6 || state !== 'play') swipeHint = null; }
   if (!isTouch || tutorialOn || state !== 'play' || swipeHint || (save.runs | 0) > 3 || p.hook || p.sup) return;
   if (!swipeShown.down && !save.swipeTaught.down && !p.grounded && !p.stomp) {
-    for (const q of plats) if (q.kind === 'crumble' && !q.broken && p.x >= q.x && p.x <= q.x + q.w && q.y - p.y > 24 && q.y - p.y < 220) { swipeShown.down = true; swipeHints.down++; swipeHint = { k: 'down', kind: 'swipe-down', label: 'ÇAKIL', t: 0 }; return; }
+    for (const q of plats) if (q.kind === 'crumble' && !q.broken && p.x >= q.x && p.x <= q.x + q.w && q.y - p.y > 24 && q.y - p.y < 220) { swipeShown.down = true; swipeHints.down++; swipeHint = { k: 'down', kind: 'swipe-down', label: (SR_EN?'STOMP':'ÇAKIL'), t: 0 }; return; }
   }
   if (!swipeShown.right && !save.swipeTaught.right && p.grounded && p.plat) {
     const i = path.indexOf(p.plat), n = i >= 0 ? path[i + 1] : null, end = p.plat.x + p.plat.w;
@@ -12501,7 +12537,7 @@ function drawTouchHint(g, x, y, kind, t) {
     }
     g.drawImage(hand,fx-7,fy-1-lift);
     g.globalAlpha = alpha;
-    ptext(down?'ÇAKIL':'DASH',0,30,{align:'center',sc:2,color:white,outline:ink});
+    ptext(down?(SR_EN?'STOMP':'ÇAKIL'):'DASH',0,30,{align:'center',sc:2,color:white,outline:ink});
   } finally { g.restore(); }
 }
 function drawSwipeHint() {
@@ -12761,7 +12797,7 @@ function drawPickups() {
       gem(x, y, 9, wk, '#fff7cc', '#FBBF24', '#a16207');
       ctx.shadowBlur = 0;
       if (Math.sin(time * 6 + k.ph) > 0.85) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 5, y - 9, 3, 1); ctx.fillRect(x - 4, y - 10, 1, 3); }
-      ptext('ÇİP', x, y - 18, { color: '#FBBF24', align: 'center' });
+      ptext((SR_EN?'CHIP':'ÇİP'), x, y - 18, { color: '#FBBF24', align: 'center' });
     } else if (k.type === 'heart') { // V30: atan pikselli kalp
       const pu = Math.sin(time * 6 + k.ph) > 0 ? 1 : 0;
       ctx.fillStyle = 'rgba(244,63,94,.4)'; pcircle(x, y, 11 + pu, 1);
@@ -12811,7 +12847,7 @@ function drawDevices(){
   forVis((pl)=>{
     if(!pl.station||pl.broken||pl.hidden)return;
     const x=R(pl.station.x),y=R(pl.y-cam.y+(pl.off||0));
-    if(!pl.station.used)ptext('ŞARJ',x,y-38,{color:'#7fffc0',align:'center'});
+    if(!pl.station.used)ptext((SR_EN?'CHARGE':'ŞARJ'),x,y-38,{color:'#7fffc0',align:'center'});
     if(pl.station.glow>.05){ctx.save();ctx.globalAlpha=pl.station.glow*.5;ctx.fillStyle='#aeffdf';ctx.fillRect(x-14,y-48,28,48);ctx.restore()}
 
   });
@@ -12866,13 +12902,44 @@ function frameLoop(now) {
 /* =====================================================================
    Başlat
    ===================================================================== */
-ui.howto.innerHTML = isTouch
+ui.howto.innerHTML = (SR_EN ? isTouch
+  ? `<b>Left thumb</b>: ◀ ▶ pad → run &nbsp;•&nbsp; <b>Right thumb</b>: tap the right side → jump (hold = high, tap again in mid-air = double jump, swipe down = stomp, fast swipe right / left = dash)<br><b>DASH</b> / <b>KICK</b> / <b>STOMP</b> / <b>FIRE</b> at the bottom right &nbsp;•&nbsp; in hook range <b>JUMP</b> grabs, on the rope it flings you &nbsp;•&nbsp; <b>SUPER</b> appears when charged`
+  : `<b>← →</b> / <b>A D</b> run &nbsp;•&nbsp; <b>SPACE</b> / <b>↑</b> / <b>Z</b> jump (again in mid-air: double jump) &nbsp;•&nbsp; <b>X</b> dash &nbsp;•&nbsp; <b>C</b> kick &nbsp;•&nbsp; <b>V</b> hook &nbsp;•&nbsp; <b>B</b> / <b>K</b> fire (<b>T</b> auto) &nbsp;•&nbsp; <b>↓</b> stomp in mid-air &nbsp;•&nbsp; <b>SHIFT / E</b> super in mid-air<br><b>J</b> Auto &nbsp;•&nbsp; <b>M</b> Sound &nbsp;•&nbsp; <b>N</b> Music &nbsp;•&nbsp; <b>P</b> Pause &nbsp;•&nbsp; <b>R</b> Restart` : isTouch
   ? `<b>Sol başparmak</b>: ◀ ▶ pedi → koş &nbsp;•&nbsp; <b>Sağ başparmak</b>: ekranın sağına dokun → zıpla (basılı tut = yüksek, havada tekrar dokun = çift zıpla, aşağı kaydır = stomp, hızla sağa / sola kaydır = dash)<br><b>DASH</b> / <b>KICK</b> / <b>STOMP</b> / <b>ATEŞ</b> sağ altta &nbsp;•&nbsp; kancanın menzilinde <b>ZIPLA</b> tutunur, ipteyken fırlatır &nbsp;•&nbsp; <b>SÜPER</b> şarj olunca belirir`
-  : `<b>← →</b> / <b>A D</b> koş &nbsp;•&nbsp; <b>SPACE</b> / <b>↑</b> / <b>Z</b> zıpla (havada tekrar: çift zıpla) &nbsp;•&nbsp; <b>X</b> dash &nbsp;•&nbsp; <b>C</b> süpür &nbsp;•&nbsp; <b>V</b> kanca &nbsp;•&nbsp; <b>B</b> / <b>K</b> ateş (<b>T</b> oto) &nbsp;•&nbsp; havada <b>↓</b> stomp &nbsp;•&nbsp; havada <b>SHIFT / E</b> süper<br><b>J</b> Auto &nbsp;•&nbsp; <b>M</b> Ses &nbsp;•&nbsp; <b>N</b> Müzik &nbsp;•&nbsp; <b>P</b> Mola &nbsp;•&nbsp; <b>R</b> Yeniden`;
+  : `<b>← →</b> / <b>A D</b> koş &nbsp;•&nbsp; <b>SPACE</b> / <b>↑</b> / <b>Z</b> zıpla (havada tekrar: çift zıpla) &nbsp;•&nbsp; <b>X</b> dash &nbsp;•&nbsp; <b>C</b> süpür &nbsp;•&nbsp; <b>V</b> kanca &nbsp;•&nbsp; <b>B</b> / <b>K</b> ateş (<b>T</b> oto) &nbsp;•&nbsp; havada <b>↓</b> stomp &nbsp;•&nbsp; havada <b>SHIFT / E</b> süper<br><b>J</b> Auto &nbsp;•&nbsp; <b>M</b> Ses &nbsp;•&nbsp; <b>N</b> Müzik &nbsp;•&nbsp; <b>P</b> Mola &nbsp;•&nbsp; <b>R</b> Yeniden`);
 
 /* ---------- Menü panelleri (Hangar / Rehber), mola ayarları, teknik ikonları ---------- */
 const GUIDE_COMBO_T = +BASE_COMBO_T.toFixed(2); // TK-08: rehberdeki kombo süresi CONFIG.comboTimeout'tan (yükleme anındaki temel değer)
-ui.guideBody.innerHTML = [
+ui.guideBody.innerHTML = (SR_EN ? [
+  ['LANDING MARKER','While you fall, the turquoise arrow under your feet shows the platform you are lined up with right now. A double yellow arrow means landing there earns you Flow. The marker does not account for hazards or your sideways speed.'],
+  ['CONTROLS', isTouch
+    ? 'Left thumb: press the left side of the screen; you run toward whichever half of the ◀ ▶ pad you are on (slide your finger to change direction). Right thumb: tap the right side to jump; a short tap is low, holding is high. Tap again in mid-air to double jump. Flick your jump finger right / left to dash that way. AUTO (also in the pause menu) jumps by itself at the edge of a platform.'
+    : '→ ← / D A run • SPACE / ↑ / W / Z jump (short press = low, hold = high; press again in mid-air = double jump) • J Auto-Jump • M sound • N music • P pause • R restart.'],
+  ['FORKS & TERRAIN', `The course runs over hills and valleys. At the yellow <i>FORK</i> sign the route splits in two. The <i>UPPER PATH</i> (narrow platforms with a dashed gold line) has long gaps that need running jumps, double jumps or a dash; it skips platforms, so it builds combos, and it gives plenty of shards plus an Overcharge Orb at the end. If you fall, you land on the lower path. The <i>LOWER PATH</i> is wide with short gaps, but it is slower and more enemies gather there. The two meet again at the next checkpoint (or at a swing chasm).`],
+  ['STOMP', `In mid-air, ${isTouch ? 'press STOMP or swipe your jump finger down' : 'press ↓ / S (gamepad: ↓)'} → you hang for a moment, then slam straight down. It instantly cancels a dash, a hook swing, or the flight after a hook or a jump, so if you are going too far you can drop right onto the platform you want. The landing makes a shockwave: 3 damage to nearby enemies, cracked platforms collapse at once, and spring platforms launch you x1.35 higher. With no platform below, you slam into the void!`],
+  ['HOOK SWING', `Some gaps cannot be jumped: these are <i>Swing Chasms</i>. Jump off the end of the launch platform. When you come into range of the hook point, its ring and reel turn bright green and a green line stretches from you to the hook → ${isTouch ? 'press JUMP again in mid-air to grab the hook. On the rope, a dotted arc shows where you will go; press JUMP once more while the arc is <i>green</i> to fling yourself across. A strong swing throws you farther, and pressing while you swing forward throws you higher. If it is too hard, choose HOOK: AUTO on the pause screen and all you have to do is jump' : 'press V / F (gamepad: RB). Pump with ← → while you swing, then press JUMP to fling yourself with extra force (F lets go without it)'}. Later you will meet chains with two hooks: catch the second one in mid-air. Hooks never break your combo, but if you miss you fall into the void.`],
+  ['DASH, KICK & FLOW COMBAT', `<i>Dash</i> (${isTouch ? 'the DASH button, or a fast swipe with your jump finger' : 'X · gamepad X / LB'}): a short lunge with no gravity (1 hit). <i>Kick</i> (${isTouch ? 'the KICK button' : 'C · gamepad LT'}): a spin kick to both sides for 2 damage that clears nearby enemy bullets; use it on the ground, while jumping, or right after an air dash (it cuts the dash short but keeps your speed). <i>Parry</i>: dash just before a hound's leap or a drone's dive reaches you (cyan ring) → the enemy is stunned for 1.2 s and you take no damage. <i>Reflect</i>: dash into a turret's bullet and it flies back to the turret. <i>Pogo</i>: land or stomp on an enemy's head → a high bounce that refreshes double jump and dash. Close-combat kills give +2 ammo. Bumping an enemy that is not attacking does no damage, it only pushes you.`],
+  ['FLOW GAUGE', 'Each extra platform cleared in one jump gives +1, kills +1 to +3 (takedown +3, pogo +2), parry +2, secret room / path +2, hook fling +1, every 3 wall jumps +1. Every source refreshes the timer to ' + GUIDE_COMBO_T + ' s. Landing does not break the gauge, damage resets it, and a shield block costs one tier. The multiplier applies to your score and to shard value, and each new tier adds +10 super charge. Elite enemies appear after sector 3: shielded hound, twin drone, armored turret.'],
+  ['MOMENTUM & COMBO', `The course runs from left to right. The faster you go, the higher and farther you jump (1x → 1.5x). Clear 2+ platforms in one jump for a COMBO. The combo timer (${GUIDE_COMBO_T} s) also runs down in the air, but it stops on hooks and in vertical sections: watch the bar under your feet.`],
+  ['CAMERA WALL', 'After platform 8 the camera starts moving right on its own (HURRY UP!). If the blue data wall on the left of the screen catches you, the run is over; with a Cyber Shield, it throws you forward once instead. Falling between platforms also ends the run. In level mode the wall waits a few seconds while you wait for an elevator, a moving platform or a laser.'],
+  ['PLATFORMS', '<i>Yellow springs</i> launch you high • <i>Orange cracked</i> ones break when you step on them • <i>Silver moving</i> ones (rare) go back and forth or up and down and carry you • <i>Pistons</i> (rare) lift you to a higher platform • <i>Upper route</i>: narrow platforms full of shards. <i>Speed strip</i> (arrows, at the start of the upper route): step on it to be shot forward.'],
+  ['HAZARDS', '<i>Health:</i> you have 3, and each hit takes 1 (a Cyber Shield absorbs it first); a speed gate gives +1 and a charge station refills it. <i>Cyber hounds</i> growl (!) when they see you, then dash and leap at you; <i>white drones</i> shake, aim with a red line and dive; the <i>armored charger</i> waits on wide platforms, paws the ground (orange !), charges 3 times in a row and then gets tired. No attack works from the front: jump over it and hit it from behind, 5 hits bring it down. <i>Enemies:</i> land on them (STOMP) or shoot them (B / K, gamepad B; with AUTO FIRE on you shoot by yourself, the magazine holds 6 rounds and reloads by itself); bumping into their side breaks your combo. At combo x6+ you pierce right through them in mid-air. <i>Laser column:</i> a yellow triangle + beep means it is about to fire; wait or jump over it. <i>Energy glass:</i> only breaks when you are fast (80%+) or have an active combo, otherwise it pushes you back.'],
+  ['ITEMS', `<i>◆ Data Shard:</i> a permanent currency you spend in the Hangar; their lines show the ideal jump arc and risky routes. In endless mode, after platform ${ECON.shardFrom} each shard is worth ${ECON.shardFrom} / platform (at least ${fmtMult(ECON.shardMin)}; the multiplier is shown next to the counter, e.g. ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))} at platform ${ECON.shardFrom * 2}). <i>♥ Health:</i> +1 health; if you are full it gives an extra one (2 extra at most, gold heart). <i>Cyber Shield:</i> absorbs one hit without breaking your combo. <i>Overcharge Orb:</i> adds +2 to your combo counter.`],
+  ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
+  ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
+  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. Over the five levels you face <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>, in that order. If you die to a boss, you continue from the boss gate. Fire with <i>B / K</i> or FIRE (1 damage), dash with <i>X</i> (2 damage), stomp with <i>S</i> in mid-air (3 damage). Auto fire is off against bosses.'],
+  ['LEVELS', 'There are five levels, each with its own idea and boss: <i>1 Hook</i> (Lower Streets) • <i>2 Elevators and breaking floors</i> (Industrial Line) • <i>3 Lasers and speed</i> (Laser Security Grid) • <i>4 Wind</i> (Sky Bridges: you fall slowly inside an updraft, so glide across) • <i>5 Everything together</i> (Citadel). Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
+  ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
+  ['DAILY RUN', 'The same course for everyone, every day (generated from a seed). It follows endless rules and keeps its own daily best. Your first run of the day pays 1 shard per 4 platforms (up to 60).'],
+  ['VERTICAL SECTIONS', 'In some sectors the course stops running sideways. The <i>climbing shaft</i> comes in two kinds. In the wide shaft, zigzag steps are too high for a single jump: jump, then DOUBLE JUMP at the top (here the double jump has full power whatever your speed). The narrow shaft, with gold-notched walls, has no steps: lean on a wall and press JUMP to bounce to the other one (you slide slowly while leaning). Leave at the top right. The <i>well</i>: its floors only break with STOMP; smash your way down and leave at the bottom right. In these sections the camera is fixed, the wall stops and your combo does not break.'],
+  ['SECRET ROOMS', 'If you see a golden glow under a cracked platform, break it with STOMP: a bonus room full of shards opens below, and the spring in the corner takes you back up. Above some platforms a secret hook hangs at the top edge of the screen: grab it and swing to launch yourself onto the faint hidden path above.'],
+  ['RHYTHM SECTIONS', 'Every sector has its own scene. <i>Chase</i>: a data wave comes from behind, so keep running. <i>Silent zone</i>: no enemies, just precise jumps on narrow platforms. <i>Enemy arena</i>: the gates close; clear everyone with kick, stomp and your gun, and they open again.'],
+  ['HOOK TYPES', 'Besides the swing chasm: a <i>ceiling hook</i> swings you up to a high ledge (if you miss, the spring below throws you back up), a <i>side hook</i> takes you from the lower path to the upper one at a fork, and in later sectors the swing hooks <i>move</i>.'],
+  ['ROUTES & GOLD CHIPS', '<i>Layered pass</i> (LAYERS sign): three parallel lanes. The bottom lane is wide and safe but has enemies; the middle is balanced; the top is narrow and fast, with a <i>Gold Chip</i> at the end. Switch lanes by jumping, dropping through a cracked platform or using a side hook. <i>Open field</i> (OPEN FIELD sign): platforms scattered over three rows; there is always a way through, but you choose your own line. A Gold Chip waits in the hardest corner. A Gold Chip gives a big score, 10 shards and FLOW +2; at the end of the level you see how many you collected.'],
+  ['NEW ENEMIES', '<i>Shock Miner</i>: runs when it sees you and drops 3 mines behind it. A mine arms after 0.6 s, warns you with a red ring when you get close, then explodes. KICK a mine to send it rolling (it blows up whatever it hits, and chains give +FLOW), stomp it safely, or shoot it. <i>Ceiling Lurker</i>: hangs under upper platforms; when you pass below, its eye turns red and it drops on you. Parry the drop (its cable snaps), hit it while it swings, or pogo it on the ground. <i>Data Thief</i>: appears at FLOW x8 and above, grabs shards and runs; it does not attack, but bumping into it steals FLOW time. Catch it with a single dash: you get twice the shards it stole, FLOW +3 and super +10.'],
+  ['SEEDS & ENDLESS THEMES', 'In endless mode every course is built from a <i>seed code</i>; the same code always gives the same course. You can see the code on the pause screen: <i>R</i> restarts the same course, <i>G</i> builds a new one from a new seed, and you can type a code in the box and press PLAY to go to that course (share the code of one you like). The generator checks that every jump can be made with a single jump and spreads the difficulty on a budget: a breather platform follows a hard section, and enemies do not pile up on hard terrain. Each endless sector has a theme (ACROBATICS, COLLAPSE, SPEED LINE, MACHINE, HUNTING GROUND) with its own patterns: zigzag islands, collapse run, drop ramp, hunting island.'],
+  ['CONTROLS & SETTINGS', 'Keyboard: → ← / D A run, SPACE / ↑ / W / Z jump (again in mid-air: double jump), X dash, C kick (gamepad: LT), V / F hook, B / K fire, T auto fire, ↓ / S stomp in mid-air, SHIFT / E super in mid-air, J auto-jump, M sound, N music, P / Esc pause, R restart. <i>Gamepad:</i> left stick / d-pad run, A jump, X / LB dash, Y / LT kick, RB hook, ↓ stomp, B fire, RT super, Start pause. The pause screen has settings for music, sound, CRT, shake, graphics, Auto-Jump and touch button size.'],
+] : [
   ['İNİŞ İŞARETİ','Düşerken ayaklarının altındaki turkuaz ok, o an hizalandığın platformu gösterir. Çift sarı ok, buraya inersen Akış kazanacağını belirtir. İşaret tehlikeleri ve yatay hızını hesaba katmaz.'],
   ['KONTROLLER', isTouch
     ? 'Sol başparmak: ekranın sol tarafına bas, ◀ ▶ pedinin hangi yarısındaysan o yöne koşarsın (parmağı kaydırarak yön değiştir). Sağ başparmak: ekranın sağına dokun → zıpla; kısa dokun = alçak, basılı tut = yüksek. Havadayken tekrar dokun → çift zıpla. Zıplama parmağıyla hızla sağa / sola kaydır → o yöne dash. AUTO (mola menüsünden de açılır) platformun ucunda kendiliğinden zıplar.'
@@ -12904,39 +12971,39 @@ ui.guideBody.innerHTML = [
   ['YENİ DÜŞMANLAR', '<i>Şok Mayıncısı</i>: seni görünce kaçarken arkasına 3 mayın bırakır; mayın 0.6 sn sonra kurulur, yaklaşınca kırmızı halkayla uyarıp patlar. SÜPÜR ile mayını tekmele (yuvarlanıp çarptığını patlatır, zincirleme +AKIŞ), çakılarak güvenle patlat ya da vur. <i>Tavan Pusucusu</i>: üst platformların altında asılı bekler; altından geçerken gözü kırmızıya döner ve tepene düşer. Düşüşü karşıla (kablo kopar), sallanırken vur ya da yerdeyken pogo yap. <i>Veri Hırsızı</i>: AKIŞ x8 ve üstünde çıkar, parçacıkları kapıp kaçar; saldırmaz ama çarparsan AKIŞ süresinden çalar. Atılmayla tek vuruşta yakala: çaldıklarının 2 katı parçacık, AKIŞ +3, süper +10.'],
   ['TOHUM & SONSUZ TEMALAR', 'Sonsuz modda her parkur bir <i>tohum kodundan</i> üretilir; aynı kod her zaman aynı parkuru verir. Molada kod görünür: <i>R</i> aynı parkuru yeniden başlatır, <i>G</i> yeni tohumla yeni parkur üretir, kutuya bir kod yazıp OYNA ile o parkura gidebilirsin (beğendiğin parkurun kodunu paylaş). Üretici her zıplamanın tek zıplamayla ulaşılabilir olduğunu denetler ve zorluğu bütçeyle dağıtır: zor bir bölümün ardından nefes platformu gelir, düşmanlar zor parkura yığılmaz. Sonsuz modda her sektörün bir teması var (AKROBASİ, ÇÖKÜŞ, HIZ HATTI, MAKİNE, AV SAHASI) ve yeni motifler çıkar: zikzak adacıklar, çöküş koşusu, iniş rampası, av adası.'],
   ['KONTROL & AYARLAR', 'Klavye: → ← / D A koş, SPACE / ↑ / W / Z zıpla (havada tekrar: çift zıpla), X atılma, C süpür (gamepad: LT), V / F kanca, B / K ateş, T oto ateş, havada ↓ / S stomp, havada SHIFT / E süper, J auto-jump, M ses, N müzik, P / Esc mola, R yeniden başla. <i>Gamepad:</i> sol çubuk / yön tuşları koş, A zıpla, X / LB dash, Y / LT sweep kick, RB kanca, ↓ stomp, B ateş, RT süper, Start mola. Molada müzik, ses, CRT, sarsıntı, grafik, Auto-Jump ve dokunmatik düğme boyutu ayarları.'],
-].map((r) => `<p><b>${r[0]}</b>${r[1]}</p>`).join('');
+]).map((r) => `<p><b>${r[0]}</b>${r[1]}</p>`).join('');
 
 function closePanel() { showOnly(ui.start); refreshBest(); Sfx.click(); }
 function openHangar() { prepareLunar();showOnly(ui.hangar); renderHangar(); Sfx.click(); }
 function openGuide() { showOnly(ui.guide); Sfx.click(); }
 
 const LILA_CHROMA = [
-  { name: 'LILA', desc: 'Temel görünüm', cost: 0,   sw: ['#c084fc', '#f472b6', '#fde68a'] },
-  { name: 'MISO', desc: 'Lila kroması',  cost: 250, sw: ['#38bdf8', '#22d3ee', '#e0f2fe'] },
-  { name: 'POF',  desc: 'Lila kroması',  cost: 400, sw: ['#fb923c', '#fbbf24', '#fff7ed'] },
-  {name:'KUMO',desc:'ALTERNATİF',cost:0,sw:['#25457b','#98edff','#ff665f']},
+  { name: 'LILA', desc: (SR_EN?'Original look':'Temel görünüm'), cost: 0,   sw: ['#c084fc', '#f472b6', '#fde68a'] },
+  { name: 'MISO', desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 250, sw: ['#38bdf8', '#22d3ee', '#e0f2fe'] },
+  { name: 'POF',  desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 400, sw: ['#fb923c', '#fbbf24', '#fff7ed'] },
+  {name:'KUMO',desc:(SR_EN?'ALTERNATE':'ALTERNATİF'),cost:0,sw:['#25457b','#98edff','#ff665f']},
 ];
 const KUR_CHROMA = [
   { name: 'NEON',      desc: 'Cyber Ronin',     cost: 0,   sw: ['#f50378', '#11edff', '#e0faff'] },
-  { name: 'KIZIL KOR', desc: 'Kızıl atkı, altın ışık', cost: 300, sw: ['#ef0c28', '#ffd23c', '#fff4c8'] },
-  { name: 'ASİT',      desc: 'Mor atkı, asit ışık', cost: 500, sw: ['#9932ff', '#b3ff23', '#f0ffd0'] },
-  {name:'LUNAR MECHA',desc:'Hilal miğfer, seramik zırh',cost:1000,sw:['#c7c4ff','#38f5ff','#ff447d']},
+  { name: (SR_EN?'CRIMSON EMBER':'KIZIL KOR'), desc: (SR_EN?'Crimson scarf, golden light':'Kızıl atkı, altın ışık'), cost: 300, sw: ['#ef0c28', '#ffd23c', '#fff4c8'] },
+  { name: (SR_EN?'ACID':'ASİT'),      desc: (SR_EN?'Purple scarf, acid light':'Mor atkı, asit ışık'), cost: 500, sw: ['#9932ff', '#b3ff23', '#f0ffd0'] },
+  {name:'LUNAR MECHA',desc:(SR_EN?'Crescent helm, ceramic armor':'Hilal miğfer, seramik zırh'),cost:1000,sw:['#c7c4ff','#38f5ff','#ff447d']},
 ];
 const STAR_CHROMA = [
-  { name: 'NEON COMET',      desc: 'Ana tasarım',           cost: 0 },
-  { name: 'GÜNEŞ PATLAMASI', desc: 'Alev pelerin', cost: 1000 },
+  { name: 'NEON COMET',      desc: (SR_EN?'Original design':'Ana tasarım'),           cost: 0 },
+  { name: (SR_EN?'SOLAR FLARE':'GÜNEŞ PATLAMASI'), desc: (SR_EN?'Flame cape':'Alev pelerin'), cost: 1000 },
 ];
 const swGrad = (c) => `background:linear-gradient(90deg,${c[0]},${c[1]},${c[2]})`;
 function renderHangar() {
   ui.hangarBal.textContent = '◆ ' + save.shards;
   const grp = charGroup(charIdx), ct = $('chromaTitle');
-  if (ct) ct.textContent = '// KROMALAR — ' + (grp === 1 ? 'LILA' : grp === 4 ? 'KURENAI' : 'LITTLE STAR');
+  if (ct) ct.textContent = (SR_EN?'// CHROMAS — ':'// KROMALAR — ') + (grp === 1 ? 'LILA' : grp === 4 ? 'KURENAI' : 'LITTLE STAR');
   ui.themeGrid.classList.toggle('lunar',grp===4);
   ui.themeGrid.style.gridTemplateColumns=grp===5?'repeat(2,minmax(0,1fr))':'';
   if(grp===5){
     ui.themeGrid.innerHTML=STAR_CHROMA.map((c,k)=>{
      const own=chromaOwned('star',k),sel=k===save.sskin;
-     return `<div class="hcard glass${sel?' sel':''}${!own&&save.shards<c.cost?' poor':''}" data-chroma="${k}"><div class="sw" style="${swGrad(starHex(k))}"></div><canvas class="hico" width="34" height="34"${own?'':' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${sel?'SEÇİLİ':own?'SEÇ':'◆ '+c.cost}</i></div>`}).join('');
+     return `<div class="hcard glass${sel?' sel':''}${!own&&save.shards<c.cost?' poor':''}" data-chroma="${k}"><div class="sw" style="${swGrad(starHex(k))}"></div><canvas class="hico" width="34" height="34"${own?'':' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${sel?(SR_EN?'SELECTED':'SEÇİLİ'):own?(SR_EN?'SELECT':'SEÇ'):'◆ '+c.cost}</i></div>`}).join('');
     const [a,b]=ui.themeGrid.querySelectorAll('canvas'),img=charImgOf(starKey('p_idle0',0));
     if(img)a.getContext('2d').drawImage(img,19,13,34,34,0,0,34,34);
     const paint=()=>b.getContext('2d').drawImage(starPortrait,0,0);
@@ -12947,7 +13014,7 @@ function renderHangar() {
     const list = grp === 1 ? LILA_CHROMA : KUR_CHROMA, cur = grp === 1 ? save.lskin : save.kskin, gk = grp === 1 ? 'lila' : 'kur';
     ui.themeGrid.innerHTML = list.map((c, k) => {
       const own = chromaOwned(gk, k), sel = k === cur;
-      const lab = sel ? 'SEÇİLİ' : own ? 'SEÇ' : '◆ ' + c.cost;
+      const lab = sel ? (SR_EN?'SELECTED':'SEÇİLİ') : own ? (SR_EN?'SELECT':'SEÇ') : '◆ ' + c.cost;
       const cls = 'hcard glass' + (sel ? ' sel' : '') + (!own && save.shards < c.cost ? ' poor' : '');
       return `<div class="${cls}" data-chroma="${k}"><div class="sw" style="${swGrad(c.sw)}"></div><canvas class="hico" width="34" height="34"${own ? '' : ' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${lab}</i></div>`;
     }).join('');
@@ -12958,15 +13025,15 @@ function renderHangar() {
     });
   }
   { const n = badgeCount(), tg = $('trailGrid'), tt = $('trailTitle'); // TK-24: iz biçimi (rozetle açılır, renk trailColor'dan)
-    if (tt) tt.textContent = `// DASH İZİ BİÇİMİ — ROZET ${n}`;
+    if (tt) tt.textContent = (SR_EN?`// DASH TRAIL STYLE — BADGES ${n}`:`// DASH İZİ BİÇİMİ — ROZET ${n}`);
     if (tg) tg.innerHTML = TRAILS.map((t) => { const ok = n >= t.need, sel = trailStyle() === t.id;
-      return `<button class="hbtn ${sel ? 'on' : ok ? '' : 'off'}" data-trail="${t.id}">${t.name}${sel ? ' ✓' : ok ? '' : ' • ' + t.need + ' ROZET'}</button>`; }).join(''); }
+      return `<button class="hbtn ${sel ? 'on' : ok ? '' : 'off'}" data-trail="${t.id}">${t.name}${sel ? ' ✓' : ok ? '' : ' • ' + t.need + (SR_EN?' BADGES':' ROZET')}</button>`; }).join(''); }
   ui.modList.innerHTML = MOD_LIST.map((m) => {
     const lv = save.mods[m.id], max = lv >= 3, cost = max ? 0 : m.cost[lv];
     const pips = [0, 1, 2].map((k) => `<u class="${k < lv ? 'on' : ''}"></u>`).join('');
-    const txt = max ? m.desc[2] : `Sv ${lv + 1}: ${m.desc[lv]}`;
+    const txt = max ? m.desc[2] : (SR_EN?`Lv ${lv + 1}: ${m.desc[lv]}`:`Sv ${lv + 1}: ${m.desc[lv]}`);
     return `<div class="mrow glass"><div class="mi"><b>${m.name}</b><span class="pips">${pips}</span><span>${txt}</span></div>` +
-      `<button class="hbtn ${max ? 'off' : save.shards >= cost ? 'on' : ''}" data-mod="${m.id}">${max ? 'MAKS' : '◆ ' + cost}</button></div>`;
+      `<button class="hbtn ${max ? 'off' : save.shards >= cost ? 'on' : ''}" data-mod="${m.id}">${max ? (SR_EN?'MAX':'MAKS') : '◆ ' + cost}</button></div>`;
   }).join('');
   drawHangarPreview();
 }
@@ -13030,20 +13097,20 @@ function toggleFlash() { save.opt.flash = !save.opt.flash; persist(); refreshBut
 function cycleShake() { save.opt.shake = (save.opt.shake + 1) % 3; persist(); refreshButtons(); Sfx.click(); addShake(8); }
 function refreshOpts() {
   const set = (el, on, txt) => { if (!el) return; el.textContent = txt; el.classList.toggle('on', on); el.classList.toggle('off', !on); };
-  set(ui.musicBtn, Sfx.musicOn, Sfx.musicOn ? 'MÜZ ♪' : 'MÜZ ✕');
-  set(ui.optMusic, Sfx.musicOn, 'MÜZİK: ' + (Sfx.musicOn ? 'AÇIK' : 'KAPALI'));
-  set(ui.optSfx, !Sfx.muted, 'SES: ' + (Sfx.muted ? 'KAPALI' : 'AÇIK'));
-  set(ui.optCrt, save.opt.crt, 'CRT EFEKTİ: ' + (save.opt.crt ? 'AÇIK' : 'KAPALI'));
-  set(ui.optShake, save.opt.shake < 2, 'SARSINTI: ' + SHAKE_NAME[save.opt.shake]);
+  set(ui.musicBtn, Sfx.musicOn, Sfx.musicOn ? (SR_EN?'MUS ♪':'MÜZ ♪') : (SR_EN?'MUS ✕':'MÜZ ✕'));
+  set(ui.optMusic, Sfx.musicOn, (SR_EN?'MUSIC: ':'MÜZİK: ') + (Sfx.musicOn ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI')));
+  set(ui.optSfx, !Sfx.muted, (SR_EN?'SOUND: ':'SES: ') + (Sfx.muted ? (SR_EN?'OFF':'KAPALI') : (SR_EN?'ON':'AÇIK')));
+  set(ui.optCrt, save.opt.crt, (SR_EN?'CRT EFFECT: ':'CRT EFEKTİ: ') + (save.opt.crt ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI')));
+  set(ui.optShake, save.opt.shake < 2, (SR_EN?'SHAKE: ':'SARSINTI: ') + SHAKE_NAME[save.opt.shake]);
   ui.crt.classList.toggle('hidden', !save.opt.crt || !!save.opt.gfx);
-  set(ui.optGfx, !save.opt.gfx, 'GRAFİK: ' + (save.opt.gfx ? 'DÜŞÜK' : 'YÜKSEK'));
-  set($('optAuto'), autoJump, 'AUTO-JUMP: ' + (autoJump ? 'AÇIK' : 'KAPALI'));
-  set($('optFire'), !!save.opt.autoFire, 'OTO ATEŞ: ' + (save.opt.autoFire ? 'AÇIK' : 'KAPALI'));
-  set($('optTouch'), !!save.opt.bigTouch, 'DOKUNMATİK: ' + (save.opt.bigTouch ? 'BÜYÜK' : 'NORMAL'));
+  set(ui.optGfx, !save.opt.gfx, (SR_EN?'GRAPHICS: ':'GRAFİK: ') + (save.opt.gfx ? (SR_EN?'LOW':'DÜŞÜK') : (SR_EN?'HIGH':'YÜKSEK')));
+  set($('optAuto'), autoJump, 'AUTO-JUMP: ' + (autoJump ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI')));
+  set($('optFire'), !!save.opt.autoFire, (SR_EN?'AUTO FIRE: ':'OTO ATEŞ: ') + (save.opt.autoFire ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI')));
+  set($('optTouch'), !!save.opt.bigTouch, (SR_EN?'TOUCH SIZE: ':'DOKUNMATİK: ') + (save.opt.bigTouch ? (SR_EN?'LARGE':'BÜYÜK') : 'NORMAL'));
   $('optTouch').classList.toggle('hidden', !isTouch);
-  set($('optAssist'), !!save.opt.assist, 'YARDIM MODU: ' + (save.opt.assist ? 'AÇIK' : 'KAPALI')); // TK-20
-  set($('optHook'), true, 'KANCA: ' + (hkHelping() ? 'OTO' : 'ZIPLA')); $('optHook').classList.toggle('hidden', !isTouch);
-  set($('optFlash'), !!save.opt.flash, 'FLAŞ AZALTMA: ' + (save.opt.flash ? 'AÇIK' : 'KAPALI'));
+  set($('optAssist'), !!save.opt.assist, (SR_EN?'ASSIST MODE: ':'YARDIM MODU: ') + (save.opt.assist ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI'))); // TK-20
+  set($('optHook'), true, (SR_EN?'HOOK: ':'KANCA: ') + (hkHelping() ? (SR_EN?'AUTO':'OTO') : (SR_EN?'JUMP':'ZIPLA'))); $('optHook').classList.toggle('hidden', !isTouch);
+  set($('optFlash'), !!save.opt.flash, (SR_EN?'REDUCE FLASH: ':'FLAŞ AZALTMA: ') + (save.opt.flash ? (SR_EN?'ON':'AÇIK') : (SR_EN?'OFF':'KAPALI')));
 }
 tapBtn(ui.musicBtn, toggleMusic);
 tapBtn(ui.optMusic, toggleMusic);
@@ -13072,17 +13139,17 @@ refreshCharUi();
 function refreshLevelUi() {
   const mx = maxLevel(), lv = clamp((save.lvSel | 0) || 1, 1, mx);
   $('lv').textContent=lv;
-  ui.stageMini.textContent = stageGoal(lv)+' PLATFORM';
+  ui.stageMini.textContent = stageGoal(lv)+(SR_EN?' PLATFORMS':' PLATFORM');
   $('stageBoss').textContent='BOSS  •  '+bossName(lv);
   ui.levelRow.classList.toggle('hidden', mx <= 1);
-  ui.levelBtn.textContent = `BÖLÜM SEÇ: ${lv} / ${mx}`;
+  ui.levelBtn.textContent = (SR_EN?`SELECT LEVEL: ${lv} / ${mx}`:`BÖLÜM SEÇ: ${lv} / ${mx}`);
   // TK-09: seçili seviyenin rekoru; yoksa eski (seviyesiz) rekor küçük satırda
   const L = best.levels[lv], has = L && (L.floor > 0 || L.time > 0), G = best.legacy;
-  ui.bestStart.textContent = has ? ' • EN İYİ ' + L.floor + (L.time ? ' • ' + fmtTime(L.time) : '') : '';
-  ui.legacyBest.textContent = !has && G && G.floor > 0 ? `ESKİ REKOR (SEVİYESİZ): PLATFORM ${G.floor}` + (G.score ? ` • ${G.score}` : '') : '';
+  ui.bestStart.textContent = has ? (SR_EN?' • BEST ':' • EN İYİ ') + L.floor + (L.time ? ' • ' + fmtTime(L.time) : '') : '';
+  ui.legacyBest.textContent = !has && G && G.floor > 0 ? (SR_EN?`OLD RECORD (NO LEVELS): PLATFORM ${G.floor}`:`ESKİ REKOR (SEVİYESİZ): PLATFORM ${G.floor}`) + (G.score ? ` • ${G.score}` : '') : '';
   { const c = $('stageBadges'), g = c && c.getContext('2d'), m = save.badges[lv] | 0; // TK-24: seçili seviyenin rozetleri
     if (g) { g.clearRect(0, 0, 35, 9); for (let i = 0; i < 3; i++) drawBadgeIcon(g, i * 13, 0, BADGES[i].key, !!(m & BADGES[i].bit), 1); } }
-  $('stageBtn').title = has ? `BÖLÜM ${lv}: PLATFORM ${L.floor}${L.score ? ' • ' + L.score : ''}${L.time ? ' • ' + fmtTime(L.time) : ''}` : '';
+  $('stageBtn').title = has ? (SR_EN?`LEVEL ${lv}: PLATFORM ${L.floor}${L.score ? ' • ' + L.score : ''}${L.time ? ' • ' + fmtTime(L.time) : ''}`:`BÖLÜM ${lv}: PLATFORM ${L.floor}${L.score ? ' • ' + L.score : ''}${L.time ? ' • ' + fmtTime(L.time) : ''}`) : '';
 }
 function cycleLevel() {
   const mx = maxLevel();
@@ -13123,8 +13190,8 @@ function drawTechIcons() {
   }
 }
 function refreshBest() {
-  $('endBest').textContent=best.endlessFloor?'REKOR '+best.endlessFloor:'';
-  $('endlessBtn').title=best.endlessFloor>0?`SONSUZ: PLATFORM ${best.endlessFloor} • ${best.endlessScore || 0}`:'';
+  $('endBest').textContent=best.endlessFloor?(SR_EN?'BEST ':'REKOR ')+best.endlessFloor:'';
+  $('endlessBtn').title=best.endlessFloor>0?(SR_EN?`ENDLESS: PLATFORM ${best.endlessFloor} • ${best.endlessScore || 0}`:`SONSUZ: PLATFORM ${best.endlessFloor} • ${best.endlessScore || 0}`):'';
   if (ui.shardMenu) ui.shardMenu.textContent = '◆ ' + save.shards;
   refreshLevelUi();
 }
