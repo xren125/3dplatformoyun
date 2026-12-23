@@ -272,8 +272,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   #fireBtn { right: calc(var(--ab) * 3.2); bottom: calc(var(--ab) * .7); line-height: 1.05; }
   .abtn.fire { color: #FB7185; border-color: #FB7185; }
   .abtn.fire.auto { border-style: dashed; }
-  #hookBtn { right: calc(var(--ab) * 1.55); bottom: calc(var(--ab) * 2.75); width: calc(var(--ab) * 1.15) !important; height: calc(var(--ab) * 1.15) !important;
-    box-shadow: 0 0 0 3px rgba(251,191,36,.35); background: rgba(251,191,36,.2) !important; animation: hookPulse .5s ease-in-out infinite alternate; }
+  #jumpVis.kanca { color: #052e16 !important; background: #4ADE80 !important; border-color: #DCFCE7 !important; }
   @keyframes hookPulse { to { box-shadow: 0 0 0 7px rgba(251,191,36,.12); } }
   #movePad { position: absolute; left: calc(.6em + env(safe-area-inset-left)); bottom: calc(.6em + env(safe-area-inset-bottom)); z-index: 6;
     width: calc(var(--b) * 3.4); height: calc(var(--b) * 1.45); display: flex; pointer-events: none; font-size: .8em;
@@ -764,7 +763,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #hangarScreen #themeGrid.lunar .hcard b{font-size:10px;line-height:11px;min-height:22px}
  #hangarScreen #themeGrid.lunar .hcard i{margin:0;line-height:12px}
  #hangarScreen .hsec{font-size:15px;letter-spacing:.035em}
- #pauseScreen .opts:has(> :nth-child(10)):not(:has(.hidden)) .hbtn:last-child{grid-column:span 3}
+ #pauseScreen .opts:has(> :nth-child(10)):not(:has(.hidden)) .hbtn:last-child{grid-column:span 2}
 }
 </style>
 <div id="nojs">
@@ -781,7 +780,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   <button class="superbtn hidden" id="superBtn">SÜPER</button>
   <div id="movePad" class="hidden"><span>◀</span><span>▶</span></div>
-  <div class="actbtns hidden" id="actBtns"><div id="jumpVis">ZIPLA</div><button class="abtn" id="kickBtn">SÜPÜR</button><button class="abtn dash" id="dashBtn">DASH</button><button class="abtn hook hidden" id="hookBtn">KANCA</button><button class="abtn stomp" id="stompBtn">STOMP</button><button class="abtn fire" id="fireBtn">ATEŞ</button></div>
+  <div class="actbtns hidden" id="actBtns"><div id="jumpVis">ZIPLA</div><button class="abtn" id="kickBtn">SÜPÜR</button><button class="abtn dash" id="dashBtn">DASH</button><button class="abtn stomp" id="stompBtn">STOMP</button><button class="abtn fire" id="fireBtn">ATEŞ</button></div>
   <div class="hud-btns hidden" id="hudBtns">
     <button class="hbtn" id="autoBtn">AUTO</button>
     <button class="hbtn on" id="soundBtn">SES</button>
@@ -858,6 +857,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button class="hbtn" id="optFire">OTO ATEŞ</button>
       <button class="hbtn" id="optTouch">DOKUNMATİK</button>
       <button class="hbtn" id="optAssist" title="Veri duvarı %30 yavaş; duvara ilk 2 temas kurtarır. Bu modda rekor yazılmaz.">YARDIM MODU</button>
+      <button class="hbtn" id="optHook" title="ZIPLA: havada zıpla tutun, ipteyken zıpla fırla. OTO: yalnızca zıpla, gerisi kendiliğinden.">KANCA</button>
       <button class="hbtn" id="optFlash" title="Tam ekran parlamalar sönük ve yavaş, yanıp sönmeler yavaş, sarsıntı yarıya.">FLAŞ AZALTMA</button>
     </div>
     <div class="optnote" id="optNote">YARDIM: duvar yavaş, 2 kez kurtarır, rekor yazılmaz · FLAŞ AZALTMA: parlama ve yanıp sönme azalır</div>
@@ -1686,7 +1686,7 @@ const save = {
   sskin: 0,
   kskin: 0,                                    // V46: Kurenai rengi (0 NEON, 1 KIZIL KOR, 2 ASİT, 3 LUNAR MECHA)
   mods: { shield: 0, charge: 0, magnet: 0 },   // pasif siber-modül seviyeleri (0-3)
-  opt: { music: true, sfx: true, crt: true, shake: 0, gfx: 0, gfxSet: false, bigTouch: false, autoFire: !!isTouch, assist: false, flash: false }, // shake: 0 normal, 1 düşük, 2 kapalı · TK-20: assist YARDIM MODU, flash FLAŞ AZALTMA (eski kayıtta yok → kapalı)
+  opt: { music: true, sfx: true, crt: true, shake: 0, gfx: 0, gfxSet: false, bigTouch: false, autoFire: !!isTouch, assist: false, flash: false, hook: isTouch ? 3 : 2 }, // shake: 0 normal, 1 düşük, 2 kapalı · TK-20: assist YARDIM MODU, flash FLAŞ AZALTMA (eski kayıtta yok → kapalı)
   stats: { v: 1, deaths: {}, deathsByBiome: {}, deathsByZone: {}, runs: 0, wins: 0, floorAtDeathSum: 0 }, // TK-04: yerel ölüm istatistiği (yalnız bu cihazda)
   level: 1, lvSel: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
   // TK-16: swipeTaught — kaydırma hareketi kullanıldı
@@ -1719,7 +1719,7 @@ try {
     }
     if (s.mods) for (const k in save.mods) if (Number.isFinite(s.mods[k])) save.mods[k] = clamp(Math.floor(s.mods[k]), 0, 3);
     if (s.opt) for (const k in save.opt) if (typeof s.opt[k] === typeof save.opt[k]) save.opt[k] = s.opt[k];
-    save.opt.shake = clamp(save.opt.shake | 0, 0, 2);
+    save.opt.shake = clamp(save.opt.shake | 0, 0, 2); save.opt.hook = !isTouch ? 2 : save.opt.hook === 1 ? 1 : 3;
     if (Number.isFinite(s.level)) save.level = clamp(Math.floor(s.level), 1, 999);
     if (Number.isFinite(s.lvSel)) save.lvSel = clamp(Math.floor(s.lvSel), 1, save.level);
     for (const k of ['clr', 'runs', 'tut', 'rhinoTaught', 'tutDone', 'firstChoice', 'bossSeen']) if (Number.isFinite(s[k])) save[k] = Math.max(0, Math.floor(s[k]));
@@ -4657,7 +4657,7 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
   // --- 1) ÖĞRET (1-10): zıpla, basamak atla, kancayı ÖLÜMSÜZ iki yerde öğren -------------------------------
   a = P(60, 200, -20); b = P(70, 180, -30); shardArc(a, b, 5, 46);
   P(44, 92, -34); a = P(44, 92, -34); shardArc(b, a, 6, 100, 5);          // iki küçük basamak: tek zıplamada atla → ilk AKIŞ
-  a = P(60, 190, 24); SIGN(a, 140, isTouch ? 'KANCA' : 'V: KANCA');
+  a = P(60, 190, 24); SIGN(a, 140, hkHelping() ? 'SADECE ZIPLA' : hkOn() ? 'ZIPLA: TUTUN' : 'V: KANCA');
   // TAVAN KANCASI: altı bir sonraki platforma kadar yay — ıskalayan ölmez, geri fırlar
   { const ex = a.x + a.w;
     anchors.push({ floor: a.floor, x: ex + 75, y: a.y - 182, kind: 'ceil' });
@@ -4665,7 +4665,7 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
     b = P(175, 190, -134);
     for (let k = 0; k < 4; k++) addShard(ex + 115 + k * 30, a.y - 192 - Math.sin(k / 3 * Math.PI) * 30, k === 3 ? 5 : 1); }
   a = P(70, 150, 24); b = P(70, 260, 20); FOE('walker', b, 0.7);           // ilk düşman: geniş ve düz yerde
-  a = P(60, 190, 20); SIGN(a, 140, isTouch ? 'ZIPLA: BIRAK' : 'BOŞLUK: BIRAK');
+  a = P(60, 190, 20); SIGN(a, 140, hkHelping() ? 'SADECE ZIPLA' : hkOn() ? 'YEŞİLDE FIRLA' : 'BOŞLUK: BIRAK');
   mkPlat(a.floor, a.x + a.w + 10, 480, a.y + 90, { safe: true });          // GÜVENLİ SARKAÇ: altta zemin var, düşen koşarak devam eder
   CP(SWING(510, [[240, -172]], true), 0);
 
@@ -5203,7 +5203,7 @@ function buildTutorial() {
   const j1 = P(70, 240, 0), jx = j1.x + j1.w, j2 = P(640, 240, 0);
   anchors.push({ floor: j1.floor, x: jx + 330, y: j1.y - 190, cx0: jx, cx1: j2.x });
   for (let q = 0; q < 5; q++) addShard(lerp(jx + 370, j2.x - 20, q / 4), Math.min(j1.y, j2.y) - 150 - Math.sin(q / 4 * Math.PI) * 40, 1);
-  L({ title: 'KANCA', cp: j1, text: TK('Uçuruma zıpla. Makara YEŞİLE dönünce V / F ile KANCA at, salın ve bırakıp fırla.', 'Uçuruma zıpla. Makara YEŞİLE dönünce KANCA düğmesi: salın ve bırakıp fırla.') + (isTouch ? '' : ' (gamepad RB)'), check: () => p.lastFloor >= j2.floor });
+  L({ title: 'KANCA', cp: j1, text: TK('Uçuruma zıpla. Makara YEŞİLE dönünce V / F ile KANCA at, salın ve bırakıp fırla.', 'Uçuruma zıpla, havadayken TEKRAR ZIPLA: kancaya tutunursun. Yay YEŞİLKEN bir daha ZIPLA: karşıya fırlarsın.') + (isTouch ? '' : ' (gamepad RB)'), check: () => p.lastFloor >= j2.floor });
   // 11) AKIŞ
   const k1 = P(70, 320, 0); let kl = null;
   for (let q = 0; q < 6; q++) kl = P(46, 54, -26);
@@ -6665,12 +6665,13 @@ function syncTouchUi() {
   const hk = state === 'play' && (!!p.hook || (canHook() && !!anchorInRange()));
   const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp);
   const am = p.ammo | 0, af = !!save.opt.autoFire;
-  const key = `${d}|${j}|${hk}|${dc}|${kc}|${sc}|${am}|${af}`;
+  const hkLab = hkOn() && (p.hook ? hkJump() || !p.hook.a.duel : hkTapIsHook()) ? (p.hook ? 'FIRLA' : 'KANCA') : 'ZIPLA', hkLit = hkLab === 'KANCA' || (hkLab === 'FIRLA' && (!hkJump() || !!p.hook.a.duel || p.hook.a.kind === 'secret' || hkShot().ok));
+  const key = `${hkLab}|${hkLit}|${p.hook ? p.hook.a.kind : ''}|${d}|${j}|${hk}|${dc}|${kc}|${sc}|${am}|${af}`;
   if (key === touchUiKey) return;
   touchUiKey = key;
   const mp = $('movePad'); if (mp) { mp.classList.toggle('l', d < 0); mp.classList.toggle('r', d > 0); }
   const jv = $('jumpVis'); if (jv) jv.classList.toggle('on', j);
-  $('hookBtn').classList.toggle('hidden', !hk);
+  if (jv) { if (jv.textContent !== hkLab) jv.textContent = hkLab; jv.classList.toggle('kanca', hkLit); }
   $('dashBtn').classList.toggle('cd', dc);
   $('kickBtn').classList.toggle('cd', kc);
   $('stompBtn').classList.toggle('cd', sc);
@@ -6699,7 +6700,6 @@ tapBtn($('kickBtn'), () => startKick());
   const up = () => { touchFire = false; };
   fb.addEventListener('pointerup', up); fb.addEventListener('pointercancel', up); fb.addEventListener('lostpointercapture', up);
 }
-tapBtn($('hookBtn'), () => queueHook());
 tapBtn($('stompBtn'), () => startStomp());
 tapBtn(ui.stageBtn, startStage); // TK-14: ilk açılışta seçim
 tapBtn($('firstTutBtn'), () => firstPick(1));
@@ -6834,7 +6834,7 @@ function stepPlayer(dt) {
     return;
   }
   if (p.stun > 0) { p.stun -= dt; p.rot = 0; }
-  const dir = inputDir();
+  let dir = inputDir(); if (p.guide && hkOn() && dir > 0) dir = 0; // nişanlı uçuş: ileri basmak iniş noktasını kaçırtmaz
   const prevY = p.y;
   if (dir !== 0) p.face = dir;
   const max = C.maxSpeed, sp = Math.abs(p.vx), sgn = Math.sign(p.vx);
@@ -8512,7 +8512,7 @@ const canHook = () => state === 'play' && !p.grounded && !p.sup && !p.hook && (p
 function grabHook(a) {
   if (p.dash) endDash(true);
   const cy = p.y - p.h * 0.5, dx = p.x - a.x, dy = cy - a.y, d = Math.hypot(dx, dy) || 1;
-  p.hook = { a, L: clamp(d, HOOK.ropeMin, HOOK.ropeMax), from: p.lastFloor };
+  p.hook = { a, L: clamp(d, HOOK.ropeMin, hkOn() ? HK.far + 25 : HOOK.ropeMax), from: p.lastFloor, t0: 0 }; p.guide = null;
   const nx = dx / d, ny = dy / d, rad = p.vx * nx + p.vy * ny; // momentum salınıma aktarılır
   p.vx -= rad * nx; p.vy -= rad * ny;
   p.hold = -1; p.buffer = 0; jumpQueued = false; slowMo = 0; p.rot = 0; p.airJumps = 1; p.djT = 0;
@@ -8541,16 +8541,122 @@ function releaseHook(jump) {
   Sfx.fling(sp > 900);
   addFlow(1, 'FIRLAT');
 }
+/* ---------- Dokunmatik kanca: ayrı düğme yok ----------
+   opt.hook: 3 ZIPLA (dokunmatikte varsayılan), 1 OTO, 2 klavye düzeni (V / F ile tut, BOŞLUK ile fırla)
+   ZIPLA: menzilde ZIPLA = tutun, ipteyken ZIPLA = fırla. Hız ipteki momentumdan, açı konumdan gelir.
+   OTO: ana yol kancasına kendiliğinden tutunur ve doğru anda fırlatır; oyuncu yalnızca zıplar. */
+const HK = { far: 235, tapBuffer: 0.8, guard: 0.22 };
+const hkJump = () => save.opt.hook === 3;
+const hkOn = () => save.opt.hook !== 2;
+const hkHelping = () => save.opt.hook === 1;
+const hkMain = (a) => !a.duel && (!a.kind || a.kind === 'ceil'); // ana yol kancaları (isteğe bağlı üst yol kancasına karışılmaz)
+let hkLastD = 1e9;
+function hkNear(R0) {
+  let best = null, bd = R0; const cy = p.y - p.h * 0.5;
+  for (const a of anchors) { if (!hkMain(a) || a === p.hkLast) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20 && p.x < a.x + 130) { bd = d; best = a; } }
+  return best;
+}
+// dokunuşla tutulan: menzildeki her kanca (gizli yol, üst yol, boss dahil)
+function hkReach() {
+  let best = null, bd = HK.far + (p.vy > 200 ? 25 : 0); const cy = p.y - p.h * 0.5, ch = inChasm(); // düşerken biraz daha uzağa yetişir
+  for (const a of anchors) { if (a === p.hkLast && (!ch || p.guide || p.vy < 200)) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20) { bd = d; best = a; } }
+  return best;
+}
+// şu an fırlasa: hız = ipte biriken momentum (hız + yükseklik), açı = konum (altta ileri, öne savruldukça yukarı).
+// Karşıya az farkla yetişmiyorsa en çok %30-35 düzeltilir; momentum yetmiyorsa yay sarı kalır.
+function hkShot() {
+  const h = p.hook, a = h.a, cy = p.y - p.h * 0.5, L = h.L, k = clamp((p.x - a.x) / L, -1, 1);
+  const U = clamp(Math.sqrt(p.vx * p.vx + p.vy * p.vy + 2 * C.gravity * Math.max(0, a.y + L - cy)), 600, 900) * HOOK.fling;
+  const t = hkTarget(a, h.from), th = (t && t.b ? 28 + 22 * Math.max(0, k) : 36 + 26 * Math.max(0, k)) * Math.PI / 180, front = k > -0.12; // sıradaki kancaya daha yatay uç
+  const s = { vx: Math.min(U * Math.cos(th), HOOK.maxFlingX), vy: -U * Math.sin(th), ok: false, t: null, front };
+  if (!t || !front) return s;
+  const g = hkAim(t), rise = p.y - g.y + 26, vyN = rise > 0 ? -Math.sqrt(2 * C.gravity * rise) : 0;
+  let vy = s.vy; if (vyN < vy) { if (vyN < vy * 1.3) return s; vy = vyN; }
+  const T = hkTime(vy, g.y - p.y); if (T <= 0) return s;
+  const X = p.x + s.vx * T; let x = g.x;
+  if (t.pl) { const lo = t.pl.x + 16, hi = Math.max(lo, t.pl.x + t.pl.w - 40); x = clamp(X, lo, hi); }
+  else x = clamp(X, t.b.x - 130, t.b.x + 30);
+  const need = (x - p.x) / T;
+  if (need > 40 && need <= HOOK.maxFlingX && Math.abs(need - s.vx) <= s.vx * (need > s.vx ? 0.3 : 0.6)) { s.vx = need; s.vy = vy; s.ok = true; s.t = t; t.off = x - (t.pl ? t.pl.x : t.b.x); }
+  return s;
+}
+let hkWant = 0;
+function hkJumpStep(dt) { // ipteyken ZIPLA düzeni
+  const h = p.hook, a = h.a, tap = jumpQueued || p.buffer > 0 || hookQ > 0; jumpQueued = false; p.buffer = 0; hookQ = 0;
+  if (tap && h.t0 >= 0.12) hkWant = 0.45;
+  if (hkWant <= 0) return;
+  const s = hkShot();
+  if (!s.ok && (hkWant -= dt) > 0) return; // erken ya da geride basıldı: yay yeşile dönünce fırlat (en çok 0,45 sn bekler)
+  hkWant = 0; p.hkLast = a; releaseHook(false); p.vx = s.vx; p.vy = s.vy; p.guide = s.t;
+}
+// havadaki dokunuş kanca mı, çift zıplama mı?
+const hkTapIsHook = () => state === 'play' && !p.grounded && !p.sup && !p.hook && !(p.stun > 0) && (p.coyote || 0) <= 0 && !nearLanding() && !(p.guide && p.guide.pl) && (inChasm() || !!hkReach());
+// fırlatmanın hedefi: zincirde sıradaki kanca, yoksa uçurumun karşısındaki platform
+function hkTarget(a, from) {
+  let pl = null;
+  for (const q of path) if (!q.broken && !q.hidden && q.floor > from && q.x + q.w > a.x + 20 && (a.cx1 == null || q.x + q.w > a.cx1 + 10) && (!pl || q.x < pl.x)) pl = q;
+  let nx = null;
+  for (const b of anchors) if (b !== a && hkMain(b) && !b.kind && b.x > a.x + 40 && b.x - a.x < 420 && (!pl || b.x < pl.x) && (!nx || b.x < nx.x)) nx = b;
+  return nx ? { b: nx } : pl ? { pl } : null;
+}
+const hkAim = (t) => t.b ? { x: t.b.x + (t.off != null ? t.off : -70), y: t.b.y + 110 + p.h * 0.5 } : { x: t.pl.x + (t.off != null ? t.off : Math.min(t.pl.w * 0.5, 80)), y: t.pl.y };
+function hkTime(vy, dy) { const g = C.gravity, D = vy * vy + 2 * g * dy; return D < 0 ? -1 : (-vy + Math.sqrt(D)) / g; } // dy: hedef ne kadar aşağıda
+function hkFling() { // doğru anda mı? öyleyse hedefe nişanlı fırlat
+  const h = p.hook, a = h.a, t = hkTarget(a, h.from); if (!t) return false;
+  const g = hkAim(t), late = h.t0 > 1.5;
+  let vy = Math.min(p.vy * HOOK.fling - HOOK.flingJump, -420);
+  const need = p.y - g.y + 34; // tepe hedefin üstünde kalmalı
+  if (need > 0) { const v = -Math.sqrt(2 * C.gravity * need); if (v < vy) { if (!late && v < vy * 1.35) return false; vy = v; } }
+  if (vy < -1150) return false;
+  const T = hkTime(vy, g.y - p.y); if (T <= 0) return false;
+  const vx = (g.x - p.x) / T, have = Math.max(p.vx, 0) * HOOK.fling + HOOK.flingX;
+  if (vx < (late ? 1 : 60) || vx > HOOK.maxFlingX || (!late && vx > have * 1.45)) return false;
+  releaseHook(false); p.vx = vx; p.vy = vy; p.guide = t; p.hkLast = a;
+  return true;
+}
+function hkAssist(dt, dir) {
+  if (p.grounded) { p.guide = null; p.hkLast = null; hkLastD = 1e9; }
+  if (p.hook) {
+    const h = p.hook, a = h.a; h.t0 += dt; hkLastD = 1e9;
+    if (a.kind === 'secret') return;
+    if (hkJump()) { if (!a.duel) hkJumpStep(dt); return; }
+    if (a.duel) return;
+    const tap = jumpQueued || p.buffer > 0 || hookQ > 0, fwd = p.x > a.x + 20 && p.vx > 0 && p.vy < 60;
+    if (tap && (h.t0 < HK.guard || !fwd)) { jumpQueued = false; p.buffer = 0; hookQ = 0; } // telaşlı ikinci dokunuş boşluğa düşürmesin
+    else if (tap) { jumpQueued = false; p.buffer = 0; hookQ = 0; hkFling(); }
+    else if (fwd && p.vy < 0 && p.x > a.x + 45 && (a.kind !== 'switch' || h.t0 > 0.8)) hkFling();
+    if (p.hook && h.t0 > 1.6 && p.x > a.x + 25 && p.vx > -60) hkFling(); // salınım söndüyse ipte asılı kalma
+    return;
+  }
+  // hedefe nişanlı uçuş: geri yönü, dash ya da çarpılma bozar
+  if (p.guide) {
+    const t = p.guide;
+    if (dir < 0 || p.dash || p.stomp || p.sup || p.stun > 0 || (t.pl && t.pl.broken)) p.guide = null;
+    else { const g = hkAim(t), T = hkTime(p.vy, g.y - p.y); if (jumpQueued && !t.b && T > (hkHelping() ? 0 : 0.12)) jumpQueued = false; if (T > 0.02) { const v = (g.x - p.x) / T; p.vx = clamp(v, Math.max(0, p.vx - 900 * dt), Math.min(HOOK.maxFlingX, p.vx + 1500 * dt)); } }
+  }
+  if (jumpQueued && hkTapIsHook()) { jumpQueued = false; p.buffer = 0; hookQ = p.guide && p.guide.b ? 1.3 : HK.tapBuffer; }
+  if (!canHook()) return;
+  const q = hookQ > 0 ? hkReach() : null;
+  if (q) { hookQ = 0; hkWant = 0; hkLastD = 1e9; grabHook(q); return; }
+  if (!hkHelping()) return;
+  const a = hkNear(HK.far);
+  if (!a) { hkLastD = 1e9; return; }
+  const d = Math.hypot(a.x - p.x, a.y - (p.y - p.h * 0.5));
+  if (!p.dash && (d < HOOK.grabR * 0.8 || d > hkLastD + 0.2 || p.vy > 260 || p.guide)) { hkLastD = 1e9; grabHook(a); return; } // yakın, uzaklaşıyor ya da düşüyor: tut
+  hkLastD = d;
+}
+
 // stepPlayer'ın başında: kanca girdisi + refleks penceresi + salınım. true → bu adımın hareketi burada bitti
 function hookStep(dt, dir) {
   if (p.hookCool > 0) p.hookCool -= dt;
   for (const a of anchors) if (!a.warned && a.x - cam.x < VW + 480 && a.x - cam.x > -40) { // uçurum ekrana girince bir kez uyar
     a.warned = true;if(a.duel)continue;
-    if (a.kind === 'ceil') popText('TAVAN KANCASI: ZIPLA, TUTUN, YUKARI SALIN!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
+    if (a.kind === 'ceil') popText(hkHelping() ? 'TAVAN KANCASI: SADECE ZIPLA!' : hkOn() ? 'TAVAN KANCASI: HAVADA ZIPLA!' : 'TAVAN KANCASI: ZIPLA, TUTUN, YUKARI SALIN!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
     else if (!a.kind && !anchors.some((b) => b !== a && b.warned && !b.kind && Math.abs(b.x - a.x) < 400))
-      popText('SARKAÇ UÇURUMU: ZIPLA + KANCA AT!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
+      popText(hkHelping() ? 'SARKAÇ UÇURUMU: SADECE ZIPLA!' : hkOn() ? 'SARKAÇ UÇURUMU: HAVADA ZIPLA!' : 'SARKAÇ UÇURUMU: ZIPLA + KANCA AT!', { size: 15, color: '#FBBF24', y: VH * 0.44, life: 1.8 });
   }
   if (slowMo > 0) slowMo -= dt;
+  if (hkOn()) hkAssist(dt, dir);
   if (!p.hook) {
     const near = canHook() ? anchorInRange() : null;
     if (near && !near.seen) { near.seen = true; Sfx.hookWarn(); } // V17: ağır çekim kaldırıldı — yerine belirgin yeşil gösterge
@@ -8562,6 +8668,11 @@ function hookStep(dt, dir) {
   }
   if (jumpQueued || p.buffer > 0) { jumpQueued = false; p.buffer = 0; releaseHook(true); return false; }
   const a = p.hook.a;
+  if (hkOn()) {
+    if (p.hook.L > HOOK.ropeMax) p.hook.L = Math.max(HOOK.ropeMax, p.hook.L - 420 * dt);
+    if (hkJump() && dir >= 0) dir = Math.hypot(p.vx, p.vy) > 600 ? 0 : p.vx < -30 ? -1 : 1;
+    else if (!dir && !a.duel) dir = p.vx < -40 && p.x > a.x - 60 ? -1 : 1; // parmak yön tuşunda değilse salınım kendi hızlanır
+  }
   p.vy += C.gravity * dt;
   const cy = p.y - p.h * 0.5, dx = p.x - a.x, dy = cy - a.y, d = Math.hypot(dx, dy) || 1;
   let tx = -dy / d, ty = dx / d; if (tx < 0) { tx = -tx; ty = -ty; }
@@ -8610,7 +8721,7 @@ function keepOutOfHook(e) {
     }
   }
 }
-function queueHook() { if (state === 'play') hookQ = HOOK.buffer; }
+function queueHook() { if (state === 'play') hookQ = hkOn() && !p.hook ? HK.tapBuffer : HOOK.buffer; }
 
 Object.assign(Sfx, {
   hook() { this.tone('square', 1200, 600, 0.06, 0.05); this.thump(220, 120, 0.06, 0.12); },
@@ -8620,6 +8731,10 @@ Object.assign(Sfx, {
 
 /* ---------- Görsel ---------- */
 function drawAnchors() {
+  if (p.hook && hkJump() && !p.hook.a.duel && p.hook.a.kind !== 'secret') { // fırlatma yayı: yeşil = karşıya iner
+    const s = hkShot(); ctx.fillStyle = s.ok ? '#4ADE80' : 'rgba(251,191,36,.55)';
+    for (let k = 2; k <= 26; k++) { const t = k * 0.03, q = s.ok ? 5 : 3; ctx.fillRect(R(p.x + s.vx * t), R(p.y - p.h * 0.5 + s.vy * t + 0.5 * C.gravity * t * t - cam.y), q, q); }
+  }
   const near = canHook() ? anchorInRange() : null;
   for (const a of anchors) {
     const sx = a.x - cam.x;
@@ -8670,7 +8785,7 @@ function drawAnchors() {
     for (let s = 0; s < 24; s++) { const t = s / 24 * Math.PI * 2; ctx.fillRect(R(x + Math.cos(t) * (11 + pulse * 2)), R(y + Math.sin(t) * (11 + pulse * 2)), 1, 1); }
     ctx.globalAlpha = 1;
     if (isNear) { // V17: koyu zeminli, okunaklı etiket
-      const lab = isTouch ? 'KANCA!' : 'KANCA: V', lw = ptWidth(lab) * 2 + 12;
+      const lab = isTouch ? 'ZIPLA!' : 'KANCA: V', lw = ptWidth(lab) * 2 + 12;
       const ly = y - 48 < 78 + R(HUD_TOP) ? y + 28 : y - 48; // ekranın üstündeyse (ipucu bandı / HUD) makaranın altına
       ctx.fillStyle = 'rgba(5,46,22,.92)'; ctx.fillRect(R(x - lw / 2), ly, R(lw), 22);
       ctx.fillStyle = '#4ADE80'; ctx.fillRect(R(x - lw / 2), ly, R(lw), 1); ctx.fillRect(R(x - lw / 2), ly + 21, R(lw), 1);
@@ -8870,7 +8985,7 @@ const airJumpOk = () => state === 'play' && !p.grounded && (p.coyote || 0) <= 0 
 function tryAirJump(dir) {
   if (!airJumpOk() || nearLanding()) return false;
   if (inChasm()) { // uçurumda kanca zorunlu
-    p.buffer = 0;
+    p.buffer = 0; if (hkOn()) return false;
     if (!p.djWarn) { p.djWarn = true; popText('KANCA AT!', { world: true, x: p.x, y: p.y - p.h - 22, size: 14, color: '#FBBF24', life: 0.7, vy: -50 }); }
     return false;
   }
@@ -12752,7 +12867,7 @@ function frameLoop(now) {
    Başlat
    ===================================================================== */
 ui.howto.innerHTML = isTouch
-  ? `<b>Sol başparmak</b>: ◀ ▶ pedi → koş &nbsp;•&nbsp; <b>Sağ başparmak</b>: ekranın sağına dokun → zıpla (basılı tut = yüksek, havada tekrar dokun = çift zıpla, aşağı kaydır = stomp, hızla sağa / sola kaydır = dash)<br><b>DASH</b> / <b>KICK</b> / <b>STOMP</b> / <b>ATEŞ</b> sağ altta &nbsp;•&nbsp; <b>KANCA</b> menzildeyken belirir &nbsp;•&nbsp; <b>SÜPER</b> şarj olunca belirir`
+  ? `<b>Sol başparmak</b>: ◀ ▶ pedi → koş &nbsp;•&nbsp; <b>Sağ başparmak</b>: ekranın sağına dokun → zıpla (basılı tut = yüksek, havada tekrar dokun = çift zıpla, aşağı kaydır = stomp, hızla sağa / sola kaydır = dash)<br><b>DASH</b> / <b>KICK</b> / <b>STOMP</b> / <b>ATEŞ</b> sağ altta &nbsp;•&nbsp; kancanın menzilinde <b>ZIPLA</b> tutunur, ipteyken fırlatır &nbsp;•&nbsp; <b>SÜPER</b> şarj olunca belirir`
   : `<b>← →</b> / <b>A D</b> koş &nbsp;•&nbsp; <b>SPACE</b> / <b>↑</b> / <b>Z</b> zıpla (havada tekrar: çift zıpla) &nbsp;•&nbsp; <b>X</b> dash &nbsp;•&nbsp; <b>C</b> süpür &nbsp;•&nbsp; <b>V</b> kanca &nbsp;•&nbsp; <b>B</b> / <b>K</b> ateş (<b>T</b> oto) &nbsp;•&nbsp; havada <b>↓</b> stomp &nbsp;•&nbsp; havada <b>SHIFT / E</b> süper<br><b>J</b> Auto &nbsp;•&nbsp; <b>M</b> Ses &nbsp;•&nbsp; <b>N</b> Müzik &nbsp;•&nbsp; <b>P</b> Mola &nbsp;•&nbsp; <b>R</b> Yeniden`;
 
 /* ---------- Menü panelleri (Hangar / Rehber), mola ayarları, teknik ikonları ---------- */
@@ -12764,7 +12879,7 @@ ui.guideBody.innerHTML = [
     : '→ ← / D A koş • SPACE / ↑ / W / Z zıpla (kısa bas = alçak, basılı tut = yüksek; havada tekrar bas = çift zıpla) • J Auto-Jump • M ses • N müzik • P mola • R yeniden başla.'],
   ['YOL AYRIMI & ARAZİ', `Parkur artık tepe ve vadilerden geçer. Sarı <i>YOL AYRIMI</i> tabelasında rota ikiye ayrılır: <i>ÜST YOL</i> (altın kesik çizgili dar platformlar) uzun boşluklarla koşarak zıplama, çift zıplama ya da dash ister; platform atlattığı için kombo yapar, bol parçacık ve sonunda Aşırı Şarj Küresi verir. Düşersen alt yola inersin. <i>ALT YOL</i> geniş ve kısa aralıklıdır ama yavaştır ve düşmanlar orada yoğunlaşır. İki yol bir sonraki kontrol noktasında (ya da sarkaç uçurumunda) birleşir.`],
   ['STOMP (YERE ÇAKILMA)', `Havadayken ${isTouch ? 'STOMP düğmesi ya da zıplama parmağıyla aşağı kaydır' : '↓ / S (gamepad: ↓)'} → olduğun yerde kısa duraksa ve dümdüz aşağı çakıl. Dash'i, kanca salınımını, kancadan ya da zıplamadan sonraki uçuşu anında keser — fazla uzağa gidiyorsan tam istediğin platforma yapış. İnişte şok dalgası: yakındaki düşmanlara 3 hasar, kırılan platform hemen çöker, yaylı platform x1.35 daha yükseğe fırlatır. Altında platform yoksa boşluğa çakılırsın!`],
-  ['KANCA SARKACI', `Bazı uçurumlar zıplayarak geçilemez: bunlar <i>Sarkaç Uçurumu</i>. Fırlatma platformunun ucundan zıpla; kanca noktasının menziline girince halka ve makara parlak yeşile döner, karakterden kancaya yeşil bir çizgi uzanır → ${isTouch ? 'KANCA düğmesine' : 'V / F (gamepad: RB) tuşuna'} bas. Salınırken ← → ile pompala, ZIPLA ile ek itkiyle fırla (${isTouch ? 'KANCA' : 'F'} ile itkisiz bırakırsın). İleride iki kancalı zincirler gelir: havada ikinci kancayı yakala. Kanca kombo bozmaz; kaçırırsan boşluğa düşersin.`],
+  ['KANCA SARKACI', `Bazı uçurumlar zıplayarak geçilemez: bunlar <i>Sarkaç Uçurumu</i>. Fırlatma platformunun ucundan zıpla; kanca noktasının menziline girince halka ve makara parlak yeşile döner, karakterden kancaya yeşil bir çizgi uzanır → ${isTouch ? 'havadayken tekrar ZIPLA: kancaya tutunursun. İpteyken noktalı yay nereye gideceğini gösterir; yay <i>yeşilken</i> bir daha ZIPLA, karşıya fırla. Güçlü salınım daha uzağa, öne savrulmuşken basmak daha yukarı atar. Zorlanırsan mola ekranında KANCA: OTO seç, yalnızca zıplaman yeter' : 'V / F (gamepad: RB) tuşuna bas. Salınırken ← → ile pompala, ZIPLA ile ek itkiyle fırla (F ile itkisiz bırakırsın)'}. İleride iki kancalı zincirler gelir: havada ikinci kancayı yakala. Kanca kombo bozmaz; kaçırırsan boşluğa düşersin.`],
   ['ATILMA, SÜPÜR & AKIŞ DÖVÜŞÜ', `<i>Atılma</i> (${isTouch ? 'DASH düğmesi ya da zıplama parmağıyla hızla kaydır' : 'X · gamepad X / LB'}): kısa, yerçekimsiz atılma saldırısı (1 vuruş). <i>Süpür</i> (${isTouch ? 'SÜPÜR düğmesi' : 'C · gamepad LT'}): iki yana dönerek tekme — 2 hasar, yakındaki düşman mermilerini temizler; yerde, zıplarken ve havada atılmanın hemen ardından kullanılabilir (atılmayı yarıda keser, hızı korur). <i>Karşılama</i>: köpeğin atlayışı ya da dronun dalışı sana ulaşmadan hemen önce (camgöbeği halka) atıl → düşman 1.2 sn sersemler, hasar almazsın. <i>Yansıtma</i>: taret mermisine atılırsan mermi tarete geri döner. <i>Pogo</i>: düşmanın kafasına bas ya da çakıl → yüksek sekme, çift zıplama + atılma yenilenir. Yakın dövüşle öldürme +2 mermi verir. Saldırmayan düşmana çarpmak hasar vermez, yalnızca iter.`],
   ['AKIŞ GÖSTERGESİ', 'Tek zıplamada atlanan her fazla platform +1, öldürme +1..+3 (devirme +3, pogo +2), karşılama +2, gizli cep / yol +2, kanca fırlatma +1, her 3 duvar zıplaması +1. Her kaynak süreyi ' + GUIDE_COMBO_T + ' sn\'ye tazeler; iniş göstergeyi kırmaz, hasar sıfırlar, kalkan emişi bir kademe düşürür. Çarpan puana ve parçacık değerine uygulanır; her yeni kademe süpere +10 şarj verir. 3. sektörden sonra elit düşmanlar çıkar: kalkanlı köpek, ikiz dron, zırhlı taret.'],
   ['MOMENTUM & KOMBO', `Parkur soldan sağa akar. Hızlandıkça zıplama yüksekliği ve menzili artar (1x → 1.5x). Tek zıplamada 2+ platform aşarsan KOMBO. Kombo süresi (${GUIDE_COMBO_T} sn) havada da erir, kancada ve dikey bölümlerde durur: ayağının altındaki çubuğu izle.`],
@@ -12927,6 +13042,7 @@ function refreshOpts() {
   set($('optTouch'), !!save.opt.bigTouch, 'DOKUNMATİK: ' + (save.opt.bigTouch ? 'BÜYÜK' : 'NORMAL'));
   $('optTouch').classList.toggle('hidden', !isTouch);
   set($('optAssist'), !!save.opt.assist, 'YARDIM MODU: ' + (save.opt.assist ? 'AÇIK' : 'KAPALI')); // TK-20
+  set($('optHook'), true, 'KANCA: ' + (hkHelping() ? 'OTO' : 'ZIPLA')); $('optHook').classList.toggle('hidden', !isTouch);
   set($('optFlash'), !!save.opt.flash, 'FLAŞ AZALTMA: ' + (save.opt.flash ? 'AÇIK' : 'KAPALI'));
 }
 tapBtn(ui.musicBtn, toggleMusic);
@@ -12938,6 +13054,8 @@ tapBtn(ui.optGfx, () => { setGfx(!save.opt.gfx, true); Sfx.click(); });
 tapBtn($('optAuto'), toggleAuto);
 tapBtn($('optTouch'), toggleTouchSize);
 tapBtn($('optFire'), toggleAutoFire);
+function cycleHook() { save.opt.hook = hkHelping() ? 3 : 1; p.guide = null; hookQ = 0; persist(); refreshButtons(); Sfx.click(); }
+tapBtn($('optHook'), cycleHook);
 tapBtn($('optAssist'), toggleAssist); tapBtn($('optFlash'), toggleFlash); // TK-20
 frame.classList.toggle('bigtouch', !!save.opt.bigTouch);
 tapBtn(ui.hangarBtn, openHangar);
@@ -13256,7 +13374,7 @@ requestAnimationFrame(frameLoop);
 
 // Konsoldan ince ayar için: SKY_RUSH.CONFIG.gravity = 2200 vb.
 if (Sfx.musicOn) setTimeout(() => Sfx.sYukle(), 400); // şarkı menüde hazırlanır; ilk dokunuşta hemen çalar
-window.SKY_RUSH = { hand: HAND, get chipsGot() { return chipsGot; }, get elapsed() { return elapsed; }, retry: () => retryRun(), audit: auditPath, get seed() { return levelSeed; }, seedCode, playSeed, encounters, THEMES, themeOf, heatTarget, jp, zones, vwalls, pockets, CONFIG, player: p, combo, enemies, cam, get platforms() { return allPlats(); }, get path() { return path; }, terrainY, over: () => gameOver(), get cores() { return cores; }, placeCore, get state() { return state; }, start: (m) => startGame(m), get score() { return score; }, get scrolling() { return scrolling; }, anchors, anchorInRange, get daily() { return daily; }, tierLv, gainShards, dailyKey, gates, glasses, drafts, signs, gen, biomeOf, phaseOf, segOf, isFixed, get level() { return stageLevel; }, applyLevel, genUpTo, cam, spawnEnemy, get state() { return state; }, get mode() { return mode; }, get hitstop() { return hitstop; }, get wallDanger() { return wallDanger; }, get bgStats() { return nightCity.stats; }, badges: { run: runBadge, count: () => badgeCount(), style: () => trailStyle(), award: () => awardBadges(), BADGES, TRAILS, BADGE_FLOW, drawIcon: drawBadgeIcon, drawTrail: drawTrailVariant, get chips() { return [chipsGot, chipsTotal]; }, setChips: (a, b) => { chipsGot = a; chipsTotal = b; } }, econ: { need: () => coreNeed(), base: () => coreBase(), tax: () => comboTax(), surcharge: () => coreSurcharge(), mult: () => shardMult(), hud: hudEcon, ECON, get chain() { return supChain; } }, fx: { ramp: () => charRamp(), dashPal: () => dashPal(V41?.dashColors[CHARS[charIdx].v41]), trail: () => trailColor(), get char() { return charIdx; } }, bgVerify: (b, l, ts) => nightCity.verify(b, l, ts), bgExtraBytes: () => nightCity.extraBytes(), upTR, upTRRaw, get upTRSize() { return upTRCache.size; }, scrollSpeed: () => scrollSpeed(), addShake: (a) => addShake(a), assist: { get run() { return runAssist; }, get saves() { return assistSaves; } }, flashScale, flashRate, set wallForce(v) { wallDangerForce = v; }, wallCut, get VW() { return VW; }, hitFeel: { get level() { return C.hitFeel; }, set level(v) { C.hitFeel = v; }, stats: hitFeelStats, log: hitFeelLog, call: (k, d) => hitFeel(k, d), get push() { return cam.push; } }, get simTime() { return time; }, get best() { return best; }, migrateBest, win: () => { if (nRun.arena) nRun.done = true; winGame(); } /* TK-09 testi: boss yenilmiş say ve bitir */, bullets, ebullets, shots, start: startGame, menu: goMenu, boss, hazards, pickups, save, Sfx, get runShards() { return runShards; }, get score() { return score; } };
+window.SKY_RUSH = { hk: { get help() { return hkHelping(); }, on: hkOn, tapIsHook: hkTapIsHook }, hand: HAND, get chipsGot() { return chipsGot; }, get elapsed() { return elapsed; }, retry: () => retryRun(), audit: auditPath, get seed() { return levelSeed; }, seedCode, playSeed, encounters, THEMES, themeOf, heatTarget, jp, zones, vwalls, pockets, CONFIG, player: p, combo, enemies, cam, get platforms() { return allPlats(); }, get path() { return path; }, terrainY, over: () => gameOver(), get cores() { return cores; }, placeCore, get state() { return state; }, start: (m) => startGame(m), get score() { return score; }, get scrolling() { return scrolling; }, anchors, anchorInRange, get daily() { return daily; }, tierLv, gainShards, dailyKey, gates, glasses, drafts, signs, gen, biomeOf, phaseOf, segOf, isFixed, get level() { return stageLevel; }, applyLevel, genUpTo, cam, spawnEnemy, get state() { return state; }, get mode() { return mode; }, get hitstop() { return hitstop; }, get wallDanger() { return wallDanger; }, get bgStats() { return nightCity.stats; }, badges: { run: runBadge, count: () => badgeCount(), style: () => trailStyle(), award: () => awardBadges(), BADGES, TRAILS, BADGE_FLOW, drawIcon: drawBadgeIcon, drawTrail: drawTrailVariant, get chips() { return [chipsGot, chipsTotal]; }, setChips: (a, b) => { chipsGot = a; chipsTotal = b; } }, econ: { need: () => coreNeed(), base: () => coreBase(), tax: () => comboTax(), surcharge: () => coreSurcharge(), mult: () => shardMult(), hud: hudEcon, ECON, get chain() { return supChain; } }, fx: { ramp: () => charRamp(), dashPal: () => dashPal(V41?.dashColors[CHARS[charIdx].v41]), trail: () => trailColor(), get char() { return charIdx; } }, bgVerify: (b, l, ts) => nightCity.verify(b, l, ts), bgExtraBytes: () => nightCity.extraBytes(), upTR, upTRRaw, get upTRSize() { return upTRCache.size; }, scrollSpeed: () => scrollSpeed(), addShake: (a) => addShake(a), assist: { get run() { return runAssist; }, get saves() { return assistSaves; } }, flashScale, flashRate, set wallForce(v) { wallDangerForce = v; }, wallCut, get VW() { return VW; }, hitFeel: { get level() { return C.hitFeel; }, set level(v) { C.hitFeel = v; }, stats: hitFeelStats, log: hitFeelLog, call: (k, d) => hitFeel(k, d), get push() { return cam.push; } }, get simTime() { return time; }, get best() { return best; }, migrateBest, win: () => { if (nRun.arena) nRun.done = true; winGame(); } /* TK-09 testi: boss yenilmiş say ve bitir */, bullets, ebullets, shots, start: startGame, menu: goMenu, boss, hazards, pickups, save, Sfx, get runShards() { return runShards; }, get score() { return score; } };
 window.SKY_RUSH.hud = { get k() { return HUDK; }, get shift() { return HUD_SHIFT; }, get scale() { return SCALE; }, get layer() { return hudCv; }, scaleFor: hudScaleFor, pw: () => hudPW() }; // TK-17: test erişimi
 window.SKY_RUSH.msg = { stats: msgStats, texts, queue: msgQ, get cur() { return msgCur; }, get odul() { return msgOdul; }, headBand, msgClass, textSc, pop: popText, zoneBanner, zoneSeen, zoneStripBox, view: () => ({ VW, VH, HUD_TOP }) }; // TK-06: test erişimi
 window.SKY_RUSH.rhino = { hints: rhinoHints, capNow: rhinoCapNow, damage: rhinoDamage, get teach() { return rhinoTeach; } }; // TK-12: test erişimi
