@@ -1476,6 +1476,7 @@ const CONFIG = {
   apexHangGravity: 0.6,      // V12: tepe noktasında yerçekimi çarpanı (kısa süzülme)
   jumpReleaseCut: 0.5,       // yükselirken tuş bırakılınca dikey hız çarpanı
   coyoteTime: 0.12,          // kenardan düştükten sonra zıplama toleransı (s)
+  jumpMinHold: 0.07, jumpMinHoldTouch: 0.12, // en kısa zıplama (s): dokunup hemen kaldırmak ya da inişten az önce dokunmak da gerçek bir zıplama verir
   jumpBuffer: 0.15,          // yere değmeden önce basılan zıplamayı hatırlama süresi (s)
   jumpBufferTouch: 0.18,     // dokunmatikte (girdi gecikmesini telafi eder)
   autoJumpMinSpeed: 200,     // Auto-Jump için gereken minimum yatay hız
@@ -6776,7 +6777,7 @@ function doJump(extraMult = 1, vyOverride) {
   const player = extraMult === 1 && vyOverride == null;
   const full = -C.baseJumpVelocity * Math.sqrt(hm); // yükseklik ∝ v² → hız √hm ile ölçeklenir
   p.vy = vyOverride != null ? vyOverride : player ? full * C.jumpMinFrac : full;
-  p.hold = player ? 0 : -1; // -1: tutma etkisi yok (yay, auto-jump, süper sonrası)
+  p.ledge = null; p.hold = player ? 0 : -1; // -1: tutma etkisi yok (yay, auto-jump, süper sonrası)
   p.jumpY0 = p.y; p.jumpH = full * full / (2 * C.gravity); // V12: tutma, tam güç yüksekliğine ulaşınca biter
   p.ballistic = false;
   p.grounded = false; p.plat = null; p.coyote = 0; p.buffer = 0;
@@ -6926,7 +6927,7 @@ function stepPlayer(dt) {
     if (!dr && !p.ballistic) gm *= gravShape(p.vy); // V12: tepe süzülmesi + hızlı düşüş (süper sonrası iniş yayı hariç)
     if (p.hold >= 0 && p.vy < 0) {
       const reach = (p.jumpY0 - p.y) + p.vy * p.vy / (2 * C.gravity); // şimdi bırakılsa ulaşılacak yükseklik
-      if (held && p.hold < C.jumpHoldMax && reach < p.jumpH) { p.hold += dt; gm = Math.min(gm, C.jumpHoldGravity); } // basılı: yükselmeye devam
+      if ((held || p.hold < (isTouch ? C.jumpMinHoldTouch : C.jumpMinHold)) && p.hold < C.jumpHoldMax && reach < p.jumpH) { p.hold += dt; gm = Math.min(gm, C.jumpHoldGravity); } // basılı: yükselmeye devam
       else if (!held) { p.vy *= C.jumpReleaseCut; p.hold = -1; }                                     // bırakıldı: yükseliş kesilir
       else p.hold = -1;
     }
@@ -6956,6 +6957,7 @@ function stepPlayer(dt) {
   } else if (p.vy >= 0) {
     const hit = findLanding(prevY); // ayağın bu adımda geçtiği platform yüzeyleri
     if (hit) land(hit);
+    else ledgeCatch(prevX, dt);
   }
   if (state !== 'play') return;
 
@@ -6986,7 +6988,34 @@ function stepPlayer(dt) {
   if (!(p.djT > 0) && !p.grounded && !p.dash && !p.kick && !p.stomp && !p.noSpin && combo.count + 1 >= C.comboSpinThreshold) p.rot += p.face * dt * (9 + combo.count * 0.25);
 }
 
+// Kenara tutunma: düşerken platforma YANDAN değen ve ayağı üst çizginin en çok LEDGE.up px altında kalan oyuncu
+// içinden geçip düşmez, ~0,06 sn'de kenara çıkar. Yukarı doğru ek zıplama vermez; bacada, çakılırken ve ipte çalışmaz.
+const LEDGE = { up: 24, reach: 3, speed: 420, minVx: 40 };
+function ledgeCatch(prevX, dt) {
+  if (p.stomp || p.hook || p.sup || p.stun > 0 || lockZone()) { p.ledge = null; return; }
+  const hw = p.w * 0.42 + LEDGE.reach;
+  if (!p.ledge) {
+    const d = Math.sign(p.vx); if (Math.abs(p.vx) < LEDGE.minVx) return;
+    forRange(p.x - 40, p.x + 40, (pl) => {
+      if (p.ledge || pl.broken || pl.hidden || pl.vsec || pl.stompOnly || pl.secret) return;
+      const under = p.y - pl.y; if (under <= 0 || under > LEDGE.up) return;
+      const e = d > 0 ? pl.x : pl.x + pl.w; // değilen kenar
+      if ((prevX + d * hw - e) * d <= 1 && (p.x + d * hw - e) * d > 0) p.ledge = pl;
+    });
+    if (!p.ledge) return;
+  }
+  const pl = p.ledge;
+  if (pl.broken || p.y - pl.y > LEDGE.up + 8) { p.ledge = null; return; }
+  p.vy = 0; p.y = Math.max(pl.y, p.y - LEDGE.speed * dt);
+  if (p.y <= pl.y) {
+    p.ledge = null; p.y = pl.y;
+    if (!footOverlap(pl)) p.x = p.vx >= 0 ? pl.x - p.w * 0.42 + 1 : pl.x + pl.w + p.w * 0.42 - 1;
+    land(pl);
+  }
+}
+
 function land(pl) {
+  p.ledge = null;
 
  const impact = p.vy, wasStomp = !!p.stomp;
   p.grounded = true; p.plat = pl; p.y = pl.y; p.vy = 0; p.coyote = 0; p.rot = 0; p.noSpin = false; p.airDashed = false; p.hold = -1; p.ballistic = false;
@@ -9362,10 +9391,10 @@ const PLAT_SPRING_GAIN = (() => {
    Anlık OLAY (akış kademesi övgüsü, İLERİ!, AKIŞ KIRILDI, SÜPER HAZIR, ayar bildirimi) sırada 2 sn'de bayatlar ve KRİTİK
    tarafından kesilirse düşer; diğer OLAY'lar 4 sn bekleyebilir, kesilirlerse KRİTİK'ten sonra yeniden gösterilir.
    ÖDÜL küçük çizilir, aynı anda en fazla 2 grup. Metinler, sıklıklar, puan / akış hesapları değişmedi. */
-const MSG_KRITIK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SÜPER UÇUŞ)/; // + kovalamaca afişi (zoneBanner cls ile)
-const MSG_ODUL = /^(\+\d|İLK TAMAMLAMA|HIZ BONUSU|AKIŞ x\d+ BİTTİ|ŞOK DALGASI|ALTIN ÇİP)/;
-const MSG_FLEETING = /^(İLERİ!|AKIŞ KIRILDI|AKIŞ -1 KADEME|SÜPER HAZIR|OTO ATEŞ|AUTO-JUMP|PLATFORM \d+!|HIZ \+\d+%)/;
-const MSG_HOOK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI)/, hookHintN = new Map(); // TK-07: oturum boyu sayaç
+const MSG_KRITIK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SÜPER UÇUŞ|SWING CHASM|CEILING HOOK|SUPER FLIGHT)/; // + kovalamaca afişi (zoneBanner cls ile)
+const MSG_ODUL = /^(\+\d|İLK TAMAMLAMA|HIZ BONUSU|AKIŞ x\d+ BİTTİ|ŞOK DALGASI|ALTIN ÇİP|FIRST CLEAR|SPEED BONUS|FLOW x\d+ OVER|SHOCKWAVE|GOLD CHIP)/;
+const MSG_FLEETING = /^(İLERİ!|AKIŞ KIRILDI|AKIŞ -1 KADEME|SÜPER HAZIR|OTO ATEŞ|AUTO-JUMP|PLATFORM \d+!|HIZ \+\d+%|GO!|FLOW BROKEN|FLOW -1 TIER|SUPER READY|AUTO FIRE|SPEED \+\d+%)/;
+const MSG_HOOK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SWING CHASM|CEILING HOOK)/, hookHintN = new Map(); // TK-07: oturum boyu sayaç
 const MSG_DEDUP = 3, MSG_WAIT = 2, MSG_WAIT_KEEP = 4, MSG_GROUP_DT = 0.05;
 const msgQ = [];
 let msgCur = null;
