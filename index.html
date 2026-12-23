@@ -4695,7 +4695,7 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
   // TAVAN KANCASI: altı bir sonraki platforma kadar yay — ıskalayan ölmez, geri fırlar
   { const ex = a.x + a.w;
     anchors.push({ floor: a.floor, x: ex + 75, y: a.y - 182, kind: 'ceil' });
-    for (let k = 0; k < 4; k++) mkPlat(a.floor + 1, ex + 4 + k * 122, 118, a.y + 26, { kind: 'spring', safe: true });
+    for (let k = 0; k < 6; k++) mkPlat(a.floor + 1, ex + 4 + k * 122, 118, a.y + 26, { kind: 'spring', safe: true });
     b = P(175, 190, -134);
     for (let k = 0; k < 4; k++) addShard(ex + 115 + k * 30, a.y - 192 - Math.sin(k / 3 * Math.PI) * 30, k === 3 ? 5 : 1); }
   a = P(70, 150, 24); b = P(70, 260, 20); FOE('walker', b, 0.7);           // ilk düşman: geniş ve düz yerde
@@ -9260,6 +9260,19 @@ const arenaOn = () => false, bossBusy = () => false;
 const scrollSpeed = () => (save.opt.assist ? ASSIST.wall : 1) * (1 + (flowFx.spd - 1) * 0.5) * (mode === 'endless' // TK-20: yardımda ×0,7
   ? lerp(C.autoScrollMin, C.autoScrollEndlessMax, difficulty(p.highest))
   : lerp(C.autoScrollMin + 8 * tierLv(), C.autoScrollMax + 14 * tierLv(), Math.min(1, p.highest / C.autoScrollRampFloors)));
+// Yay kurtarması: oyuncunun altında (ya da düştüğü yönde) yay varsa kamera yaya kadar iner → oyuncu ekran dışında ölmez,
+// yaya değip geri seker. Sekerken de ekranda kalsın diye yükseliş bitene kadar hatırlanır.
+let camSpring = null;
+function springUnder() {
+  if (p.hook || p.sup || p.grounded) return null;
+  const hw = p.w * 0.42, ahead = p.vx * 0.15, l = p.x + Math.min(0, ahead) - hw, r = p.x + Math.max(0, ahead) + hw;
+  let best = null;
+  forRange(l, r, (pl) => {
+    if (pl.kind !== 'spring' || pl.broken || pl.hidden || pl.vsec || pl.y < p.y - 1) return;
+    if (r > pl.x && l < pl.x + pl.w && (!best || pl.y < best.y)) best = pl;
+  });
+  return best;
+}
 function updateCamera(dt) {
   // --- X: oyuncu ekranın sol ~%34'ünde; kamera geri gitmez ---
   const lz = state === 'play' ? lockZone() : null; // V13: dikey bölüm / arena → kamera kilidi, akış durur
@@ -9298,7 +9311,11 @@ function updateCamera(dt) {
   const head = p.y - p.h - topPad;
   if (head < ty) ty = head;
   // düşerken aşağı da takip et — ama boşluğun dibine (ölüm çizgisine) kadar
-  const feet = Math.min(p.y + 34, pitBase(p.x) + 96);
+  const pit = pitBase(p.x), under = state === 'play' && !isVert(lz) ? springUnder() : null;
+  if (under) camSpring = under; else if (p.grounded || p.vy >= 0 || p.hook || p.sup) camSpring = null;
+  const floorY = camSpring ? Math.max(pit + 96, camSpring.y + 46) : pit + 96;
+  if (under && p.vy > 0 && p.y > pit && floorY > pit + 96) ty = Math.min(Math.max(ty, floorY - VH), head); // yay ekranın altındaysa önceden göster
+  const feet = Math.min(p.y + 34, floorY);
   if (feet > ty + VH) ty = feet - VH;
   cam.target = ty;
   const urgent = head < cam.y + 4 || feet > cam.y + VH - 4;
