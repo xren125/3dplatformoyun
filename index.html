@@ -1490,6 +1490,8 @@ const CONFIG = {
   ammoRegen: 0.5,            // her mermi için dolum süresi (s)
   weaponLockTime: 0.25,      // hedefe kilitlenme süresi (s): dolunca %100 isabet; oyuncu menzilden çıkarsa kilit bozulur
   bulletSpeed: 760,
+  atkSpeed: 620,             // menzilli atışın karaktere göre uçuş hızı (px/s): gözle izlenebilsin; hasar mermi varınca işler
+  atkFlyMin: 0.15, atkFlyMax: 0.45, // uçuş süresi sınırları (s)
   bulletLife: 0.35,
   shotScore: 30,             // x düşman canı
 
@@ -5772,7 +5774,7 @@ Object.assign(Sfx, {
 });
 
 /* ---------- Silah (V16): AKTİF ateş (B / K, gamepad B, dokunmatik ATEŞ) + isteğe bağlı OTO ATEŞ ----------
-   - Mermi mantığı aynı: hedef menzildeyse (weaponRange) atış %100 isabet eder (anlık iz + shotEnemy).
+   - Mermi mantığı aynı: hedef menzildeyse (weaponRange) atış %100 isabet eder; mermi hedefi izler, hasar varınca işler (atkStep).
    - Elle ateş: menzildeki en yakın düşmana (öndekileri tercih eder) anında ateş; hedef yoksa ileri boş atış.
    - Oto ateş: eski pasif davranış — menzildeki düşmana weaponLockTime sn kilitlenir, sonra ateş eder.
    - Cephane: şarjör ammoMax; her atış 1 mermi. Atış yapılmazken ammoRegenDelay sonra her ammoRegen sn'de 1 mermi dolar.
@@ -5792,7 +5794,7 @@ function updateWeapon(dt) {
   if (p.sup || p.launch) { p.lock = null; return; }
   const gx = p.x, gy = p.y - 40; // V26: namlu yüksekliği
   const dist = (e) => { // menzil dışı / ekran dışı / ölü → Infinity
-    if(!e||e.dead||(e.type==='guardian'&&!want))return Infinity;
+    if(!e||e.dead||(e.type==='guardian'&&!want)||atkDoomed(e))return Infinity;
     const ey = enemyCY(e), sy = ey - cam.y, sx = e.x - cam.x;
     if (sy < 0 || sy > VH || sx < 0 || sx > VW) return Infinity;
     const dd = Math.hypot(e.x - gx, ey - gy);
@@ -5809,10 +5811,11 @@ function updateWeapon(dt) {
     for (const e of enemies) { const dd = dist(e); if (dd === Infinity) continue; const sc = dd + ((e.x - gx) * p.face < -10 ? 120 : 0); if (sc < bs) { bs = sc; best = e; } }
     if (!best) { // V35: menzilde düşman yoksa en yakın mayına ateş et
       let bm = null, bmd = Infinity;
-      for (const m of mines) { if (m.dead) continue; const sx = m.x - cam.x, sy = m.y - cam.y; if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue; const dd = Math.hypot(m.x - gx, m.y - 3 - gy) + ((m.x - gx) * p.face < -10 ? 120 : 0); if (dd < C.weaponRange && dd < bmd) { bmd = dd; bm = m; } }
+      for (const m of mines) { if (m.dead || atkPending(m)) continue; const sx = m.x - cam.x, sy = m.y - cam.y; if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue; const dd = Math.hypot(m.x - gx, m.y - 3 - gy) + ((m.x - gx) * p.face < -10 ? 120 : 0); if (dd < C.weaponRange && dd < bmd) { bmd = dd; bm = m; } }
       if (bm) { fireMine(bm, gx, gy); return; }
     }
-    if (best) fireLocked(best, gx, gy, C.weaponCooldownManual); else fireBlank(gx, gy);
+    if (best) fireLocked(best, gx, gy, C.weaponCooldownManual);
+    else if (!ATK.shots.some((q) => !q.done && q.tgt && !q.tgt.dead)) fireBlank(gx, gy); // mermi hedefe giderken boşa cephane harcanmaz
     return;
   }
   // --- oto ateş (eski pasif silah) ---
@@ -5853,19 +5856,18 @@ function fireLocked(e, gx, gy, cd) {
   const ang = Math.atan2(dy, dx);
   p.aimAng = ang; p.aimT = 0.35; p.muzzle = 1;
   shots.fired++; shots.planned++;
-  // anlık iz (mermi yolu) + namlu kıvılcımı
-  const [sx, sy] = atkCast(tx, ty, true);
+  // mermi yola çıkar + namlu kıvılcımı; hasar varışta (atkStep)
+  const [sx, sy] = atkCast(tx, ty, true, e);
   for (let i = 0; i < 4; i++) spark(sx, sy, Math.cos(ang + rand(-0.5, 0.5)) * rand(80, 200), Math.sin(ang + rand(-0.5, 0.5)) * rand(80, 200), rgbS(charRamp()[1]));
   Sfx.shot();
-  shotEnemy(e, { x: tx - ux * 5, y: ty - uy * 5, vx: ux * C.bulletSpeed, vy: uy * C.bulletSpeed });
 }
 function fireMine(m, gx, gy) { // V35: mayını vur → yerinde patlar
   useAmmo(C.weaponCooldownManual);
   { const f = m.x >= p.x ? 1 : -1; p.face = f; [gx, gy] = gunTip(f); }
   const dx = m.x - gx, dy = m.y - 3 - gy;
   p.aimAng = Math.atan2(dy, dx); p.aimT = 0.35; p.muzzle = 1; shots.fired++;
-  atkCast(m.x, m.y - 3, true);
-  Sfx.shot(); explodeMine(m);
+  atkCast(m.x, m.y - 3, true, m, true);
+  Sfx.shot(); // mayın, mermi varınca patlar (atkStep)
 }
 // Menzilde hedef yokken elle ateş: baktığı yöne boş atış (cephane harcar)
 function fireBlank(gx, gy) {
@@ -5947,13 +5949,16 @@ function firstClear() { // her seviyenin ilk tamamlanışı: 60 x seviye bonus
   popText((SR_EN?`FIRST CLEAR ◆ +${b}`:`İLK TAMAMLAMA ◆ +${b}`), { size: 16, color: '#FBBF24', y: VH * 0.64, life: 2.4 });
 }
 
-/* ---------- Yay: girdi yokken aynı yayda en fazla 2 kez seker, sonra oyuncu üstünde durur ---------- */
-let lastSpring = null, springRep = 0;
-function springIdle(pl) {
-  const idle = !keys.left && !keys.right && !keys.jumpHeld && pointers.size === 0;
-  springRep = pl === lastSpring && idle ? springRep + 1 : 0;
-  lastSpring = pl;
-  return springRep >= 2;
+/* ---------- Yay: her inişte seker; üstündeki ana yol platformu normal sekmeden yüksekteyse ona yetecek kadar fırlatır ---------- */
+function springLift(pl) { // dururken bile yetişilmesi gereken yükseklik (px); yoksa 0
+  let need = 0;
+  forRange(pl.x - 40, pl.x + pl.w + 40, (q) => {
+    if (q === pl || q.kind === 'spring' || q.broken || q.hidden || q.upper || q.vsec || q.floor < pl.floor || q.floor > pl.floor + 1) return;
+    if (q.x > pl.x + pl.w || q.x + q.w < pl.x) return;
+    const h = pl.y - q.y;
+    if (h > 60 && h <= 280 && (!need || h < need)) need = h;
+  });
+  return need ? need + 56 : 0; // blokta yana geçip inecek pay
 }
 
 /* ---------- İlk tur ipuçları (her biri bir kez) ---------- */
@@ -6011,7 +6016,7 @@ function noteHit(e) {
 }
 function resetWorld10() { zaps.length = 0; } // buildLevel → resetWorld3 başında: üretimden önce
 function resetV10() { // resetGame sonunda (parkur üretildikten sonra)
-  shardAcc = 0; lastSpring = null; springRep = 0; p.stun = 0;
+  shardAcc = 0; p.stun = 0;
   secT = [0]; lastHit = null; armorOut = false; hookSeenT = -99; tipQ = []; tip = null; swipeHint = null; swipeShown.down = swipeShown.right = false; tipGap = tipGapNext ? 6 : 0; tipNextAt = 0; tipGapNext = false;
 }
 function trackSectors() {
@@ -6990,7 +6995,7 @@ function stepPlayer(dt) {
     else if (!p.grounded && p.vy > 0 && prevY <= top + 10) stomp(e);
     else if (e.type === 'thief') thiefTouch(e); // V35
     else if (!enemyAttacking(e)) contactPush(e); // V28: saldırmayan düşman yalnızca iter
-    else if (p.invuln <= 0) hurt(e);
+    else if (p.invuln <= 0 && !atkRush(e)) hurt(e);
   }
 
   // Görsel: havada takla (yüksek kombo)
@@ -7052,10 +7057,10 @@ function land(pl) {
   if (pl.stompOnly) { // V13: kuyu zemini yalnızca STOMP ile kırılır
     if (!wasStomp && !pl.hinted) { pl.hinted = true; popText(isTouch ? (SR_EN?'BREAK IT WITH STOMP!':'STOMP İLE KIR!') : (SR_EN?'BREAK IT WITH STOMP! (↓)':'STOMP İLE KIR! (↓)'), { world: true, x: p.x, y: p.y - p.h - 24, size: 14, color: '#FB923C', life: 1.1, vy: -40 }); }
   } else if (pl.kind === 'crumble' && !pl.crumbling) { pl.crumbling = true; pl.crumbleT = C.crumbleDelay; Sfx.crack(false); }
-  if (pl.kind === 'spring' && springIdle(pl)) pl.spring = 0.6; // girdi yok: 2 sekmeden sonra üstünde durur
-  else if (pl.kind === 'spring') {
+  if (pl.kind === 'spring') {
     pl.spring = 1;
-    doJump(C.springMult * (wasStomp ? STOMP.springBonus : 1));
+    const unit = C.baseJumpVelocity * C.baseJumpVelocity / (2 * C.gravity) * jumpPower();
+    doJump(Math.max(C.springMult * (wasStomp ? STOMP.springBonus : 1), springLift(pl) / unit));
     Sfx.spring();
     popText('BOING!', { world: true, x: p.x, y: p.y - p.h - 22, size: 16, color: '#FBBF24', life: 0.6, vy: -90 });
     for (let i = 0; i < 12; i++) spark(p.x + rand(-14, 14), p.y, rand(-60, 60), rand(120, 360), '#FBBF24');
@@ -7993,7 +7998,7 @@ function eliteBlock(e, txt) {
 const shieldFront = (e, ax) => e.elite === 'shield' && !(e.stun > 0) && (ax - e.x) * (e.vx >= 0 ? 1 : -1) > -4;
 function shotEnemy(e, b) {
   if(e.type==='guardian'){guardHit(e,(SR_EN?'FIRE':'ATEŞ'),1);return}
-  if (e.type === 'brute') { if (rhinoDamage(e, p.x, (SR_EN?'FIRE':'ATEŞ'), '#38BDF8') === 'hit') shots.hit++; return; }
+  if (e.type === 'brute') { if (rhinoDamage(e, b.ox ?? p.x, (SR_EN?'FIRE':'ATEŞ'), '#38BDF8') === 'hit') shots.hit++; return; }
   if (e.elite === 'armor' && !b.refl) { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); return; }
   if (shieldFront(e, b.x - b.vx * 0.05)) { eliteBlock(e, (SR_EN?'SHIELD':'KALKAN')); return; }
   spawn({ type: 'anim', name: 'hit', n: 3, x: b.x, y: b.y, vx: 0, vy: 0, life: 0.16 });
@@ -8008,6 +8013,7 @@ function shotEnemy(e, b) {
 }
 
 function updateBullets(dt) {
+  atkStep();
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
@@ -10261,8 +10267,8 @@ mermi:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYAAAACQCAYAAAABZryQAAAXW0l
 };
 const ATK_HAND={"lila":{"yer":[[48,39],[45,38],[59,37],[61,38],[58,43],[53,47],[50,46],[43,46]],"kos":[[59,38],[59,39],[59,39],[59,38],[59,36],[59,35],[59,38],[59,39],[59,39],[59,38],[59,36],[59,35]],"hava":[[45,38],[59,37],[61,38],[56,43],[46,35],[46,36]]},"miso":{"yer":[[48,39],[45,38],[59,37],[61,38],[58,43],[53,47],[50,46],[43,46]],"kos":[[59,38],[59,39],[59,39],[59,38],[59,37],[59,36],[59,38],[59,39],[59,39],[59,38],[59,37],[59,36]],"hava":[[45,38],[59,37],[61,38],[56,43],[48,35],[48,36]]},"pof":{"yer":[[48,39],[45,38],[59,38],[61,39],[58,44],[53,47],[50,46],[43,46]],"kos":[[59,39],[59,40],[59,40],[59,39],[59,38],[59,38],[59,39],[59,40],[59,40],[59,39],[59,38],[59,38]],"hava":[[45,38],[59,38],[61,39],[56,44],[46,35],[46,36]]},"kumo":{"yer":[[48,39],[45,38],[59,37],[61,38],[58,43],[53,47],[50,46],[43,46]],"kos":[[59,38],[59,39],[59,39],[59,38],[59,36],[59,35],[59,38],[59,39],[59,39],[59,38],[59,36],[59,35]],"hava":[[45,38],[59,37],[61,38],[56,43],[46,35],[46,36]]},"comet":{"yer":[[46,28],[44,25],[56,27],[57,29],[55,34],[48,34],[47,31],[40,41]],"kos":[],"hava":[[46,29],[60,27],[61,30],[59,36],[41,34],[40,35]]},"gunes":{"yer":[[62,28],[60,25],[72,27],[73,29],[71,34],[64,34],[63,31],[56,41]],"kos":[],"hava":[[62,29],[76,27],[77,30],[75,36],[57,34],[56,35]]},"neon":{"yer":[],"kos":[[84,47],[84,50],[84,50],[84,47],[84,47],[84,48],[84,46],[84,45]],"hava":[[68,12],[86,38],[84,49],[80,51],[75,51],[18,43]]},"kor":{"yer":[],"kos":[[84,47],[84,50],[84,50],[84,47],[84,47],[84,48],[84,46],[84,45]],"hava":[[68,12],[86,38],[84,49],[80,51],[75,51],[18,43]]},"asit":{"yer":[],"kos":[[84,47],[84,50],[84,50],[84,47],[84,47],[84,48],[84,46],[84,45]],"hava":[[68,12],[86,38],[84,49],[80,51],[75,51],[18,43]]},"lunar":{"yer":[],"kos":[[82,48],[82,51],[82,47],[82,44],[82,44],[82,44],[82,44],[82,45]],"hava":[[66,3],[83,42],[77,49],[83,43],[81,22],[80,22]]}};
 
-/* Menzilli saldırı görselleri (assets/ranged). Atış ve isabet anlıktır (updateWeapon / shotEnemy);
-   buradaki her şey çizimdir: atış pozu, elden hedefe uçan mermi ve isabet patlaması. */
+/* Menzilli saldırı görselleri (assets/ranged). Mermi elden hedefe uçar, hedefi izler; hasar varışta işler (atkStep → shotEnemy).
+   Atış pozu, uçan mermi ve isabet patlaması burada çizilir. */
 const ATK = { t: -9, dur: .36, shots: [], img: {}, tint: new Map(), key: '' };
 const ATK_YER = [.05,.06,.06,.06,.065,.065];           // kare 2..7 süreleri
 const ATK_SLASH = [2,3,4,5,6,7,7,7];                    // Kurenai: hazır kılıç savurma satırı
@@ -10315,12 +10321,36 @@ function atkHand() {
   const [hx, hy] = q || (kur ? [66, 36] : star ? [k === 'gunes' ? 68 : 52, 32] : [50, 38]);
   return [(hx - (kur || k === 'gunes' ? 48 : star ? 32 : 31)) * z, (hy - (kur ? 62 : star ? 58 : 60)) * z];
 }
-function atkCast(tx, ty, hit) {
+const atkPending = (o) => { let n = 0; for (const q of ATK.shots) if (!q.done && q.tgt === o) n++; return n; };
+// yoldaki mermiler bu düşmanı öldürmeye yetiyor mu (zırhlı / kalkanlı / gergedan / boss hariç: orada hasar kesin değil)
+const atkDoomed = (e) => e.type !== 'guardian' && e.type !== 'brute' && !e.elite && atkPending(e) >= e.hp;
+function atkLand(q) {
+  q.done = true; q.dur = Math.max(.001, time - q.t);
+  const o = q.tgt; if (!o) return;
+  if (o.dead || !(q.mine ? mines : enemies).includes(o)) { q.hit = false; return; } // hedef bu arada başka yolla öldü: mermi söner
+  if (q.mine) { explodeMine(o); return; }
+  const ux = Math.cos(q.ang), uy = Math.sin(q.ang);
+  shotEnemy(o, { x: q.tx - ux * 5, y: q.ty - uy * 5, vx: ux * C.bulletSpeed, vy: uy * C.bulletSpeed, ox: q.x });
+}
+function atkStep() {
+  for (const q of ATK.shots.slice()) {
+    if (q.done) continue;
+    const o = q.tgt;
+    if (o && !o.dead) { q.tx = o.x; q.ty = q.mine ? o.y - 3 : enemyCY(o); q.ang = Math.atan2(q.ty - q.y, q.tx - q.x); }
+    if (time - q.t >= q.dur - 1e-6) atkLand(q);
+  }
+}
+// Mermi yoldayken düşmana değildi: vuruş o anda sayılır (uçuş süresi oyuncuya can kaybettirmesin)
+function atkRush(e) {
+  for (const q of ATK.shots.slice()) if (!q.done && q.tgt === e && !e.dead) atkLand(q);
+  return e.dead;
+}
+function atkCast(tx, ty, hit, tgt = null, mine = false) {
   const f = p.face || 1, [hx, hy] = atkHand(), oy = p.grounded && p.plat ? p.plat.off || 0 : 0;
   const x = p.x + hx * f, y = p.y + oy + hy, d = Math.hypot(tx - x, ty - y);
   ATK.t = time;
-  ATK.shots.push({ x, y, tx, ty, hit, t: time, dur: clamp(d / 2400, .05, .12), kind: atkKind(), ang: Math.atan2(ty - y, tx - x), sheet: atkSheet(), col: charRamp().map(rgbS), seed: (ATK.shots.length * 7) % 5 });
-  if (ATK.shots.length > 12) ATK.shots.shift();
+  ATK.shots.push({ x, y, tx, ty, hit, t: time, dur: clamp(d / (C.atkSpeed + Math.max(0, p.vx * (tx >= x ? 1 : -1))), C.atkFlyMin, C.atkFlyMax), tgt, mine, done: false, kind: atkKind(), ang: Math.atan2(ty - y, tx - x), sheet: atkSheet(), col: charRamp().map(rgbS), seed: (ATK.shots.length * 7) % 5 });
+  if (ATK.shots.length > 24) ATK.shots.shift();
   return [x, y];
 }
 // Mermi sayfası dört işaret renginden seçili rampaya boyanır
@@ -10353,7 +10383,7 @@ function drawAtkShots() {
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 3; k++) { ctx.globalAlpha = .34 - k * .08; ctx.fillStyle = s.col[k]; const w = s.kind ? 5 - k * 2 : 15 - k * 6; ctx.fillRect(-L * (1 - k * .22), -(w >> 1), L * (1 - k * .22), w > 5 ? 1 : w); if (w > 5) ctx.fillRect(-L * .7, w >> 1, L * .7, 1); }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-      ctx.drawImage(s.sheet, (Math.floor(a * 40) % 4) * 48, s.kind * 48, 48, 48, -24, -24, 48, 48);
+      ctx.drawImage(s.sheet, (Math.floor(a * 20) % 4) * 48, s.kind * 48, 48, 48, -24, -24, 48, 48);
     } else {
       const q = (a - s.dur) / B; ctx.globalAlpha = s.hit ? 1 : .7 * (1 - q);
       ctx.drawImage(s.sheet, (4 + Math.min(3, Math.floor(q * 4))) * 48, s.kind * 48, 48, 48, -24, -24, 48, 48);
