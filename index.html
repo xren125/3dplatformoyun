@@ -29,6 +29,49 @@ function srSwitchLang() {
 <meta name="apple-mobile-web-app-title" content="LIGHTSTREAK" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>LIGHTSTREAK</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="ikon-180.png" />
+<link rel="icon" type="image/png" href="ikon-192.png" />
+<script>
+/* YATAY AÇILIŞ: ana ekran simgesinden açılınca oyun hep yan durur. Android yönü kilitler; iPhone buna izin vermez,
+   bu yüzden telefon dikken oyun 90° dönük bir iç çerçevede çalışır (ölçü ve dokunuş çevirisini tarayıcı yapar).
+   Telefon gerçekten yan dönünce çerçeve düz haline geçer. Tarayıcı sekmesinde ve gömülü sayfalarda devreye girmez. */
+(function () {
+  if (self !== top) { try { parent.__srSafe && parent.__srSafe(document.documentElement); } catch (e) {} return; }
+  var mm = function (q) { return !!(window.matchMedia && matchMedia(q).matches); };
+  if (!(navigator.standalone === true || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)'))) return;
+  if (!(mm('(pointer: coarse)') || navigator.maxTouchPoints > 0)) return;
+  var src = location.pathname + '?ic=1' + (location.search ? '&' + location.search.slice(1) : '');
+  document.write('<plaintext style="display:none">'); // sayfanın kalanı dış çerçevede çalışmasın
+  if (window.stop) window.stop();
+  var root = document.documentElement, st = document.createElement('style'), box = document.createElement('div'), fr = document.createElement('iframe');
+  st.textContent = 'html,body{margin:0;height:100%;overflow:hidden;background:#11131C;touch-action:none;overscroll-behavior:none}' +
+    '#srBox{position:fixed;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}' +
+    '#srOyun{position:fixed;left:0;top:0;border:0;margin:0;transform-origin:0 0;background:#11131C}';
+  box.id = 'srBox'; fr.id = 'srOyun'; fr.title = 'LIGHTSTREAK'; fr.allow = 'autoplay; fullscreen; gamepad';
+  var safe = [0, 0, 0, 0], last = '';
+  window.__srSafe = function (el) { ['t', 'r', 'b', 'l'].forEach(function (k, i) { el.style.setProperty('--sa' + k, safe[i] + 'px'); }); };
+  function yerles() {
+    var r = box.getBoundingClientRect(), c = getComputedStyle(box), W = Math.round(Math.max(r.width, innerWidth)), H = Math.round(Math.max(r.height, innerHeight));
+    var e = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(function (v) { return parseFloat(v) || 0; }), dik = H > W;
+    var key = [W, H, e, dik].join(); if (key === last) return; last = key;
+    if (dik) { // oyunun solu = telefonun üstü (saat / çentik şeridi boş kalır), sağı = telefonun altı
+      safe = [e[1], e[2], e[3], 0];
+      fr.style.width = H - e[0] + 'px'; fr.style.height = W + 'px'; fr.style.transform = 'translate(' + W + 'px,' + e[0] + 'px) rotate(90deg)';
+    } else { safe = e; fr.style.width = W + 'px'; fr.style.height = H + 'px'; fr.style.transform = 'none'; }
+    ic();
+  }
+  function ic() { try { var w = fr.contentWindow; window.__srSafe(w.document.documentElement); w.dispatchEvent(new Event('resize')); } catch (e) {} }
+  function kilit() { try { var o = screen.orientation, q = o && o.lock && o.lock('landscape'); if (q && q.catch) q.catch(function () {}); } catch (e) {} }
+  root.appendChild(st); root.appendChild(box); yerles();
+  fr.addEventListener('load', function () { ic(); try { fr.contentWindow.focus(); } catch (e) {} });
+  fr.src = src; root.appendChild(fr); kilit();
+  addEventListener('resize', yerles);
+  addEventListener('orientationchange', function () { [60, 300, 800].forEach(function (t) { setTimeout(yerles, t); }); });
+  addEventListener('pageshow', yerles); setTimeout(yerles, 400);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { kilit(); yerles(); } });
+})();
+</script>
 <style>/*Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -248,7 +291,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .credit { position: absolute; left: 0; right: 0; bottom: .5em; font-family: var(--mono); font-size: .5em; color: rgba(190,200,255,.5); letter-spacing: .04em; text-align: center; pointer-events: none; }
   .ornament { margin: 0 auto .5em; image-rendering: pixelated; background-repeat: no-repeat; }
-  #safe { position: absolute; visibility: hidden; padding-top: env(safe-area-inset-top); }
+  :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+  #safe { position: absolute; visibility: hidden; padding-top: var(--sat); }
 
   /* CRT scanline + vignette — en üst katman, tıklamayı engellemez */
   #crt {
@@ -266,7 +310,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   /* HUD butonları */
   .superbtn {
-    position: absolute; left: 50%; bottom: calc(1.6em + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6;
+    position: absolute; left: 50%; bottom: calc(1.6em + var(--sab)); transform: translateX(-50%); z-index: 6;
     font-family: var(--head); font-weight: 700; font-size: .95em; letter-spacing: .12em; color: #2a1400;
     background: linear-gradient(180deg, #fff1a8, #ffd23a 45%, #e08a00); border: 2px solid #fff6c0; padding: .45em 1.3em;
     box-shadow: 0 0 0 2px #5a2a00, 0px 0px 8px rgba(255,210,58,.3); cursor: pointer; animation: none;
@@ -276,7 +320,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   /* V12 dokunmatik düzen: sol başparmak = yön pedi, sağ başparmak = ZIPLA bölgesi + aksiyonlar */
   #frame { --b: 3.3em; --ab: var(--ab0, 40px); } /* TK-15: --ab eylem düğmesi çapı; --ab0/--ab1 piksel olarak resize'da hesaplanır (telefonda en az 40 / 48 px) */
   #frame.bigtouch { --b: 4em; --ab: var(--ab1, 48px); }
-  .actbtns { position: absolute; right: calc(.5em + env(safe-area-inset-right)); bottom: calc(.5em + env(safe-area-inset-bottom)); z-index: 6;
+  .actbtns { position: absolute; right: calc(.5em + var(--sar)); bottom: calc(.5em + var(--sab)); z-index: 6;
     width: calc(var(--ab) * 4.3); height: calc(var(--ab) * 3.9); pointer-events: none; font-size: .8em; }
   .actbtns .abtn { position: absolute; width: var(--ab); height: var(--ab); padding: 0; font-size: calc(var(--ab) * .2); letter-spacing: 0; pointer-events: auto; transition: opacity .12s; }
   /* TK-15: görünmez dokunma alanı — halkadan büyük, en az 44×44 CSS px; hedefler arası ≥ 8 px (yerleşim --ab katları) */
@@ -294,7 +338,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .abtn.fire.auto { border-style: dashed; }
   #jumpVis.kanca { color: #052e16 !important; background: #4ADE80 !important; border-color: #DCFCE7 !important; }
   @keyframes hookPulse { to { box-shadow: 0 0 0 7px rgba(251,191,36,.12); } }
-  #movePad { position: absolute; left: calc(.6em + env(safe-area-inset-left)); bottom: calc(.6em + env(safe-area-inset-bottom)); z-index: 6;
+  #movePad { position: absolute; left: calc(.6em + var(--sal)); bottom: calc(.6em + var(--sab)); z-index: 6;
     width: calc(var(--b) * 3.4); height: calc(var(--b) * 1.45); display: flex; pointer-events: none; font-size: .8em;
     border: 2px solid rgba(125,211,252,.5); border-radius: calc(var(--b) * .73); background: rgba(10,12,28,.5); overflow: hidden; }
   #movePad span { flex: 1; display: flex; align-items: center; justify-content: center; font-family: var(--head); font-size: 1.5em; color: #cfeff5; }
@@ -307,7 +351,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .abtn.hook { color: #FBBF24; border-color: #FBBF24; }
   .abtn:active { transform: scale(.92); background: rgba(56,189,248,.25); }
   .hud-btns {
-    position: absolute; right: .7em; top: calc(.45em + env(safe-area-inset-top)); z-index: 5;
+    position: absolute; right: .7em; top: calc(.45em + var(--sat)); z-index: 5;
     display: flex; gap: .3em;
   }
   .hbtn {
@@ -6251,6 +6295,10 @@ function makeAppIcon() {
     g.fillStyle = '#F43F5E'; g.fillRect(14, 160, 152, 3);
     const s = SPR.p_jump1 || SPR.p_idle0;
     if (s && atlasOK) { g.imageSmoothingEnabled = false; const k = 3; g.drawImage(srcOf('p_jump1'), s[0], s[1], s[2], s[3], 90 - s[2] * k / 2, 142 - s[3] * k, s[2] * k, s[3] * k); }
+    if (makeAppIcon.dosya === undefined) { // simge dosyaları yanında yüklüyse onlar kalır; yoksa çalışma anında üretilir
+      const im = new Image(); im.onload = () => { makeAppIcon.dosya = true; }; im.onerror = () => { makeAppIcon.dosya = false; makeAppIcon(); }; im.src = 'ikon-180.png'; makeAppIcon.dosya = true; return;
+    }
+    if (makeAppIcon.dosya) return;
     const url = c.toDataURL('image/png');
     const set = (rel, href, extra) => { let l = document.querySelector(`link[rel="${rel}"]`); if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); } l.href = href; if (extra) Object.assign(l, extra); };
     set('apple-touch-icon', url); set('icon', url);
