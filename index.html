@@ -26,9 +26,9 @@ function srSwitchLang() {
 <meta name="theme-color" content="#11131C" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="SKY RUSH" />
+<meta name="apple-mobile-web-app-title" content="LIGHTSTREAK" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>SKY RUSH — Neon Run</title>
+<title>LIGHTSTREAK</title>
 <style>/*Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -586,7 +586,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #startScreen{display:block;overflow:hidden;padding:0;background:#201542;container-type:size;animation:none;text-align:left}
 #startScreen>*{position:absolute;margin:0!important}
 #startScreen canvas{image-rendering:pixelated}
-#startScreen #mark{left:5%;top:5%;width:38%;height:36%}
+#startScreen #mark{left:5%;top:5%;width:54.3%;height:36%;object-fit:contain;object-position:0 0;pointer-events:none}
 #startScreen button{font:400 3.25cqh var(--mono);font-variant-numeric:slashed-zero;letter-spacing:.045em;cursor:pointer;color:white;border:0;border-radius:0;padding:0;display:flex;align-items:center;background:#161337f7;box-shadow:inset 0 0 0 .33cqh #7964bc,inset 0 .7cqh #ffffff33,inset 0 -.8cqh #100c2f,0 .55cqh #100d28,0 0 0 .43cqh #100d28;transition:transform .13s}
 #startScreen button:is(:focus-visible,:hover){outline:.3cqh solid white;filter:brightness(1.24);transform:translateY(-.35cqh)}
 #startScreen button:active{transform:translateY(.35cqh)}
@@ -640,7 +640,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  body:has(#startScreen:not(.hidden)) #rotateHint{display:none}
  #frame:has(#startScreen:not(.hidden)){width:100vw!important;height:min(100dvh,210vw)!important}
  #startScreen #horizon{height:62%;width:auto;left:50%;transform:translateX(-74%);top:1%}
- #startScreen #mark{top:8%;left:3%;height:auto;width:46%}
+ #startScreen #mark{top:8%;left:3%;height:auto;width:51%}
  #startScreen #nav{top:1.6%;left:4%;right:4%;justify-content:space-between;gap:2cqw}
  #startScreen #nav button{height:10cqw;font-size:5.33cqw;padding:0 2.4cqw;gap:1.7cqw}
  #startScreen #nav i{height:5cqw;width:5cqw}
@@ -723,7 +723,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #startScreen #nav i,#startScreen #pname i{width:16px;height:16px}
  #startScreen #statsLine{max-width:50%}
  #startScreen #choices{top:auto;bottom:11%;gap:5px;width:35%}
- #startScreen #mark{height:min(35%,calc(87% - 198px));top:2%}
+ #startScreen #mark{height:min(35%,calc(87% - 198px));top:2%;width:46%}
  #startScreen #nav{top:3%}
  #startScreen #picker{top:auto;bottom:3%}
  #startScreen #portraits{margin-top:0}
@@ -790,7 +790,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 </style>
 <div id="nojs">
-  <b>SKY RUSH</b>
+  <b>LIGHTSTREAK</b>
   <p>Bu oyun bir web tarayıcısında çalışır. Şu an dosya önizlemesi açık ve oyunu başlatamıyor.</p>
   <p>Dosyayı <u>Safari</u> ya da <u>Chrome</u> ile aç, veya oyunun bağlantısını kullan.</p>
 </div>
@@ -813,7 +813,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   <div class="overlay" id="startScreen">
 <canvas id="horizon" width="480" height="270"></canvas>
-<canvas id="mark" width="200" height="108" role="img" aria-label="Sky Rush"></canvas>
+<canvas id="mark" width="286" height="108" role="img" aria-label="Lightstreak"></canvas>
 <div id="nav">
  <button id="hangarBtn"><i data-i="shirt"></i>HANGAR <b id="shardMenu"></b></button>
  <button id="guideBtn"><i data-i="book"></i>REHBER</button>
@@ -934,7 +934,7 @@ window.addEventListener('error', function (e) {
   try {
     var n = document.getElementById('nojs'); if (!n) return;
     var esc = function (t) { return String(t || '').replace(/[<>&]/g, ''); };
-    n.innerHTML = (SR_EN?'<b>SKY RUSH</b><p>The game could not start in this browser.</p>':'<b>SKY RUSH</b><p>Oyun bu tarayıcıda başlatılamadı.</p>') +
+    n.innerHTML = (SR_EN?'<b>LIGHTSTREAK</b><p>The game could not start in this browser.</p>':'<b>LIGHTSTREAK</b><p>Oyun bu tarayıcıda başlatılamadı.</p>') +
       '<p style="color:#ff9cc8;font-size:.85em">' + esc(e.message) + (e.lineno ? (SR_EN?' (line ':' (satır ') + e.lineno + ')' : '') + '</p>' +
       '<p style="font-size:.72em;opacity:.7">' + esc(navigator.userAgent) + '</p>' +
       (SR_EN?'<p>Update your browser and try again, or send a screenshot of this screen to the developer.</p>':'<p>Tarayıcıyı güncelleyip yeniden dene ya da bu ekranın görüntüsünü geliştiriciye gönder.</p>');
@@ -6254,7 +6254,7 @@ function makeAppIcon() {
     const url = c.toDataURL('image/png');
     const set = (rel, href, extra) => { let l = document.querySelector(`link[rel="${rel}"]`); if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); } l.href = href; if (extra) Object.assign(l, extra); };
     set('apple-touch-icon', url); set('icon', url);
-    const man = { name: 'SKY RUSH — Pixel Edition', short_name: 'SKY RUSH', display: 'fullscreen', orientation: 'landscape', background_color: '#11131C', theme_color: '#11131C', start_url: location.href, icons: [{ src: url, sizes: '180x180', type: 'image/png' }] };
+    const man = { name: 'LIGHTSTREAK', short_name: 'LIGHTSTREAK', display: 'fullscreen', orientation: 'landscape', background_color: '#11131C', theme_color: '#11131C', start_url: location.href, icons: [{ src: url, sizes: '180x180', type: 'image/png' }] };
     set('manifest', URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' })));
   } catch (e) {}
 }
@@ -13587,19 +13587,24 @@ function paintLobby(){
 }
 // Piksel yazı logosu
 function wordmark(){
- const g=$('mark').getContext('2d');
+ const g=$('mark').getContext('2d'); 
  const letters={
  S:['01111110','11111111','11000001','11110000','01111110','00001111','10000011','11111111','01111110'],
  K:['11000111','11001110','11011100','11111000','11111000','11011100','11001110','11000111','11000011'],
- Y:['11000011','11100111','01100110','01111110','00111100','00011000','00011000','00011000','00011000'],
+ L:['110000','110000','110000','110000','110000','110000','110000','111110','111110'],
+ I:['111111','111111','001100','001100','001100','001100','001100','011111','011111'],
+ G:['01111110','11111111','11000000','11000000','11001111','11001111','11000011','11111111','01111110'],
+ T:['111111111','111111111','000111000','000111000','000111000','000111000','000111000','000111000','000111000'],
+ E:['1111111','1111111','1100000','1111110','1111100','1100000','1100000','1111111','1111110'],
+ A:['00111100','01111110','11100111','11000011','11000011','11111111','11111111','11000011','11000011'],
  R:['11111110','11111111','11000011','11000011','11111110','11111000','11011100','11001110','11000111'],
- U:['11000011','11000011','11000011','11000011','11000011','11000011','11000011','11111111','01111110'],
  H:['11000011','11000011','11000011','11111111','11111111','11000011','11000011','11000011','11000011']};
+ const gaps={LI:-1,EA:0.5};
  function word(s,x,y,k,cols){
-  let pts=[];
-  [...s].forEach((c,i)=>letters[c].forEach((row,j)=>[...row].forEach((v,r)=>{
-   if(v==='1')for(let h=0;h<k;h++)pts.push([x+(i*9+r)*k-Math.floor((j*k+h)/5),y+j*k+h,j*k+h])
-  })));
+  let pts=[],at=0;
+  [...s].forEach((c,i)=>{letters[c].forEach((row,j)=>[...row].forEach((v,r)=>{
+   if(v==='1')for(let h=0;h<k;h++)pts.push([x+Math.round((at+r)*k)-Math.floor((j*k+h)/5),y+j*k+h,j*k+h])
+  }));at+=letters[c][0].length+(gaps[c+s[i+1]]??1)});
   for(let [dy,pad,color] of [[5,3,'#100d32'],[1,3,'#140f37'],[4,0,cols[3]],[2,0,cols[2]],[0,0,null]]){
    for(let [a,b,h] of pts){
     g.fillStyle=color||cols[h<2?0:h<4.6*k?1:2];
@@ -13609,12 +13614,12 @@ function wordmark(){
  }
  for(let j=0;j<3;j++){
   g.fillStyle=['#fffddf','#ffcd46','#ff7664'][j];
-  g.fillRect(13+j*5,14+j*7,42-j*6,4);g.fillRect(5+j*5,14+j*7,5,4)
+  g.fillRect(13+j*5,14+j*7,48-j*6,4);g.fillRect(5+j*5,14+j*7,5,4)
  }
- word('SKY',47,4,5,['#fff','#faffff','#a9eaff','#4270cf']);
- word('RUSH',20,52,5,['#ffffc1','#ffe359','#ffab31','#e64651']);
+ word('LIGHT',54,4,5,['#fff','#faffff','#a9eaff','#4270cf']);
+ word('STREAK',18,52,5,['#ffffc1','#ffe359','#ffab31','#e64651']);
  function glint(x,y,c){g.fillStyle=c;for(let j=-7;j<=7;j++){let w=Math.floor(6/(Math.abs(j)+1));g.fillRect(x-w,y+j,w*2+1,1)}}
- glint(182,22,'#fff7a1');glint(22,46,'#fff');glint(189,36,'#fff');
+ glint(254,22,'#fff7a1');glint(22,46,'#fff');glint(261,36,'#fff');
 }
 wordmark();
 
