@@ -2286,7 +2286,6 @@ function buildFinalArena(){
  const pl=goalPlat
  nRun.arena=true;nRun.left=pl.x+30;nRun.base=pl.y
  for(let j=0;j<3;j++)mkPlat(pl.floor,pl.x+74+j*161,96,pl.y-(j===1?105:67),{upper:true,safe:true,duel:true})
- anchors.push({floor:pl.floor,x:pl.x+293,y:pl.y-172,kind:'ceil',duel:true})
  // Mevcut platform düzenini ve tohum sırasını değiştirmeden robotları yerleştir.
  let next=6,idx=(stageLevel-1)*3
  for(const q of path){
@@ -3236,6 +3235,7 @@ function guardHit(e,kind,amount){
   addShake(5);Sfx.bossIntro() // 'FAZ 2' yazısı drawBossPhaseFx içinde (boss dövüşünde küçük popText susturulur, TK-06)
  }
  if(e.hp>0)return
+ for(let i=0;i<5;i++)spawn({type:'anim',name:'boom',n:6,x:e.x+[-24,22,-8,16,0][i],y:e.y+[-14,-20,12,8,-4][i],vx:0,vy:0,life:.42+i*.07})
  killEnemy(e,kind);nRun.done=true;nRun.fighting=false;nRun.winAt=elapsed+.52;boss.st='dying';score+=1250;Sfx.bossDown()
  p.invuln=2;p.lock=null;ebullets.length=0;ring(e.x,e.y,10,92,'#ff91ec',.48)
  addShake(7);freeze(.08);nxMsg(bossName()+(SR_EN?' DEFEATED':' YENİLDİ'))
@@ -7177,7 +7177,7 @@ function pogo(mult = 1) {
   p.wallJumps = 0; p.wallRuns = 0; p.wr = null;
 }
 function stomp(e) {
-  if(e.type==='guardian'){guardHit(e,'STOMP',3);pogo();p.invuln=Math.max(p.invuln,.34);return}
+  if(e.type==='guardian'){pogo();p.sy=1.2;p.sx=.84;p.invuln=Math.max(p.invuln,.34);Sfx.jump(0,1);for(let i=0;i<6;i++)dust(p.x+rand(-10,10),p.y,rand(-90,90),rand(-40,10),.3);return} // yalnız sekme: hasar için STOMP gerekir
   if (e.type === 'brute') { // V22: üstüne basmak da yalnızca arkadan sayılır; her durumda sekersin
     rhinoDamage(e, p.x, 'STOMP', '#FBBF24');
     if (!e.launched) pogo(); p.invuln = Math.max(p.invuln, 0.3);
@@ -11568,6 +11568,7 @@ function drawPlatforms() {
 
 function drawEnemies() {
   for (const e of enemies) {
+    if (e.dead && e.type === 'guardian') continue; // yenilen boss patlayıp kaybolur, zeminin altına düşmez
     const sy = R(e.y - cam.y), sxe = e.x - cam.x;
     if (sy < -90 || sy > VH + 70 || sxe < -90 || sxe > VW + 90) continue;
 
@@ -13148,7 +13149,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ITEMS', `<i>◆ Data Shard:</i> a permanent currency you spend in the Hangar; their lines show the ideal jump arc and risky routes. In endless mode, after platform ${ECON.shardFrom} each shard is worth ${ECON.shardFrom} / platform (at least ${fmtMult(ECON.shardMin)}; the multiplier is shown next to the counter, e.g. ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))} at platform ${ECON.shardFrom * 2}). <i>♥ Health:</i> +1 health; if you are full it gives an extra one (2 extra at most, gold heart). <i>Cyber Shield:</i> absorbs one hit without breaking your combo. <i>Overcharge Orb:</i> adds +2 to your combo counter.`],
   ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
   ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
-  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. Over the five levels you face <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>, in that order. If you die to a boss, you continue from the boss gate. Fire with <i>B / K</i> or FIRE (1 damage), dash with <i>X</i> (2 damage), stomp with <i>S</i> in mid-air (3 damage). Auto fire is off against bosses.'],
+  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. Over the five levels you face <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>, in that order. If you die to a boss, you continue from the boss gate. Fire with <i>B / K</i> or FIRE (1 damage), dash with <i>X</i> (2 damage), stomp with <i>S</i> in mid-air (3 damage). Just landing on the boss only bounces you off and does no damage. Auto fire is off against bosses.'],
   ['LEVELS', 'There are five levels, each with its own idea and boss: <i>1 Hook</i> (Lower Streets) • <i>2 Elevators and breaking floors</i> (Industrial Line) • <i>3 Lasers and speed</i> (Laser Security Grid) • <i>4 Wind</i> (Sky Bridges: you fall slowly inside an updraft, so glide across) • <i>5 Everything together</i> (Citadel). Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
   ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
   ['DAILY RUN', 'The same course for everyone, every day (generated from a seed). It follows endless rules and keeps its own daily best. Your first run of the day pays 1 shard per 4 platforms (up to 60).'],
@@ -13177,7 +13178,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['OBJELER', `<i>◆ Veri Parçacığı:</i> kalıcı para birimi, Hangar'da harcanır; dizilimleri ideal atlayış yayını ve riskli rotaları gösterir. Sonsuz modda ${ECON.shardFrom}. platformdan sonra her parçacık ${ECON.shardFrom} / platform değerinde sayılır (en az ${fmtMult(ECON.shardMin)}; çarpan sayacın yanında görünür, ör. ${ECON.shardFrom * 2}. platformda ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))}). <i>♥ Can:</i> +1 can; canın doluysa fazladan can hakkı verir (en fazla 2 fazladan, altın kalp). <i>Siber-Kalkan:</i> tek hasarı komboyu bozmadan emer. <i>Aşırı Şarj Küresi:</i> kombo sayacına +2 ekler.`],
   ['ÇİFT ZIPLAMA', `Havadayken zıplama komutuna ${isTouch ? '(havadayken ekranın sağına tekrar dokun)' : '(SPACE / ↑ / W / Z, gamepad A)'} bir kez daha bas → öne takla atarak ikinci kez zıpla. Kısa bas = alçak, basılı tut = yüksek. Havada bir hakkın var; yere inince ya da kancaya tutununca yenilenir. Dash'i keser, ters yöne basıyorsan havada yön çevirirsin. Sarkaç uçurumunun üstünde çalışmaz: orada kanca zorunlu. Süper SHIFT / E (dokunmatik: SÜPER düğmesi) ile açılır; SPACE yalnızca zıplar.`],
   ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Çekirdek Mıknatısı takılıyken her seviyesi için +15 parçacık gerekir. Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
-  ['BÖLÜM SONU SAVAŞLARI', 'Son platformda bossu yenerek sonraki bölümü aç. Beş bölümde sırayla <i>Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası</i> ve <i>Boş Taç</i> ile karşılaşırsın. Bossta ölürsen boss kapısından devam edersin. <i>B / K</i> veya ATEŞ ile ateş et (1 hasar), <i>X</i> ile atıl (2 hasar), havada <i>S</i> ile çakıl (3 hasar). Bosslara otomatik ateş kapalıdır.'],
+  ['BÖLÜM SONU SAVAŞLARI', 'Son platformda bossu yenerek sonraki bölümü aç. Beş bölümde sırayla <i>Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası</i> ve <i>Boş Taç</i> ile karşılaşırsın. Bossta ölürsen boss kapısından devam edersin. <i>B / K</i> veya ATEŞ ile ateş et (1 hasar), <i>X</i> ile atıl (2 hasar), havada <i>S</i> ile çakıl (3 hasar). Bossun üstüne düz inmek yalnız sektirir, hasar vermez. Bosslara otomatik ateş kapalıdır.'],
   // TK-08: sektör tanımları ölçülen üretime göre (60 tohum × seviye 1–4): hareketli platform bölüm modunda neredeyse
   // hiç çıkmıyor; cam, piston ve rüzgâr boşluğu tohumların ancak %2–13'ünde. TK-10: Lazer Güvenlik Ağı'nda lazer
   // tohumların %88–100'ünde (seviye başına 1,6–3,1). TK-11: Yüksek İrtifa'nın her sektöründe iki akımlı rüzgâr köprüsü.
