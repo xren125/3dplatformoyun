@@ -3180,7 +3180,7 @@ function bxStart(n,e){
  const d=BX_DEF[n];
  Object.assign(BX,{on:true,n,d,e,ph:0,sp:d.hiz[0],arm:d.zirh[0],armMax:d.zirh[0],armFx:0,brk:0,inv:0,t:0,gen:null,wait:.35,tw:null,
   px:350,py:-330,rx:350,ry:-330,bob:0,haz:[],body:false,pry:false,tell:0,tellD:1,tellPry:false,msg:null,lab:'',bag:[],last:'',
-  chain:0,chainT:-9,camp:0,rot:0,sx:1,sy:1,alpha:1,face:0,trail:[],wind:null,path:null,lane:null,parN:0,brkN:0,warnT:0,sideN:0});
+  chain:0,chainT:-9,stT:-9,camp:0,rot:0,sx:1,sy:1,alpha:1,face:0,trail:[],wind:null,path:null,lane:null,parN:0,brkN:0,warnT:0,sideN:0});
  bxMoveTo(350,d.fly?-100:BX_GY,.5,'in');BX.landed=false;
 }
 /* ---------- Boss hareketi ---------- */
@@ -3218,7 +3218,7 @@ function bxHazards(dt){
   if(z.follow){z.x=b.rx;z.y=b.ry}
   const hot=z.t>=z.warn&&z.t<z.warn+z.on;
   if(z.t>=z.warn+z.on||((z.k==='dalga'||z.k==='perde')&&(z.x<-90||z.x>BX_W+90))){b.haz.splice(i,1);continue}
-  if(hot&&!z.fired){z.fired=true;if(z.k==='halka'){addShake(6);Sfx.mineBoom();ring(nRun.left+z.x,nRun.base+z.y,20,z.r,z.follow?'#cfe0ff':'#ffb35d',.3)}else if(z.k==='alan'&&!z.quiet){Sfx.laserFire();addShake(2)}}
+  if(hot&&!z.fired){z.fired=true;if(z.follow&&b.t-b.stT<.25&&p.invuln<=.2&&!p.dash)p.invuln=0;if(z.k==='halka'){addShake(6);Sfx.mineBoom();ring(nRun.left+z.x,nRun.base+z.y,20,z.r,z.follow?'#cfe0ff':'#ffb35d',.3)}else if(z.k==='alan'&&!z.quiet){Sfx.laserFire();addShake(2)}}
   if(z.vx&&hot)z.x+=z.vx*dt;
   if(!hot)continue;
   let hit=false;
@@ -3464,7 +3464,7 @@ function guardHit(e,kind,amount){
  if(broken||real)popText(lab+'  -'+(real||dmg),{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col});
  else popText(bxT('ZIRH -','ARMOR -')+D[0],{world:true,x:e.x+rand(-10,10),y:e.y-34,vy:-30,size:11,life:.35,color:'#9fb4d8'});
  score+=real*25
- if(K==='STOMP'){p.sy=1.3;p.sx=.77;Sfx.stomp();buzz(25)
+ if(K==='STOMP'){b.stT=b.t;p.sy=1.3;p.sx=.77;Sfx.stomp();buzz(25)
   if(!broken){b.chain=b.t-b.chainT<2.2?b.chain+1:1;b.chainT=b.t; // zırhlıyken üst üste çakılma: uyarılı silkinme
    if(b.chain>=2&&e.hp>fl&&b.arm>0){b.chain=0;const l=b.lab;b.lab=bxT('SİLKİNME','SHRUG OFF');bxBlast(b.rx,b.ry,112,.5,{follow:1});b.lab=l;Sfx.barrier()}}}
  if(e.hp<=0){bxClear();b.on=false;
@@ -3698,6 +3698,10 @@ const BXA=(()=>{
   tepe(b,y,gy){const q=V.q===3?3:0,h=M[b.n][q][3],alt=!b.d.fly||q===3?31:Math.min(gy-y,h>>1);return R(y+alt-h)}
  }
 })();
+function bxBoy(e){ // [üst, alt] dünya y'si: BXA.ciz ile aynı kaide; saç ve taç ucu için üstten 8 px pay
+ const b=BX,q=b.brk>0?3:b.body?2:0,h=BXA.M[b.n][q][3],alt=!b.d.fly||q===3?31:Math.min(nRun.base-e.y,q===2&&b.n===3?36:h>>1);
+ return [e.y+alt-h+8,e.y+alt-2]
+}
 function bxBossDraw(e){
  const b=BX,x=R(e.x),y=R(e.y-cam.y),gy=R(nRun.base-cam.y),t=time;
  const face=b.face||(p.x<e.x?-1:1);
@@ -7848,7 +7852,8 @@ function stepPlayer(dt) {
   for (const e of enemies) {
     if (e.dead) continue;
     const top = enemyTop(e), bot = enemyBottom(e);
-    if (p.x + p.w * 0.4 < e.x - e.w / 2 || p.x - p.w * 0.4 > e.x + e.w / 2 || p.y < top || p.y - p.h * 0.9 > bot) continue;
+    if (p.x + p.w * 0.4 < e.x - e.w / 2 || p.x - p.w * 0.4 > e.x + e.w / 2 || p.y < hitTop(e) || p.y - p.h * 0.9 > hitBottom(e)) continue;
+    const touch = p.y >= top && p.y - p.h * 0.9 <= bot; // temas (itme, hasar) yalnız gövde kutusunda
     if (p.stomp) { // V28: çakılma düşmana vurunca 2 hasar + POGO sekmesi
       if (!p.stomp.hit.has(e)) {
         p.stomp.hit.add(e); strikeEnemy(e, STOMP.dmg, 'STOMP', '#FBBF24', Math.sign(e.x - p.x) || 1);
@@ -7860,6 +7865,7 @@ function stepPlayer(dt) {
     else if (p.kick && !p.kick.hit.has(e)) { p.kick.hit.add(e); strikeEnemy(e, ABIL.kickDmg, (SR_EN?'KICK':'SÜPÜR'), '#7DD3FC', Math.sign(e.x - p.x) || p.face); }
     else if (pierceActive()&&e.type!=='guardian'&&!(e.type==='neon'&&p.vy>0&&prevY<=top+10)) pierceEnemy(e);
     else if (!p.grounded && p.vy > 0 && prevY <= top + 10) stomp(e);
+    else if (!touch) continue;
     else if (e.type === 'thief') thiefTouch(e); // V35
     else if (!enemyAttacking(e)) contactPush(e); // V28: saldırmayan düşman yalnızca iter
     else if (p.invuln <= 0 && !atkRush(e)) hurt(e);
@@ -8105,6 +8111,10 @@ const CENTER_TYPES = { neon:1,guardian:1, flyer: 1, diver: 1, lurker: 1, thief: 
 const enemyTop = (e) => (CENTER_TYPES[e.type] ? e.y - e.h / 2 : e.y - e.h);
 const enemyBottom = (e) => (CENTER_TYPES[e.type] ? e.y + e.h / 2 : e.y);
 const enemyCY = (e) => (CENTER_TYPES[e.type] ? e.y : e.y - e.h / 2);
+// Oyuncunun vuruşu için üst / alt sınır: bossta çizimin boyu kadardır (mermi, atılma, süpürme, çakılma başa da değer).
+// Bossun oyuncuya değdiği alan ve diğer düşmanlar enemyTop / enemyBottom'da kalır.
+const hitTop = (e) => (e.type === 'guardian' && BX.on ? Math.min(enemyTop(e), bxBoy(e)[0]) : enemyTop(e));
+const hitBottom = (e) => (e.type === 'guardian' && BX.on ? Math.max(enemyBottom(e), bxBoy(e)[1]) : enemyBottom(e));
 const ENEMY_HP = { neon:1, flyer: 1, walker: 1, turret: 2, diver: 1, brute: 5, miner: 1, lurker: 2, thief: 2 }; // V35: yeni düşmanlar // V22: gergedan arkadan 5 vuruş
 
 // Ekranın hemen sağında (oyuncunun önünde) yerde gezen düşman / taret için uygun platform
@@ -8888,7 +8898,7 @@ function updateBullets(dt) {
     if (!done) {
       for (const e of enemies) {
         if (e.dead) continue;
-        if (b.x > e.x - e.w / 2 - 3 && b.x < e.x + e.w / 2 + 3 && b.y > enemyTop(e) - 3 && b.y < enemyBottom(e) + 3) {
+        if (b.x > e.x - e.w / 2 - 3 && b.x < e.x + e.w / 2 + 3 && b.y > hitTop(e) - 3 && b.y < hitBottom(e) + 3) {
           b.hit = true; done = true; shotEnemy(e, b); break;
         }
       }
@@ -8910,7 +8920,7 @@ function updateBullets(dt) {
     if (!done && b.refl) { // V28: yansıyan mermi düşmanlara (özellikle kaynağı tarete) çarpar
       for (const e of enemies) {
         if (e.dead) continue;
-        if (b.x > e.x - e.w / 2 - 5 && b.x < e.x + e.w / 2 + 5 && b.y > enemyTop(e) - 5 && b.y < enemyBottom(e) + 5) {
+        if (b.x > e.x - e.w / 2 - 5 && b.x < e.x + e.w / 2 + 5 && b.y > hitTop(e) - 5 && b.y < hitBottom(e) + 5) {
           done = true; spawn({ type: 'anim', name: 'hit', n: 3, x: b.x, y: b.y, vx: 0, vy: 0, life: 0.16 });
           if (e.type === 'brute') rhinoDamage(e, b.x - b.vx * 0.05, (SR_EN?'REFLECT':'YANSIT'), '#38BDF8'); else shotEnemy(e, b);
           break;
@@ -9288,7 +9298,7 @@ function kickStep(dt) {
   const cx = p.x, cy = p.y - 12;
   for (const e of enemies) {
     if (e.dead || k.hit.has(e)) continue;
-    const ex = clamp(cx, e.x - e.w / 2, e.x + e.w / 2), ey = clamp(cy, enemyTop(e), enemyBottom(e));
+    const ex = clamp(cx, e.x - e.w / 2, e.x + e.w / 2), ey = clamp(cy, hitTop(e), hitBottom(e));
     const nx = (ex - cx) / (ABIL.kickRX), ny = (ey - cy) / ABIL.kickRY;
     if (nx * nx + ny * ny > 1) continue;
     k.hit.add(e);
