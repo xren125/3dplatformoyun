@@ -6367,7 +6367,7 @@ function resetGame() { nxReset();
   buildLevel();
   Object.assign(p, {
     x: 120, y: 0, vx: 0, vy: 0, grounded: true, plat: plats[0], hook: null, hookCool: 0, stomp: null, dash: null, kick: null, coyote: 0, buffer: 0,
-    dance: null, supNet: null, sx: 1, sy: 1, rot: 0, face: 1, lastFloor: 0, highest: 0, invuln: 0, wallT: 0, wallSide: 0, wallJumps: 0, wr: null, wallRuns: 0, sup: null, superReady: false, superTier: 0, comboFrom: null, shield: save.mods.shield, gunCool: 0.6, hp: C.maxHp, ammo: C.ammoMax, ammoT: 0, dryT: 0, aimT: 0, aimAng: 0, muzzle: 0,
+    dance: null, supNet: null, supHold: 0, sx: 1, sy: 1, rot: 0, face: 1, lastFloor: 0, highest: 0, invuln: 0, wallT: 0, wallSide: 0, wallJumps: 0, wr: null, wallRuns: 0, sup: null, superReady: false, superTier: 0, comboFrom: null, shield: save.mods.shield, gunCool: 0.6, hp: C.maxHp, ammo: C.ammoMax, ammoT: 0, dryT: 0, aimT: 0, aimAng: 0, muzzle: 0,
   });
   cam.x = cam.tx = 0; cam.y = cam.target = -VH * C.camYRef; cam.shake = 0; cam.push = 0;
   resetFlowFx(); // V32
@@ -7341,7 +7341,7 @@ function stepPlayer(dt) {
     return;
   }
   if (p.stun > 0) { p.stun -= dt; p.rot = 0; }
-  let dir = inputDir(); if (p.guide && hkOn() && dir > 0) dir = 0; // nişanlı uçuş: ileri basmak iniş noktasını kaçırtmaz
+  let dir = inputDir(); if (dir > 0 && ((p.guide && hkOn()) || (p.supNet && p.supNet.pl && p.ballistic && p.flingT > 0))) dir = 0; // nişanlı uçuş ve süper iniş yayı: ileri basmak iniş noktasını kaçırtmaz
   const prevY = p.y;
   if (dir !== 0) p.face = dir;
   const max = C.maxSpeed, sp = Math.abs(p.vx), sgn = Math.sign(p.vx);
@@ -8717,10 +8717,19 @@ function endSuper() {
 function superRescue() {
   const n = p.supNet; if (!n) return false;
   p.supNet = null;
-  let pl = n.pl && !n.pl.broken && !n.pl.hidden ? n.pl : null;
-  if (!pl) for (let k = pathIdx(p.x); k < path.length; k++) { const q = path[k]; if (q.x + q.w > p.x && !q.broken && !q.hidden && q.kind !== 'crumble' && !q.mv) { pl = q; break; } }
+  // Yer her zaman EKRANDA ve veri duvarının / dalganın açığında olmalı: eski hedef geride kaldıysa oraya konan oyuncu görünmeden ölüyordu
+  const wx = activeWaveX(), sol = Math.max(cam.x + VW * 0.22, wx != null ? wx + 200 : -Infinity);
+  const yer = (q) => { const x = clamp(Math.max(p.x, sol), q.x + 24, q.x + q.w - 24); return x >= sol ? x : null; };
+  const uygun = (q) => !q.broken && !q.hidden && !q.mv && !q.stompOnly && q.kind !== 'crumble';
+  let pl = n.pl && uygun(n.pl) && yer(n.pl) != null ? n.pl : null;
+  if (!pl) { // düştüğü yere en yakın sağlam platform
+    let en = Infinity;
+    for (const q of path) { if (!uygun(q)) continue; const x = yer(q); if (x == null) continue; const d = Math.abs(x - p.x); if (d < en) { en = d; pl = q; } }
+  }
   if (!pl) return false;
-  p.x = clamp(p.x, pl.x + 24, pl.x + pl.w - 24); p.y = pl.y - 2; p.vx = 160; p.vy = 0;
+  p.x = yer(pl); p.y = pl.y - 2; p.vx = 160; p.vy = 0;
+  if (wx != null) for (const z of zones) if (z.type === 'chase' && z.wave) z.wave.x = Math.min(z.wave.x, p.x - 260);
+  cam.x = Math.max(cam.x, p.x - VW * 0.7); p.supHold = 1; // karakter hemen görünür; duvar 1 sn bekler
   p.grounded = false; p.plat = null; p.hold = -1; p.ballistic = false; p.stomp = null; p.dash = null; p.invuln = Math.max(p.invuln, 0.8);
   cam.y = cam.target = pl.y - VH * 0.7; cam.tx = Math.max(cam.tx, p.x - VW * C.cameraLead);
   ring(p.x, p.y - p.h * 0.5, 6, 70, '#FFD23A', 0.45);
@@ -9780,7 +9789,8 @@ function updateCamera(dt) {
   const lz = state === 'play' ? lockZone() : null; // V13: dikey bölüm / arena → kamera kilidi, akış durur
   if (lz) { const lk = lz.cx - VW / 2; if (cam.tx < lk) cam.tx = lk; }
   else { const desired = p.x - VW * (p.sup ? 0.24 : state === 'win' ? 0.16 : C.cameraLead); if (desired > cam.tx) cam.tx = desired; } // V23: dansta karakter solda, sonuç panelinin yanında
-  if (state === 'play' && scrolling && !lz && !hkSafe() && !handWait(dt)) cam.tx += scrollSpeed() * dt;
+  if (state === 'play' && scrolling && !lz && !hkSafe() && !handWait(dt) && !(p.supHold > 0)) cam.tx += scrollSpeed() * dt;
+  if (p.supHold > 0) p.supHold -= dt;
   const wx = activeWaveX(); if (wx != null && cam.tx < wx - 30) cam.tx = wx - 30; // kovalamaca dalgası kamerayı iter
   if(nRun.arena&&!nRun.done){
     cam.tx=Math.min(cam.tx,nRun.left-50)
