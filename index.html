@@ -2889,7 +2889,7 @@ function forge(id,frame,mode,mirror,size,region){
  g.putImageData(im,0,0);
  return can
 }
-function nxBot(g,id,t,dir,flash=0,scale=1,mode='idle',region=state==='play'?biomeOf(p.highest):0){
+function nxBot(g,id,t,dir,flash=0,scale=1,mode='idle',region=state==='play'?runLook:0){
  if(id==null)return;
  const heavy=id===17,boss=id>=8&&id<=12;
  const fps=mode==='charge'?19:mode==='rest'?4:mode==='paw'?14:9;
@@ -3049,7 +3049,7 @@ function nxWorldDraw(){
  let x=nRun.left+435, k=nRun.kind,s=(nRun.clock||0)%3,h=s>1.12&&s<2.65;
 
  if(nRun.fighting&&!(boss.introT>0)){ // TK-18: girişte saldırı işareti yok
-  const industrial=nxChapter()===1 || (goalPlat && biomeOf(goalPlat.floor)===1);
+  const industrial=nxChapter()===1 || runLook===1;
   nxDrawSignal(g,nRun,Y,k,s,h,industrial,reduced.matches);
  }
  }
@@ -3128,7 +3128,7 @@ function arenaBackdrop(g,b,alpha){
 function nxSky(){const t=time;
  const fade=clamp((C.goalFloor-1-pathPos(cam.x+VW*.5))/3,0,1);
  if(!fade)return;
- const g=ctx,b=biomeOf(p.highest+1),c=nxColor[b];g.save();
+ const g=ctx,b=runLook,c=nxColor[b];g.save();
  g.globalAlpha=.32*fade;g.fillStyle=c;
  for(let i=0;i<32;i++)g.fillRect(R(wrap(i*179-cam.x*.02,VW)),15+(i*59)%85,2,2);
  g.globalAlpha=.6*fade;
@@ -3469,6 +3469,14 @@ function applyLevel() {
 const SECTORS = [(SR_EN?'LOWER STREETS':'ALT SOKAKLAR'), (SR_EN?'INDUSTRIAL LINE':'SANAYİ HATTI'), (SR_EN?'LASER SECURITY GRID':'LAZER GÜVENLİK AĞI'), (SR_EN?'SKY BRIDGES':'YÜKSEK İRTİFA KÖPRÜLERİ'), (SR_EN?'CITADEL APPROACH':'HİSAR YAKLAŞIMI')];
 const segOf = (i) => Math.floor(Math.max(0, i - 1) / 10);
 const cycleOf = (i) => (mode === 'endless' ? Math.floor(segOf(i) / 5) : 0);
+/* GÖRÜNÜM (runLook): koşu boyunca tek biyom çizilir, bölüm içinde hiç değişmez. biomeOf ise yalnız OYNANIŞI
+   (engel, düşman havuzu, ritim, zorluk) ilerletir; ikisi bilerek ayrıdır.
+   Bölümler: her LOOK_STEP bölümde bir sonraki biyom (1-5 → 0, 6-10 → 1 …). Sonsuz ve Günlük: tohumdan rastgele;
+   aynı tohum hep aynı biyomu açar, yeni sonsuz koşu bir öncekinden farklı biyomla başlar. */
+const LOOK_STEP = 5;
+let runLook = 0, lastLook = -1;
+const lookOfSeed = (n) => { let h = (n ^ 0x9E3779B9) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 13), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) % 5; };
+const lookOfLevel = (lv) => Math.floor((lv - 1) / LOOK_STEP) % 5;
 function biomeOf(i) {
   const s = segOf(i);
   if (mode === 'endless') return s % 5;
@@ -3642,7 +3650,7 @@ function chShaft(i) {
   const W = wj ? V13.shaftWJ : V13.shaftW, S = V13.stepH;
   const H = wj ? V13.wjHeight : S * (V13.shaftSteps + 1);
   const y0 = clamp(nextY(20, 40), Y_TOP + gyo() + 60, Y_BOT + gyo());
-  const f = pathPlat(i, rand(92, 120), W, y0, { safe: true, vsec: true, sectorV:biomeOf(i) });
+  const f = pathPlat(i, rand(92, 120), W, y0, { safe: true, vsec: true, sectorV:runLook });
   const X = f.x;
   if (wj) {
     for (let k = 1; k <= 6; k++) addShard(X + W / 2 + (k % 2 ? -26 : 26), y0 - H * k / 7, k === 6 ? 5 : 1);
@@ -3650,18 +3658,18 @@ function chShaft(i) {
     let side = 1;
     for (let k = 0; k < V13.shaftSteps; k++) {
       const w = rand(104, 118), x = side > 0 ? X + W - w : X, y = y0 - S * (k + 1);
-      mkPlat(i + 1 + Math.floor(k * 2 / V13.shaftSteps), x, w, y, { safe: true, vsec: true, sectorV:biomeOf(i) });
+      mkPlat(i + 1 + Math.floor(k * 2 / V13.shaftSteps), x, w, y, { safe: true, vsec: true, sectorV:runLook });
       addShard(x + w / 2, y - 40, k === V13.shaftSteps - 1 ? 5 : 1);
       side = -side;
     }
   }
-  const ex = wj ? pathPlat(i + 3, -60, 60 + rand(200, 240), y0 - H, { safe: true, vsec: true, sectorV:biomeOf(i) })
-               : pathPlat(i + 3, -120, 120 + rand(180, 230), y0 - H, { safe: true, vsec: true, sectorV:biomeOf(i) });
+  const ex = wj ? pathPlat(i + 3, -60, 60 + rand(200, 240), y0 - H, { safe: true, vsec: true, sectorV:runLook })
+               : pathPlat(i + 3, -120, 120 + rand(180, 230), y0 - H, { safe: true, vsec: true, sectorV:runLook });
   for (let k = 0; k < 3; k++) addShard(ex.x + (wj ? 90 : 150) + k * 26, ex.y - 34, k === 1 ? 5 : 1);
   const kind = wj ? 'wj' : 'shaft';
-  vwalls.push({ sectorV:biomeOf(i), x: X, top: ex.y - 500, bot: y0 - 60, dir: -1, on: true, kind, wj }); // V18: düşen oyuncu bacadan sola kayıp çıkmasın
-  vwalls.push({ sectorV:biomeOf(i), x: X + W, top: ex.y + 16, bot: y0 + 300, dir: 1, on: true, kind, wj });
-  zones.push({ sectorV:biomeOf(i), type: 'shaft', wj, x0: X - 6, x1: X + W + 6, top: ex.y - 80, bot: y0 + 60, cx: X + W / 2 });
+  vwalls.push({ sectorV:runLook, x: X, top: ex.y - 500, bot: y0 - 60, dir: -1, on: true, kind, wj }); // V18: düşen oyuncu bacadan sola kayıp çıkmasın
+  vwalls.push({ sectorV:runLook, x: X + W, top: ex.y + 16, bot: y0 + 300, dir: 1, on: true, kind, wj });
+  zones.push({ sectorV:runLook, type: 'shaft', wj, x0: X - 6, x1: X + W + 6, top: ex.y - 80, bot: y0 + 60, cx: X + W / 2 });
   signs.push({ x: X + (wj ? W / 2 : 56), y: y0 - 44, base: y0, type: 3 });
   gen.yo += ex.y - y0;
   gen.noLaserTo = Math.max(gen.noLaserTo, i + 4); gen.noChunkTo = i + 6; gen.bigGap = 0;
@@ -3676,18 +3684,18 @@ function chWell(i) {
   const holed = [];
   for (let k = 0; k < N; k++) {
     const f = i + 1 + Math.floor(k * 2 / N), ly = y + S * (k + 1);
-    if (k % 2 === 0) mkPlat(f, L, W, ly, { kind: 'crumble', stompOnly: true, safe: true, vsec: true, sectorV:biomeOf(i) });
+    if (k % 2 === 0) mkPlat(f, L, W, ly, { kind: 'crumble', stompOnly: true, safe: true, vsec: true, sectorV:runLook });
     else {
       const holeRight = ((k - 1) / 2) % 2 === 0; // 1. delikli kat sağda, 2. solda, 3. sağda…
-      holed.push(mkPlat(f, holeRight ? L : L + HOLE, W - HOLE, ly, { safe: true, vsec: true, sectorV:biomeOf(i) }));
+      holed.push(mkPlat(f, holeRight ? L : L + HOLE, W - HOLE, ly, { safe: true, vsec: true, sectorV:runLook }));
     }
   }
-  const bot = pathPlat(i + 3, 0, W + rand(200, 240), y + S * (N + 1), { safe: true, vsec: true, sectorV:biomeOf(i) });
+  const bot = pathPlat(i + 3, 0, W + rand(200, 240), y + S * (N + 1), { safe: true, vsec: true, sectorV:runLook });
   for (let k = 0; k <= N; k++) addShard(L + W / 2 + rand(-50, 50), y + S * k + S * 0.55, k === N ? 5 : 1);
   const l2a = holed;
-  vwalls.push({ sectorV:biomeOf(i), x: L, top: y + 20, bot: bot.y + 200, dir: -1, on: true, kind: 'well' });
-  vwalls.push({ sectorV:biomeOf(i), x: Rr, top: y - 700, bot: bot.y - 150, dir: 1, on: true, kind: 'well' });
-  zones.push({ sectorV:biomeOf(i), type: 'well', x0: L - 4, x1: Rr + 6, top: y - 120, bot: bot.y + 60, cx: (L + Rr) / 2, spawnOn: l2a });
+  vwalls.push({ sectorV:runLook, x: L, top: y + 20, bot: bot.y + 200, dir: -1, on: true, kind: 'well' });
+  vwalls.push({ sectorV:runLook, x: Rr, top: y - 700, bot: bot.y - 150, dir: 1, on: true, kind: 'well' });
+  zones.push({ sectorV:runLook, type: 'well', x0: L - 4, x1: Rr + 6, top: y - 120, bot: bot.y + 60, cx: (L + Rr) / 2, spawnOn: l2a });
   signs.push({ x: a.x + a.w - 40, y: y - 44, base: y, type: 4 });
   gen.yo += bot.y - y;
   gen.noLaserTo = Math.max(gen.noLaserTo, i + 4); gen.noChunkTo = i + 6; gen.bigGap = 0;
@@ -4726,7 +4734,7 @@ if (!bare) mkPlat(up.floor, up.x - 60, up.w + 40, pis.y + 80 + 40, { kind: 'spri
   };
   const GERGEDAN = (gap, dy) => { const pl = P(gap, 430, dy, { rhinoPen: true }); rhinoPens.push(pl); return pl; };
   const WELL = (N) => { // önce kenar platformu P ile konur; kuyu onun sağ ucundan başlar
-    const a = gen.prev, W = V13.wellW, S = V13.wellStep, H = 84, L = a.x + a.w, y = a.y, holed = [], sv = biomeOf(a.floor);
+    const a = gen.prev, W = V13.wellW, S = V13.wellStep, H = 84, L = a.x + a.w, y = a.y, holed = [], sv = runLook;
     for (let k = 0; k < N; k++) {
       const fl = f + Math.floor(k * 2 / N), ly = y + S * (k + 1), right = ((k - 1) / 2) % 2 === 0;
       if (k % 2 === 0) mkPlat(fl, L, W, ly, { kind: 'crumble', stompOnly: true, safe: true, vsec: true, sectorV: sv });
@@ -4741,7 +4749,7 @@ if (!bare) mkPlat(up.floor, up.x - 60, up.w + 40, pis.y + 80 + 40, { kind: 'spri
     return bot;
   };
   const SHAFT = (N) => { // geniş baca: sağ sol basamaklar, çift zıplamayla çıkılır, üstten sağa çıkış
-    const W = V13.shaftW, S = V13.stepH - 9, sv = biomeOf(f), b0 = P(100, W, 0, { vsec: true, sectorV: sv }), X = b0.x, y0 = b0.y;
+    const W = V13.shaftW, S = V13.stepH - 9, sv = runLook, b0 = P(100, W, 0, { vsec: true, sectorV: sv }), X = b0.x, y0 = b0.y;
     for (let k = 0; k < N; k++) {
       const x = k % 2 ? X : X + W - 122, y = y0 - S * (k + 1);
       mkPlat(f + Math.floor(k * 2 / N), x, 122, y, { safe: true, vsec: true, sectorV: sv }); addShard(x + 61, y - 40, k === N - 1 ? 5 : 1);
@@ -5065,12 +5073,13 @@ function handResume() {
 }
 function buildLevel() {
   HAND.on = false; handLv = 0;
-  if (tutorialOn) { levelSeed = 0; buildTutorial(); return; } // V37
+  if (tutorialOn) { levelSeed = 0; runLook = 0; buildTutorial(); return; } // V37
   HAND.on = mode === 'stage' && !daily; // Bölüm modu: yalnız elle tasarlanmış bölümler
   handLv = HAND.on ? stageLevel : 0;
   if (HAND.on) forcedSeed = HAND_SEEDS[stageLevel - 1];
-  if (daily) drngSeed(); else drngS = forcedSeed != null ? forcedSeed >>> 0 : (Math.random() * 4294967296) >>> 0;
-  forcedSeed = null; levelSeed = drngS;
+  if (daily) drngSeed(); else if (forcedSeed != null) drngS = forcedSeed >>> 0;
+  else do drngS = (Math.random() * 4294967296) >>> 0; while (lookOfSeed(drngS) === lastLook);
+  forcedSeed = null; levelSeed = drngS; runLook = HAND.on ? lookOfLevel(stageLevel) : lookOfSeed(levelSeed);
   const r0 = Math.random; Math.random = drng; try { if (HAND.on) { buildHand(stageLevel); buildFinalArena(); } else buildLevelInner(); } finally { Math.random = r0; }
 }
 function buildLevelInner() {
@@ -5811,7 +5820,7 @@ function passGate(g) {
   refillAmmo();
   if (p.hp < C.maxHp) { p.hp++; p.hpFlash = 1; popText((SR_EN?'+1 HEALTH':'+1 CAN'), { size: 14, color: '#F43F5E', y: VH * 0.5, life: 1 }); } // V19
   const thN = themeOf(g.floor + 1).name;
-  const title = g.mid ? (SR_EN?'// MID SPEED GATE':'// ARA HIZ KAPISI') : (SR_EN?`// SECTOR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}: ${SECTORS[biomeOf(g.floor + 1)]}${thN ? ' • ' + thN : ''}`:`// SEKTÖR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}: ${SECTORS[biomeOf(g.floor + 1)]}${thN ? ' • ' + thN : ''}`);
+  const title = g.mid ? (SR_EN?'// MID SPEED GATE':'// ARA HIZ KAPISI') : (SR_EN?`// SECTOR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}${thN ? ' • ' + thN : ''}`:`// SEKTÖR ${String(segOf(g.floor + 1) + 1).padStart(2, '0')}${thN ? ' • ' + thN : ''}`);
   if (combo.count >= C.gateCombo) {
     combo.timer = C.comboTimeout; combo.pop = 1;
     gainShards(C.gateShards);
@@ -6423,6 +6432,7 @@ function startGame(m) {
   applyLevel();
   Sfx.init();
   resetGame();
+  if (mode === 'endless' && !daily) lastLook = runLook;
   Sfx.sYeni = true; // şarkı koşu bölümünün başından girer
   state = 'play';
 
@@ -11650,21 +11660,11 @@ function paint(g,b){
  g.globalAlpha=b ? .18 : .11;g.fillStyle=b?'#060a1d':'#020415';g.fillRect(0,0,VW,VH);g.globalAlpha=1;
 }
 const paintScene=function(){
- const f=Math.max(0,pathPos(cam.x+VW*.5)), seg=Math.floor(f/10);
- let b=biomeOf(seg*10+1),next=biomeOf(seg*10+11),u=clamp((f-seg*10-8.5)/1.5,0,1);
+ const f=Math.max(0,pathPos(cam.x+VW*.5)), b=runLook; // biyom koşu boyunca sabit
  const approach=stageRun()?clamp((f-C.goalFloor+4)/3,0,1):0;
- if(approach){
-  next=nxChapter();u=approach;
-  if(u===1)b=next;
- }
- const fade=b!==next&&u>0;
- for(const k of cache.keys())if(Math.floor(k/3)!==b&&(!fade||Math.floor(k/3)!==next))cache.delete(k);
+ for(const k of cache.keys())if(Math.floor(k/3)!==b)cache.delete(k);
  ctx.save();ctx.imageSmoothingEnabled=false;paint(ctx,b);
- if(fade){
-  bgBuf=layerBuf(bgBuf);const g=bgBuf.getContext('2d');g.imageSmoothingEnabled=false;
-  paint(g,next);ctx.globalAlpha=u*u*(3-2*u);ctx.drawImage(bgBuf,0,0);
- }
- if(approach)arenaBackdrop(ctx,next,approach*approach*(3-2*approach));
+ if(approach)arenaBackdrop(ctx,nxChapter(),approach*approach*(3-2*approach)); // yalnız bossun kendi dekoru belirir
  ctx.restore();
 };paintScene.card=tile;paintScene.stats=tileStats;paintScene.cache=cache;
 // TK-22 test kancası: verilen zamanlarda artımlı karo (idx ve piksel) ile sıfırdan tam boyamayı karşılaştırır; farklı kare sayısını döndürür
@@ -11946,7 +11946,7 @@ function deckArt(g,pl,y,t,sector=0,mini=false){
 function drawPlatform(pl){
  const X=R(pl.x),W=R(pl.w),yy=R(pl.y-cam.y)+R(pl.off||0);
  if(pl.stompOnly&&pl.vsec){seal(ctx,X,yy,W,reduced.matches?0:time,pl.sectorV);return}
- deckArt(ctx,pl,yy,reduced.matches?0:time,pl.duel&&stageRun()?nxChapter():(pl.sectorV??biomeOf(pl.floor)));
+ deckArt(ctx,pl,yy,reduced.matches?0:time,pl.sectorV??runLook);
  if(pl.vsec&&W===V13.wellW-84){
   const z=zones.find(z=>z.type==='well'&&z.spawnOn.includes(pl));
   if(z)gapLight(ctx,X<z.cx-100?X+W+42:X-42,yy,reduced.matches?0:time)
@@ -12044,7 +12044,7 @@ function drawEnemies() {
     if(e.type==='lurker'&&e.hangPl&&!e.dead){ctx.fillStyle='#9794bc';ctx.fillRect(0,e.hangPl.y-e.y,1,Math.max(0,e.y-e.hangPl.y-4))}
     const dir=e.type==='guardian'?(p.x>e.x?-1:1):(e.type==='turret'?p.x>e.x:e.vx>0)?-1:1
     const scale=e.type==='guardian'?93/64:1
-    nxBot(ctx,id,time,dir,e.flash||0,scale,e.type==='brute'?(e.st==='patrol'||!e.st?'idle':e.st):enemyAttacking(e)?'active':'idle',biomeOf(Math.max(1,Math.floor(pathPos(e.x)))))
+    nxBot(ctx,id,time,dir,e.flash||0,scale,e.type==='brute'?(e.st==='patrol'||!e.st?'idle':e.st):enemyAttacking(e)?'active':'idle',runLook)
     ctx.restore()
 
     if (e.dead) continue;
@@ -14109,7 +14109,7 @@ requestAnimationFrame(frameLoop);
 
 // Konsoldan ince ayar için: SKY_RUSH.CONFIG.gravity = 2200 vb.
 if (Sfx.musicOn) setTimeout(() => Sfx.sYukle(), 400); // şarkı menüde hazırlanır; ilk dokunuşta hemen çalar
-window.SKY_RUSH = { hk: { get help() { return hkHelping(); }, on: hkOn, tapIsHook: hkTapIsHook }, hand: HAND, get chipsGot() { return chipsGot; }, get elapsed() { return elapsed; }, retry: () => retryRun(), audit: auditPath, get seed() { return levelSeed; }, seedCode, playSeed, encounters, THEMES, themeOf, heatTarget, jp, zones, vwalls, pockets, CONFIG, player: p, combo, enemies, cam, get platforms() { return allPlats(); }, get path() { return path; }, terrainY, over: () => gameOver(), get cores() { return cores; }, placeCore, get state() { return state; }, start: (m) => startGame(m), get score() { return score; }, get scrolling() { return scrolling; }, anchors, anchorInRange, get daily() { return daily; }, tierLv, gainShards, dailyKey, gates, glasses, drafts, signs, gen, biomeOf, phaseOf, segOf, isFixed, get level() { return stageLevel; }, applyLevel, genUpTo, cam, spawnEnemy, get state() { return state; }, get mode() { return mode; }, get hitstop() { return hitstop; }, get wallDanger() { return wallDanger; }, get bgStats() { return nightCity.stats; }, badges: { run: runBadge, count: () => badgeCount(), style: () => trailStyle(), award: () => awardBadges(), BADGES, TRAILS, BADGE_FLOW, drawIcon: drawBadgeIcon, drawTrail: drawTrailVariant, get chips() { return [chipsGot, chipsTotal]; }, setChips: (a, b) => { chipsGot = a; chipsTotal = b; } }, econ: { need: () => coreNeed(), base: () => coreBase(), tax: () => comboTax(), surcharge: () => coreSurcharge(), mult: () => shardMult(), hud: hudEcon, ECON, get chain() { return supChain; } }, fx: { ramp: () => charRamp(), dashPal: () => dashPal(V41?.dashColors[CHARS[charIdx].v41]), trail: () => trailColor(), get char() { return charIdx; } }, bgVerify: (b, l, ts) => nightCity.verify(b, l, ts), bgExtraBytes: () => nightCity.extraBytes(), upTR, upTRRaw, get upTRSize() { return upTRCache.size; }, scrollSpeed: () => scrollSpeed(), addShake: (a) => addShake(a), assist: { get run() { return runAssist; }, get saves() { return assistSaves; } }, flashScale, flashRate, set wallForce(v) { wallDangerForce = v; }, wallCut, get VW() { return VW; }, hitFeel: { get level() { return C.hitFeel; }, set level(v) { C.hitFeel = v; }, stats: hitFeelStats, log: hitFeelLog, call: (k, d) => hitFeel(k, d), get push() { return cam.push; } }, get simTime() { return time; }, get best() { return best; }, migrateBest, win: () => { if (nRun.arena) nRun.done = true; winGame(); } /* TK-09 testi: boss yenilmiş say ve bitir */, bullets, ebullets, shots, start: startGame, menu: goMenu, boss, hazards, pickups, save, Sfx, get runShards() { return runShards; }, get score() { return score; } };
+window.SKY_RUSH = { get look() { return runLook; }, lookOfSeed, lookOfLevel, hk: { get help() { return hkHelping(); }, on: hkOn, tapIsHook: hkTapIsHook }, hand: HAND, get chipsGot() { return chipsGot; }, get elapsed() { return elapsed; }, retry: () => retryRun(), audit: auditPath, get seed() { return levelSeed; }, seedCode, playSeed, encounters, THEMES, themeOf, heatTarget, jp, zones, vwalls, pockets, CONFIG, player: p, combo, enemies, cam, get platforms() { return allPlats(); }, get path() { return path; }, terrainY, over: () => gameOver(), get cores() { return cores; }, placeCore, get state() { return state; }, start: (m) => startGame(m), get score() { return score; }, get scrolling() { return scrolling; }, anchors, anchorInRange, get daily() { return daily; }, tierLv, gainShards, dailyKey, gates, glasses, drafts, signs, gen, biomeOf, phaseOf, segOf, isFixed, get level() { return stageLevel; }, applyLevel, genUpTo, cam, spawnEnemy, get state() { return state; }, get mode() { return mode; }, get hitstop() { return hitstop; }, get wallDanger() { return wallDanger; }, get bgStats() { return nightCity.stats; }, badges: { run: runBadge, count: () => badgeCount(), style: () => trailStyle(), award: () => awardBadges(), BADGES, TRAILS, BADGE_FLOW, drawIcon: drawBadgeIcon, drawTrail: drawTrailVariant, get chips() { return [chipsGot, chipsTotal]; }, setChips: (a, b) => { chipsGot = a; chipsTotal = b; } }, econ: { need: () => coreNeed(), base: () => coreBase(), tax: () => comboTax(), surcharge: () => coreSurcharge(), mult: () => shardMult(), hud: hudEcon, ECON, get chain() { return supChain; } }, fx: { ramp: () => charRamp(), dashPal: () => dashPal(V41?.dashColors[CHARS[charIdx].v41]), trail: () => trailColor(), get char() { return charIdx; } }, bgVerify: (b, l, ts) => nightCity.verify(b, l, ts), bgExtraBytes: () => nightCity.extraBytes(), upTR, upTRRaw, get upTRSize() { return upTRCache.size; }, scrollSpeed: () => scrollSpeed(), addShake: (a) => addShake(a), assist: { get run() { return runAssist; }, get saves() { return assistSaves; } }, flashScale, flashRate, set wallForce(v) { wallDangerForce = v; }, wallCut, get VW() { return VW; }, hitFeel: { get level() { return C.hitFeel; }, set level(v) { C.hitFeel = v; }, stats: hitFeelStats, log: hitFeelLog, call: (k, d) => hitFeel(k, d), get push() { return cam.push; } }, get simTime() { return time; }, get best() { return best; }, migrateBest, win: () => { if (nRun.arena) nRun.done = true; winGame(); } /* TK-09 testi: boss yenilmiş say ve bitir */, bullets, ebullets, shots, start: startGame, menu: goMenu, boss, hazards, pickups, save, Sfx, get runShards() { return runShards; }, get score() { return score; } };
 window.SKY_RUSH.hud = { get k() { return HUDK; }, get shift() { return HUD_SHIFT; }, get scale() { return SCALE; }, get layer() { return hudCv; }, scaleFor: hudScaleFor, pw: () => hudPW() }; // TK-17: test erişimi
 window.SKY_RUSH.msg = { stats: msgStats, texts, queue: msgQ, get cur() { return msgCur; }, get odul() { return msgOdul; }, headBand, msgClass, textSc, pop: popText, zoneBanner, zoneSeen, zoneStripBox, view: () => ({ VW, VH, HUD_TOP }) }; // TK-06: test erişimi
 window.SKY_RUSH.rhino = { hints: rhinoHints, capNow: rhinoCapNow, damage: rhinoDamage, get teach() { return rhinoTeach; } }; // TK-12: test erişimi
