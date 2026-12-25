@@ -367,6 +367,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .abtn.stomp { color: #FB923C; border-color: #FB923C; }
   .abtn.hook { color: #FBBF24; border-color: #FBBF24; }
   .abtn:active { transform: scale(.92); background: rgba(56,189,248,.25); }
+  /* Piksel tuş takımı: yazı erişilebilirlik için yerinde durur, görünüşü .tuscv çizer */
+  .tuscv { position: absolute; pointer-events: none; image-rendering: pixelated; }
+  #frame.tus :is(.abtn, #jumpVis, #jumpVis.kanca, #jumpVis.on, #movePad, #movePad span, .superbtn, #hudBtns .hbtn) { color: transparent !important; background: none !important; border-color: transparent !important; box-shadow: none; text-shadow: none; clip-path: none; }
+  #frame.tus :is(.abtn, .abtn.cd, #jumpVis.on, #hudBtns .hbtn, .superbtn) { opacity: 1; filter: none; }
+  #frame.tus :is(.abtn:active, #jumpVis.on, #hudBtns .hbtn:active) { transform: none; }
+  #frame.tus #movePad { overflow: visible; }
+  #frame.tus #hookBtn { animation: none; }
   .hud-btns {
     position: absolute; right: .7em; top: calc(.45em + var(--sat)); z-index: 5;
     display: flex; gap: .3em;
@@ -3308,12 +3315,12 @@ function guardHit(e,kind,amount){
 function drawDuel(){
  const e=nRun.guard;if(!e||e.dead)return;
  const y=R(HUD_TOP)+53,mid=R(VW/2),w=HUDK>1?184:244 // TK-17: küçük ekranda sol (mermi) ve sağ (süper) sütunun arasına sığar
- ctx.fillStyle='#080d21f5';ctx.fillRect(mid-w/2-8,y-4,w+16,38)
- const col=nxColor[nxChapter()]
- ptext(bossName()+'   '+e.hp+' / '+e.maxHP,mid,y,{align:'center',color:col})
- ctx.fillStyle='#392b4d';ctx.fillRect(mid-w/2,y+11,w,5)
- ctx.fillStyle=e.flash>.67?'#fff':col;ctx.fillRect(mid-w/2,y+11,R(w*e.hp/e.maxHP),5)
- for(let i=1;i<e.maxHP;i++){ctx.fillStyle='#121129';ctx.fillRect(mid-w/2+R(i*w/e.maxHP),y+11,1,5)}
+ const col=nxColor[nxChapter()],bp=UIX.tint(col)
+ UIX.panel(ctx,mid-w/2-8,y-5,w+16,38,bp)
+ ptext(bossName()+'   '+e.hp+' / '+e.maxHP,mid,y+2,{align:'center',color:bp[0]})
+ ctx.fillStyle=UIX.INK;ctx.fillRect(mid-w/2-1,y+9,w+2,8);ctx.fillStyle='#2b2653';ctx.fillRect(mid-w/2,y+10,w,6)
+ {const bw=R(w*e.hp/e.maxHP),hit=e.flash>.67;ctx.fillStyle=hit?'#fff':bp[1];ctx.fillRect(mid-w/2,y+10,bw,6);if(!hit){ctx.fillStyle=bp[0];ctx.fillRect(mid-w/2,y+10,bw,1);ctx.fillStyle=bp[2];ctx.fillRect(mid-w/2,y+14,bw,2)}}
+ for(let i=1;i<e.maxHP;i++){ctx.fillStyle=UIX.INK;ctx.fillRect(mid-w/2+R(i*w/e.maxHP),y+10,1,6)}
  const msg=boss.introT>0?(SR_EN?'GET READY':'HAZIRLAN'):nRun.clock%3<1.12?[(SR_EN?'JUMP':'ZIPLA'),(SR_EN?'GET HIGH':'YÜKSEĞE'),(SR_EN?'DODGE SIDEWAYS':'YANA KAÇ'),(SR_EN?'WAVE':'DALGA')][nRun.kind]:(isTouch?(SR_EN?'FIRE  /  DASH  /  STOMP':'ATEŞ  /  ATIL  /  STOMP'):(SR_EN?'B/K FIRE   X DASH   S STOMP':'B/K ATEŞ   X ATIL   S STOMP'))
  ptext(msg,mid,y+23,{align:'center',color:'#ffefa8'})
 }
@@ -6774,9 +6781,363 @@ function toggleAuto() {
 }
 function toggleSound() { Sfx.setMuted(!Sfx.muted); save.opt.sfx = !Sfx.muted; persist(); refreshButtons(); Sfx.click(); }
 // V12: dokunmatik arayüz durumu (ped vurgusu, ZIPLA basılı, KANCA yalnızca menzildeyken, bekleme süresi soluklaşması)
+// Pixel icons. '1' highlight, '2' main, '3' shade, '.' empty. A dark outline is added by the renderer.
+const TB_ICON={
+ jump:[
+  '...............11.........',
+  '..............1111........',
+  '.............112222.......',
+  '............11222223......',
+  '...........1122222223.....',
+  '..........11223..32223....',
+  '..........223......333....',
+  '11........................',
+  '1111111.....11111.........',
+  '.122222111..122223........',
+  '..122222221.333333..1111..',
+  '...33222222.122211.112222.',
+  '..111112222.12223.12222223',
+  '...12222223.12221122222223',
+  '....332223.1222232222233.2',
+  '....11123.112222222233..12',
+  '.....333.12222222233..1123',
+  '.........122222233..11233.',
+  '.........3222233..11233...',
+  '..........3333..11233.....',
+  '..........111112233.......',
+  '...........222233.........',
+  '............333...........'
+ ],
+ hook:[
+  '....1111111...........',
+  '..1122222222..........',
+  '.122......223.........',
+  '.23......11111........',
+  '.33.....1122223.......',
+  '........12...23.......',
+  '........22...23.......',
+  '.........22233........',
+  '..........123.........',
+  '..........123.........',
+  '...1......123......1..',
+  '..112.....123.....122.',
+  '..1122....123....1223.',
+  '.112222...123...122223',
+  '.1223333..123..1222223',
+  '.1223.....123..3332223',
+  '..1223...11223...2223.',
+  '..12222.1122223.22233.',
+  '...12222222222222233..',
+  '....322222222222233...',
+  '......33322222333.....',
+  '.........32223........',
+  '..........333.........'
+ ],
+ fling:[
+  '....................111',
+  '...............11111123',
+  '...........111111222223',
+  '............12222222223',
+  '.............3222222223',
+  '..............32222223.',
+  '............1122222223.',
+  '..........11222223.323.',
+  '.........11222233...33.',
+  '.......11222233......3.',
+  '......1122223..........',
+  '.....1122233...........',
+  '....112223.............',
+  '....12223..............',
+  '...12223...............',
+  '...1223................',
+  '...123....1111.........',
+  '...123...12..23........',
+  '...22....22..23........',
+  '....2.....333.22.......',
+  '....22.........222.....',
+  '.....22222223....333...',
+  '.......33333...........'
+ ],
+ dash:[
+  '..........111.........',
+  '...........11222......',
+  '....111.....122222....',
+  '.....11222...122222...',
+  '......122222..122222..',
+  '.111111222222..122223.',
+  '11122222222222..222223',
+  '.22222222222223.222223',
+  '.....333222223.222223.',
+  '..22222222223.222223..',
+  '......222233.222223...',
+  '.....22233..222233....',
+  '....333....22233......',
+  '..........333.........'
+ ],
+ kick:[
+  '....111111....11....',
+  '....122223.....12...',
+  '....122223......12..',
+  '.....3222211.111.12.',
+  '.....12223.112223.22',
+  '......12221122223.22',
+  '......3222222233..23',
+  '.......33.....22.223',
+  '11.....11222233.2223',
+  '.1122..33333...2223.',
+  '..12222......222233.',
+  '...322222222222233..',
+  '.....33222222233....',
+  '........33333.......'
+ ],
+ stomp:[
+  '.........1111111....',
+  '.........1222223....',
+  '..........33333.....',
+  '..........12223.....',
+  '.......111.2223.....',
+  '.....112222.223.....',
+  '....12222222223.....',
+  '....22222222223.....',
+  '.11.33333333333..11.',
+  '.122............122.',
+  '..122.11111111.122..',
+  '2..323.222322.323..2',
+  '.2222..........2222.',
+  '...11111222222222...',
+  '......33333333......'
+ ],
+ atk0:[
+  '.....33333...........',
+  '........322233.......',
+  '..........322233.....',
+  '....111.....322233...',
+  '......111....322223..',
+  '..........11..322223.',
+  '...1111111111.3222233',
+  '1111111111111.3222223',
+  '........1111..3222233',
+  '.....111.....3222223.',
+  '...111......3222233..',
+  '..........3222233....',
+  '........3222233......',
+  '......322233.........',
+  '....3333.............'
+ ],
+ atk1:[
+  '.............33......',
+  '............3223.....',
+  '............3223.....',
+  '....111....322223....',
+  '......111..322223....',
+  '.......33332222223333',
+  '..1111.32222222222223',
+  '1111111.322222222223.',
+  '.........3222222223..',
+  '....1111..32222223...',
+  '..111....322222223...',
+  '.........3222332223..',
+  '........32233..3323..',
+  '........333......33..'
+ ],
+ atk2:[
+  '.......3333...3333.',
+  '......322223.322223',
+  '.....32222223222222',
+  '.111.32222222222222',
+  '.....32222222222222',
+  '1111.32222222222223',
+  '.....3222222222233.',
+  '..11..32222222233..',
+  '11111..322222233...',
+  '........3222233....',
+  '.........32233.....',
+  '..........333......',
+  '...........3.......'
+ ],
+ star:[
+  '....1....',
+  '...111...',
+  '...121...',
+  '.1122222.',
+  '112222223',
+  '.3222223.',
+  '...223...',
+  '...223...',
+  '....3....'
+ ],
+ left:[
+  '.........111',
+  '.......11122',
+  '.....1112222',
+  '....11222222',
+  '...112222222',
+  '..1122222223',
+  '.1122222223.',
+  '1122222223..',
+  '.3222222223.',
+  '..3222222223',
+  '...322222222',
+  '....33222222',
+  '......332222',
+  '........3322',
+  '..........33'
+ ]
+};
+TB_ICON.right=TB_ICON.left.map(r=>[...r].reverse().join(''));
+TB_ICON.kanca=['.......111.....','......1...1....','......2...2....','.......222.....','........2......','.1......2.....1','122.....2....22','22.2....2...2.2','2..2....2...2..','...22..222.22..','....22222222...','.....333333....'];
+/* ---------- Ortak arayüz takımı: telefon tuşları ve göstergeler aynı parçalardan çizilir ---------- */
+const UIX = (() => {
+  const INK = '#0b0a22', OFF = ['#8d86b8', '#544e80', '#37325c', '#1d1a38'];
+  const PAL = { ice: ['#ffffff', '#a9eaff', '#4270cf', '#1c2a66'], cyan: ['#d6fbff', '#38c6ff', '#1c74cf', '#13305f'], lila: ['#f6ebff', '#ba93ff', '#7049cc', '#33206b'],
+    org: ['#fff0c0', '#ffa23f', '#dc5530', '#5c1f2c'], rose: ['#ffe2ea', '#ff6189', '#c42c66', '#561638'], gold: ['#ffffc1', '#ffe359', '#ffab31', '#8a3a24'], green: ['#f0ffdc', '#4ee68a', '#1d9f6e', '#0f4a45'], hud: ['#d9ceff', '#ad9aff', '#6a57b8', '#241c4a'] };
+  const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+  const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  // Yuvarlatılmış kutunun içine olan uzaklık (piksel hücresi)
+  const inset = (x, y, w, h, rl, rr) => { const r = x < w / 2 ? rl : rr, cx = Math.max(r, Math.min(w - r, x)), cy = Math.max(r, Math.min(h - r, y)); const dx = x - cx, dy = y - cy;
+    if (dx && dy || r * 2 >= h && dx) return r - Math.hypot(dx, dy); return Math.min(x, w - x, y, h - y); };
+  // Tuş gövdesi: koyu kontur → üç tonlu çerçeve → cam yüz → alt kalınlık. seg: çerçeve dilimleri, prog: dolan çerçeve
+  function key(g, x0, y0, w, h, rl, rr, pal, o) {
+    const L = o.lip, off = o.on ? L : 0, rw = o.rim || 2, body = o.off ? OFF : pal;
+    const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x0 + x, y0 + y, 1, 1); };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = inset(x + .5, y + .5, w, h, rl, rr); if (d <= 0) continue;
+      px(x, y + L, d < 1 ? INK : body[3]); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = inset(x + .5, y + .5, w, h, rl, rr); if (d <= 0) continue;
+      const Y = y + off, v = y / h; g.clearRect(x0 + x, y0 + Y, 1, 1);
+      if (d < 1) { px(x, Y, INK); continue; }
+      if (d < 1 + rw) {
+        let c = body; const t = (Math.atan2(x + .5 - w / 2, h / 2 - y - .5) / 6.28318 + 1) % 1;
+        if (o.prog != null) c = t < o.prog ? pal : OFF;
+        if (o.seg) { const q = t * o.seg[1], f = q % 1; if (f < .07 || f > .93) { px(x, Y, INK); continue; } c = q < o.seg[0] ? pal : OFF; }
+        const lit = d < 2; px(x, Y, v < .16 && lit ? c[0] : v < .5 ? c[lit ? 0 : 1] : v < .8 ? c[1] : c[2]); continue;
+      }
+      if (d < 2 + rw) { px(x, Y, rgba(INK, .92)); continue; }
+      if (o.solid) { px(x, Y, v < .3 ? pal[0] : v < .62 ? pal[1] : pal[2]); continue; }
+      px(x, Y, o.on ? rgba(v < .45 ? pal[1] : pal[2], .86) : rgba(v < .3 ? '#17133d' : v < .56 ? mix('#17133d', body[3], .55) : v < .8 ? body[3] : mix(body[3], body[2], .45), .84));
+      if (!o.on && d < 3 + rw && v < .3 && x < w * .62) px(x, Y, rgba(body[1], .5));
+    }
+    return off;
+  }
+  function icon(g, name, cx, cy, pal) {
+    const a = TB_ICON[name], w = a[0].length, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - a.length / 2);
+    const each = (f) => a.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') f(x0 + i, y0 + j, +r[i]); });
+    g.fillStyle = INK; each((x, y) => { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 4); });
+    each((x, y, t) => { g.fillStyle = pal[t - 1]; g.fillRect(x, y, 1, 1); });
+  }
+  function text(g, s, cx, cy, col, line = INK) { const c = ptCanvas(upTR(s), col, 1, line, false); g.drawImage(c, Math.round(cx - c.tw / 2) - c.ox, Math.round(cy - 3.5) - c.oy); }
+  // Şerit yazısı: 5 satır yüksek küçük harfler
+  const F5 = { ' ': '..|..|..|..|..', A: '.#.|#.#|###|#.#|#.#', B: '##.|#.#|##.|#.#|##.', C: '###|#..|#..|#..|###', 'Ç': '###|#..|#..|###|.#.', D: '##.|#.#|#.#|#.#|##.', E: '###|#..|##.|#..|###', F: '###|#..|##.|#..|#..', G: '###|#..|#.#|#.#|###', H: '#.#|#.#|###|#.#|#.#', I: '#|#|#|#|#', J: '..#|..#|..#|#.#|###', K: '#.#|#.#|##.|#.#|#.#', L: '#..|#..|#..|#..|###',
+    M: '#...#|##.##|#.#.#|#...#|#...#', N: '#..#|##.#|#.##|#..#|#..#', O: '###|#.#|#.#|#.#|###', P: '###|#.#|###|#..|#..', R: '##.|#.#|##.|#.#|#.#', S: '###|#..|###|..#|###', 'Ş': '###|#..|###|..#|###|.#.', T: '###|.#.|.#.|.#.|.#.', U: '#.#|#.#|#.#|#.#|###', 'Ü': '#.#|...|#.#|#.#|###', V: '#.#|#.#|#.#|#.#|.#.', Y: '#.#|#.#|.#.|.#.|.#.', Z: '###|..#|.#.|#..|###' };
+  function small(g, s, cx, y, col) { const G = [...s].map((c) => (F5[c] || '#').split('|')); let x = Math.round(cx - G.reduce((n, q) => n + q[0].length + 1, -1) / 2); g.fillStyle = col;
+    for (const q of G) { q.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') g.fillRect(x + i, y + j, 1, 1); }); x += q[0].length + 1; } }
+  function ribbon(g, s, cx, y, pal, ink = INK, left = false) {
+    const G = [...s].map((c) => (F5[c] || '#').split('|')), w = G.reduce((n, q) => n + q[0].length + 1, -1), x0 = left ? cx + 4 : Math.round(cx - w / 2), pw = w + 6, px = x0 - 3;
+    g.fillStyle = INK; g.fillRect(px, y - 1, pw, 9); g.fillRect(px - 1, y, pw + 2, 7);
+    g.fillStyle = pal[1]; g.fillRect(px, y, pw, 7); g.fillStyle = pal[0]; g.fillRect(px + 1, y, pw - 2, 1); g.fillStyle = pal[2]; g.fillRect(px, y + 6, pw, 1);
+    small(g, s, x0 + w / 2, y + 1, ink);
+    return pw + 2;
+  }
+  // Gösterge paneli: tuşlarla aynı gövde (koyu kontur, üç tonlu çerçeve, cam yüz, alt kalınlık)
+  const pcache = new Map();
+  function panel(g, x, y, w, h, pal) {
+    const k = w + '|' + h + '|' + pal[1]; let c = pcache.get(k);
+    if (!c) { if (pcache.size > 60) pcache.clear(); c = cacheCanvas(); c.width = w; c.height = h + 1; key(c.getContext('2d'), 0, 0, w, h - 1, 4, 4, pal, { lip: 2, rim: 2 }); pcache.set(k, c); }
+    g.drawImage(c, x, y);
+  }
+  // Çubuk: parlak üst, koyu alt bölmeler
+  function bar(g, x, y, w, h, frac, colFn, cell) {
+    g.fillStyle = INK; g.fillRect(x, y, w, h);
+    const n = Math.floor((w - 1) / cell), lit = Math.round(n * clamp(frac, 0, 1)), H = h - 2;
+    for (let i = 0; i < n; i++) { const X = x + 1 + i * cell, W = cell - 1, on = i < lit;
+      g.fillStyle = on ? colFn(i / Math.max(1, n - 1)) : '#2b2653'; g.fillRect(X, y + 1, W, H);
+      g.fillStyle = on ? 'rgba(255,255,255,.6)' : 'rgba(173,154,255,.22)'; g.fillRect(X, y + 1, W, 1);
+      if (on && H > 2) { g.fillStyle = 'rgba(11,10,34,.34)'; g.fillRect(X, y + h - 2, W, 1); } }
+  }
+  const HEART = ['.11.22.', '1122222', '2222223', '.22223.', '..223..', '...3...'];
+  function heart(g, x, y, pal) {
+    const each = (f) => HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] !== '.') f(x + i, y + j, +r[i]); });
+    g.fillStyle = INK; each((a, b) => { g.fillRect(a - 1, b, 3, 1); g.fillRect(a, b - 1, 1, 3); });
+    each((a, b, t) => { g.fillStyle = pal[t - 1]; g.fillRect(a, b, 1, 1); });
+  }
+  // Hız okları: DASH tuşundaki kalın ok, dört kez
+  const ccache = new Map();
+  function chevrons(pal, w, h) {
+    let c = ccache.get(pal); if (c) return c; c = cacheCanvas(); c.width = w; c.height = h; const g = c.getContext('2d'), H = 15, y0 = 3;
+    const each = (f) => { for (let n = 0; n < 4; n++) for (let j = 0; j < H; j++) { const d = 7 - Math.abs(j - 7); f(1 + n * 9 + Math.floor(d * .72), y0 + j, 4, j); } };
+    g.fillStyle = INK; each((x, y, W) => { g.fillRect(x - 1, y, W + 2, 1); g.fillRect(x, y - 1, W, 3); });
+    each((x, y, W, j) => { g.fillStyle = j < 7 ? pal[1] : pal[2]; g.fillRect(x, y, W, 1); g.fillStyle = pal[0]; if (j < 7) g.fillRect(x, y, j < 1 ? W : 1, 1); });
+    ccache.set(pal, c); return c;
+  }
+  // Tek renkten tuş paleti (boss rengi)
+  const tcache = {};
+  const tint = (c) => tcache[c] || (tcache[c] = [mix(c, '#ffffff', .72), c, mix(c, '#2a1030', .42), mix(c, INK, .72)]);
+  const hexOf = (c) => '#' + c.map((n) => n.toString(16).padStart(2, '0')).join('');
+  return { INK, OFF, PAL, key, icon, text, small, ribbon, panel, bar, heart, chevrons, tint, hexOf };
+})();
+/* ---------- Dokunmatik tuşlar: piksel tuş takımı (yalnız görünüş; dokunma alanı ve yerleşim aynı) ---------- */
+const TBTN = (() => {
+  const { INK, OFF, PAL, key, icon, text, small, ribbon } = UIX;
+  const EN = document.documentElement.lang === 'en';
+  const down = new Map(), art = new Map();
+  let K = 1, dpr = 1, lay = '';
+  // Tuval: eleman kutusunun üstüne, tam sayı cihaz pikseliyle oturur
+  const M = 5;
+  function paint(id, k, fn, child) {
+    const q = art.get(id); if (q && q.k === k) return;
+    const el = $(id), w = el.offsetWidth, h = el.offsetHeight; if (!w) return;
+    let c = q && q.c;
+    if (!c) { c = document.createElement('canvas'); c.className = 'tuscv'; c.setAttribute('aria-hidden', 'true'); (child ? el : el.parentNode).appendChild(c); }
+    art.set(id, { c, k });
+    const W = Math.round(w * dpr / K), H = Math.round(h * dpr / K), cw = (W + M * 2) * K / dpr, ch = (H + M * 2) * K / dpr, bl = child ? el.clientLeft : -el.offsetLeft, bt = child ? el.clientTop : -el.offsetTop;
+    c.width = W + M * 2; c.height = H + M * 2;
+    c.style.cssText = `width:${cw}px;height:${ch}px;left:${(w - cw) / 2 - bl}px;top:${(h - ch) / 2 - bt}px`;
+    const g = c.getContext('2d'); g.translate(M, M); fn(g, W, H);
+  }
+  function round(id, k, pal, ic, label, o) {
+    paint(id, k, (g, W) => {
+      const big = id === 'jumpVis', L = big ? 3 : 2, off = key(g, 0, 0, W, W, W / 2, W / 2, pal, { ...o, lip: L, rim: big ? 3 : 2 });
+      const ip = o.off ? OFF : o.on ? ['#ffffff', '#ffffff', pal[0]] : o.ip || pal;
+      if (big) { icon(g, ic, W / 2, W * .37 + off, ip); text(g, label, W / 2, W * .75 + off, o.on ? '#ffffff' : pal[0]); }
+      else { icon(g, ic, W / 2, W * .42 + off, ip); ribbon(g, label, W / 2, W - 7 + off, o.off ? OFF : o.on ? ['#ffffff', '#ffffff', pal[0]] : pal); }
+    }, id === 'hookBtn');
+  }
+  const hex = (c) => '#' + c.map((n) => n.toString(16).padStart(2, '0')).join('');
+  for (const id of ['dashBtn', 'kickBtn', 'stompBtn', 'fireBtn', 'hookBtn', 'superBtn', 'autoBtn', 'pauseBtn']) $(id)?.addEventListener('pointerdown', (e) => down.set(id, { p: e.pointerId, t: performance.now(), up: false }));
+  const rel = (e) => { for (const d of down.values()) if (d.p === e.pointerId) d.up = true; };
+  addEventListener('pointerup', rel, true); addEventListener('pointercancel', rel, true);
+  const held = (id) => { const d = down.get(id); if (!d) return false; if (d.up && performance.now() - d.t > 90) { down.delete(id); return false; } return true; };
+  frame.classList.add('tus');
+  return { sync() {
+    const L0 = `${frame.style.width}|${frame.style.height}|${frame.className}|${devicePixelRatio}`;
+    if (L0 !== lay) { const dw = isTouch ? $('dashBtn').offsetWidth : $('pauseBtn').offsetHeight * 1.3; if (!dw) return; /* menüde gizli: ölçü yok */ lay = L0; dpr = devicePixelRatio || 1; K = Math.max(1, Math.round(dw * dpr / 32)); for (const q of art.values()) q.k = ''; }
+    if (isTouch) touch();
+    hud();
+  } };
+  function touch() {
+    const play = state === 'play', dir = inputDir(), jump = jumpHeldNow(), dashOff = play && !dashReady(), kickOff = play && !kickReady(), stompOff = play && (p.grounded || !!p.stomp), ammo = p.ammo | 0;
+    const jv = $('jumpVis'), lab = jv.textContent, hk = jv.classList.contains('kanca'), fl = lab === (EN ? 'FLING' : 'FIRLA'), hook = lab === (EN ? 'HOOK' : 'KANCA');
+    round('jumpVis', `${lab}${hk}${jump}`, hk ? PAL.green : PAL.ice, fl ? 'fling' : hook ? 'hook' : 'jump', lab, { on: jump });
+    const prog = (off, cd, all) => { if (!off) return null; const f = 1 - clamp((cd || 0) / all, 0, 1); return Math.floor(f * 24) / 24; };
+    const act = (id, pal, ic, tr, en, off, pr, ip) => { const on = held(id); round(id, `${off}${pr}${on}`, pal, ic, EN ? en : tr, { on, off: off && !on, prog: on ? null : pr, ip }); };
+    act('dashBtn', PAL.cyan, 'dash', 'DASH', 'DASH', dashOff, prog(dashOff, p.dashCd, ABIL.dashCooldown), ['#ffffff', '#a4ecff', '#38a6f0']);
+    act('kickBtn', PAL.lila, 'kick', 'SÜPÜR', 'KICK', kickOff, prog(kickOff, p.kickCd, ABIL.kickCooldown), ['#ffffff', '#dfcbff', '#9a70ea']);
+    act('stompBtn', PAL.org, 'stomp', 'STOMP', 'STOMP', stompOff, null, ['#ffffff', '#ffd486', '#f0813a']);
+    const hb = $('hookBtn'); if (hb && !hb.classList.contains('hidden')) act('hookBtn', PAL.green, 'kanca', 'KANCA', 'HOOK', false, null, ['#ffffff', '#b4ffcf', '#4ee68a']);
+    const r = charRamp().map(hex), kind = atkKind(), fon = held('fireBtn');
+    round('fireBtn', `${ammo}${fon}${kind}${r}`, PAL.rose, 'atk' + kind, EN ? 'FIRE' : 'ATEŞ', { on: fon, off: ammo <= 0 && !fon, seg: [ammo, C.ammoMax], ip: [r[1], r[2], r[0]] });
+    paint('movePad', `${dir}`, (g, W, H) => { const w = (W - 2) >> 1; for (const s of [-1, 1]) { const on = dir === s, x = s < 0 ? 0 : W - w, big = H / 2, off = key(g, x, 0, w, H, s < 0 ? big : 5, s < 0 ? 5 : big, PAL.ice, { on, lip: 3, rim: 2 });
+      icon(g, s < 0 ? 'left' : 'right', x + w / 2 - s, H / 2 + off, on ? ['#ffffff', '#ffffff', '#a9eaff'] : PAL.ice); } }, true);
+    if (!ui.superBtn.classList.contains('hidden')) { const on = held('superBtn'); paint('superBtn', `${on}`, (g, W, H) => { const off = key(g, 0, 0, W, H, 5, 5, PAL.gold, { on, lip: 3, rim: 2, solid: true }); text(g, EN ? 'SUPER' : 'SÜPER', W / 2, H / 2 + off, '#ffffff', '#7a2a1c'); for (const x of [2, W - 2]) icon(g, 'star', x, H / 2 + off, ['#ffffff', '#fffbe0', '#ffe359']); }, true); }
+  }
+  function hud() { // oyun içi üst düğmeler: bilgisayarda da aynı takım
+    const pOn = held('pauseBtn'), aOn = held('autoBtn');
+    paint('pauseBtn', `${pOn}`, (g, W, H) => { const off = key(g, 0, 0, W, H, 4, 4, PAL.hud, { on: pOn, lip: 2, rim: 1 }); for (const x of [-4, 1]) { g.fillStyle = PAL.hud[0]; g.fillRect((W >> 1) + x, (H >> 1) - 4 + off, 3, 5); g.fillStyle = PAL.hud[1]; g.fillRect((W >> 1) + x, (H >> 1) + 1 + off, 3, 4); } });
+    paint('autoBtn', `${aOn}${autoJump}`, (g, W, H) => { const c = autoJump ? PAL.cyan : PAL.hud, off = key(g, 0, 0, W, H, 4, 4, c, { on: aOn, lip: 2, rim: 1 }); small(g, EN ? 'AUTO' : 'OTO', W / 2, (H >> 1) - 5 + off, autoJump ? c[0] : '#a49bd6'); g.fillStyle = autoJump ? '#4ee68a' : '#4a4378'; g.fillRect((W >> 1) - 5, (H >> 1) + 3 + off, 10, 2); });
+  }
+})();
 let touchUiKey = '';
-function syncTouchUi() {
-  if (!isTouch) return;
+function syncTouchUi() { if (isTouch) syncTouchDom(); TBTN.sync(); }
+function syncTouchDom() {
   const d = inputDir(), j = jumpHeldNow();
   const hk = state === 'play' && (!!p.hook || (canHook() && !!anchorInRange()));
   const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp);
@@ -8596,14 +8957,13 @@ function drawAbilityHUD() {
   if (!(state === 'play' || state === 'paused')) return;
   const x = rightHUD()+6, y = R(HUD_TOP)+106;
   pixPanel(x-6,y-9,rightWidth,31,'#ad9aff');
-  const bar = (yy, label, frac, ready, col) => {
-    ptext(label, x, yy, { color: ready ? col : '#64748B' });
-    ctx.fillStyle = '#0C0E16'; ctx.fillRect(x + 40, yy - 2, 60, 4);
-    ctx.fillStyle = ready ? col : '#2a4a5a'; ctx.fillRect(x + 40, yy - 2, R(60 * clamp(frac, 0, 1)), 4);
+  const bar = (yy, label, frac, ready, pal) => {
+    UIX.ribbon(ctx, label, x - 2, yy - 3, ready ? pal : UIX.OFF, UIX.INK, true);
+    UIX.bar(ctx, x + 30, yy - 3, 71, 7, frac, () => ready ? pal[1] : pal[2], 5);
   };
   const dReady = dashReady();
-  bar(y, 'DASH', 1 - Math.max(0, p.dashCd || 0) / ABIL.dashCooldown, dReady, NEON.cyan);
-  bar(y + 12, (SR_EN?'KICK':'SÜPÜR'), 1 - Math.max(0, p.kickCd || 0) / ABIL.kickCooldown, kickReady(), '#7DD3FC');
+  bar(y, 'DASH', 1 - Math.max(0, p.dashCd || 0) / ABIL.dashCooldown, dReady, UIX.PAL.cyan);
+  bar(y + 12, (SR_EN?'KICK':'SÜPÜR'), 1 - Math.max(0, p.kickCd || 0) / ABIL.kickCooldown, kickReady(), UIX.PAL.lila);
 }
 /* =====================================================================
    KANCA SARKACI — "Sarkaç Uçurumu" bölgeleri (zamanla değil, parkurun belirli yerlerinde)
@@ -9129,12 +9489,12 @@ const hudPW = () => HUDK > 1 ? 150 : R(Math.min(232, VW * .36));
 function drawCoreHUD(sx, sy) {
   const need = coreNeed(), fr = clamp(cores / need, 0, 1), tax = coreSurcharge();
   pixPanel(sx,sy,rightWidth,24,'#ad9aff');
-  ptext((SR_EN?'SUPER':'SÜPER'),sx+6,sy+6,{color:'#7dd3fc'});
-  ptext(cores+'/'+need,sx+46,sy+6,{color:'#bff6ff'});
+  UIX.ribbon(ctx,(SR_EN?'SUPER':'SÜPER'),sx+4,sy+4,UIX.PAL.gold,UIX.INK,true);
+  ptext(cores+'/'+need,sx+46,sy+7,{color:'#bff6ff'});
   hudEcon.need = need; hudEcon.tax = tax > 0 ? '+' + fmtPct(tax) : ''; // TK-23: kombo / zincir zammı görünür
   if (hudEcon.tax) ptext(hudEcon.tax, sx + 32, sy + 16, { color: NEON.org, align: 'right' });
   gem(sx + 38, sy + 16, 3, 1, '#e6feff', '#38BDF8', '#0a8fb8');
-  pixBar(sx + 46, sy + 14, 60, 5, fr, () => fr > 0.85 ? 'rgba(255,210,58,.95)' : 'rgba(56,189,248,.9)', 3);
+  pixBar(sx + 46, sy + 14, 60, 5, fr, () => fr > 0.85 ? UIX.PAL.gold[1] : UIX.PAL.cyan[1], 4);
 }
 /* =====================================================================
    ÇİFT ZIPLAMA — havadayken zıplama komutuna ikinci kez bas
@@ -12521,28 +12881,10 @@ function drawHudLayer() {
 
 /* ---------- HUD: piksel paneller ---------- */
 function pixPanel(x, y, w, h, edge) {
-  x = R(x); y = R(y);
-  ctx.fillStyle = 'rgba(24,27,40,.78)';
-  ctx.fillRect(x + 2, y, w - 2, h); ctx.fillRect(x, y + 2, w, h - 4);
-  ctx.fillStyle = edge;
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(x + 3, y, w - 3, 1); ctx.fillRect(x, y + h - 1, w - 3, 1); ctx.fillRect(x, y + 3, 1, h - 3); ctx.fillRect(x + w - 1, y, 1, h - 3);
-  ctx.fillRect(x + 1, y + 2, 1, 1); ctx.fillRect(x + 2, y + 1, 1, 1); ctx.fillRect(x + w - 2, y + h - 3, 1, 1); ctx.fillRect(x + w - 3, y + h - 2, 1, 1);
-  ctx.globalAlpha = 1;
-  ctx.fillRect(x, y + 3, 1, 7); ctx.fillRect(x + 3, y, 10, 1);
-  ctx.fillRect(x + w - 1, y + h - 10, 1, 7); ctx.fillRect(x + w - 13, y + h - 1, 10, 1);
+  const P = UIX.PAL; UIX.panel(ctx, R(x), R(y), R(w), R(h), edge === GOLD || edge === NEON.yel ? P.gold : edge === NEON.cyan ? P.ice : edge === '#ad9aff' ? P.hud : UIX.OFF);
 }
 const BAR_COLS = [[56, 189, 248], [251, 191, 36], [248, 250, 252]]; // mavi → kehribar → kırık beyaz
-function pixBar(x, y, w, h, frac, colFn, cell = 4) {
-  x = R(x); y = R(y);
-  ctx.fillStyle = '#0C0E16'; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(56,189,248,.3)'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
-  const n = Math.floor((w - 2) / cell), lit = Math.round(n * clamp(frac, 0, 1));
-  for (let i = 0; i < n; i++) {
-    ctx.fillStyle = i < lit ? colFn(i / Math.max(1, n - 1)) : 'rgba(255,255,255,.06)';
-    ctx.fillRect(x + 1 + i * cell, y + 2, cell - 1, h - 4);
-  }
-}
+function pixBar(x, y, w, h, frac, colFn, cell = 4) { UIX.bar(ctx, R(x), R(y), w, h, frac, colFn, cell); }
 const gradCol = (t) => t < 0.55 ? rgb(mixArr(BAR_COLS[0], BAR_COLS[1], t / 0.55)) : rgb(mixArr(BAR_COLS[1], BAR_COLS[2], (t - 0.55) / 0.45));
 function drawHUD() {
   const T = R(HUD_TOP);
@@ -12555,19 +12897,20 @@ function drawHUD() {
   // --- Üst panel: hedef çubuğu (sol üst) ---
   const pw=hudPW(),px=R((VW-pw)/2),py=7+T,ph=30;
   pixPanel(px, py, pw, ph, NEON.cyan);
-  const leftW = ptext(daily ? (SR_EN?'DAILY ':'GÜNLÜK ')+p.lastFloor : endless ? `PLATFORM ${String(p.lastFloor).padStart(3, '0')}` : `PLATFORM ${String(p.lastFloor).padStart(2, '0')}/${C.goalFloor}`, px + 9, py + 9, { color: NEON.cyan });
+  const leftW = ptext(daily ? (SR_EN?'DAILY ':'GÜNLÜK ')+p.lastFloor : endless ? `PLATFORM ${String(p.lastFloor).padStart(3, '0')}` : `PLATFORM ${String(p.lastFloor).padStart(2, '0')}/${C.goalFloor}`, px + 9, py + 9, { color: UIX.PAL.ice[1] });
   const rightTxt = tutorialOn ? (SR_EN?'TUTORIAL':"EĞİTİM") : nRun.fighting ? "BOSS" : nRun.done ? (SR_EN?'VICTORY':"ZAFER") : endless ? (SR_EN?`BEST ${Math.max(rec, p.highest)}`:`REKOR ${Math.max(rec, p.highest)}`) : bossName();
   if (HUDK === 1 || ptWidth(upTR(rightTxt)) <= pw - 24 - leftW) // TK-17: dar panelde sığmayan sağ yazı (uzun boss adı) gizlenir
-    ptext(rightTxt, px + pw - 9, py + 9, { color: endless && p.highest > rec && rec > 0 ? NEON.yel : '#94A3B8', align: 'right' });
+    ptext(rightTxt, px + pw - 9, py + 9, { color: endless && p.highest > rec && rec > 0 ? NEON.yel : '#d9ceff', align: 'right' });
   const bx = px + 9, by = py + 18, bw = pw - 28, bh = 9;
   pixBar(bx, by, bw, bh, frac, gradCol, 4);
   const tickStep = target > 120 ? 50 : 10;
-  ctx.fillStyle = 'rgba(148,163,184,.8)';
+  ctx.fillStyle = UIX.PAL.hud[1];
   for (let f = tickStep; f < target; f += tickStep) ctx.fillRect(R(bx + 1 + (bw - 2) * f / target), by - 2, 1, 2);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(R(bx + 1 + (bw - 2) * Math.min(1, p.highest / target)), by - 1, 1, bh + 2);
   const dx = R(clamp(bx + 1 + (bw - 2) * frac, bx + 3, bx + bw - 3)), dy = by + 4;
   ctx.fillStyle = '#06041a'; ctx.fillRect(dx - 3, dy - 4, 7, 9);
   ctx.fillStyle = NEON.yel; ctx.fillRect(dx, dy - 3, 1, 7); ctx.fillRect(dx - 1, dy - 2, 3, 5); ctx.fillRect(dx - 2, dy - 1, 5, 3);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(dx - 1, dy - 2, 1, 2); ctx.fillStyle = UIX.PAL.gold[2]; ctx.fillRect(dx, dy + 2, 2, 1); ctx.fillRect(dx, dy + 3, 1, 1);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) & 1 ? '#ffffff' : '#151026'; ctx.fillRect(bx + bw + 3 + i * 3, by + j * 3, 3, 3); }
 
   // --- Sol sütun ---
@@ -12575,39 +12918,39 @@ function drawHUD() {
   ctx.save(); ctx.translate(HUD_SOL, 0);
   const hudA = p.x-cam.x < (116+HUD_SOL)*HUDK && p.y-cam.y<160 ? .42 : 1; // TK-17: sütun HUDK kat geniş; sıkışık kombo ile alt kenar dünyada yine ≈ 165
   pixPanel(8,py,142,ph,'#ad9aff');
-  ptext(String(score).padStart(6,'0'),lx+126,ly+8,{sc:score<1000000?2:1,color:'#fff',align:'right'});
+  { const sTxt=String(score).padStart(6,'0'),sSc=score<1000000?2:1; ptext(sTxt,lx+126,ly+8,{sc:sSc,color:'#fff',align:'right'});
+    ctx.save();ctx.beginPath();ctx.rect(lx+20,ly+8,110,12);ctx.clip();ptext(sTxt,lx+126,ly+8,{sc:sSc,color:UIX.PAL.ice[1],align:'right',outline:false});ctx.restore(); }
   // Hız: ok göstergesi (aşırı hızda turuncu)
   const sf = clamp(Math.abs(p.vx) / (BASE_MAX_SPEED * C.overSpeedCap), 0, 1);
   const cs = SPR.chev, cy = ly+27; let hudBot = ly+51; // V29: AKIŞ bloğu bu satırın altına yerleşir
   if (cs && atlasOK) {
     const over = Math.abs(p.vx) > BASE_MAX_SPEED * 1.02, cw = cs[2], ch = cs[3];
     pixPanel(8,py+32,save.opt.assist?142:124,ch+22,'#ad9aff');
-    ctx.globalAlpha = 0.52 * hudA; spr('chev', lx, cy); ctx.globalAlpha = hudA;
+    ctx.globalAlpha = hudA; ctx.drawImage(UIX.chevrons(UIX.OFF, cw, ch), lx, cy);
     const lw = R(cw * sf);
-    if (lw > 0) { const s2 = SPR[over ? 'chevO' : sf > 0.6 ? 'chevY' : 'chev']; ctx.drawImage(atlasImg, s2[0], s2[1], lw, ch, lx, cy, lw, ch); }
-    ptext((SR_EN?'SPD':'HIZ'), lx + cw + 5, cy + 10, { color: over ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
-    if (save.opt.assist) ptext((SR_EN?'ASSIST':'YARDIM'), lx + 126, cy + 10, { color: '#4ade80', align: 'right', alpha: hudA }); // TK-20
+    if (lw > 0) ctx.drawImage(UIX.chevrons(over ? UIX.PAL.org : sf > 0.6 ? UIX.PAL.gold : UIX.PAL.cyan, cw, ch), 0, 0, lw, ch, lx, cy, lw, ch);
+    UIX.ribbon(ctx, (SR_EN?'SPD':'HIZ'), lx + cw + 4, cy + 7, over ? UIX.PAL.org : UIX.PAL.cyan, UIX.INK, true);
+    if (save.opt.assist) UIX.ribbon(ctx, (SR_EN?'ASSIST':'YARDIM'), lx + 108, cy + 7, UIX.PAL.green); // TK-20
     // Silah hazır göstergesi
     const am = p.ammo | 0, ready = p.gunCool <= 0 && am > 0, gy = cy + ch + 5;
-    ctx.save(); ctx.translate(lx + 22, gy + 4 - (ATK_ICON[atkKind()].length >> 1)); atkIcon(0, 0, (ready ? (p.muzzle > 0 ? 1 : 0.9) : 0.35) * hudA); ctx.restore();
+    { const rm = charRamp().map(UIX.hexOf); ctx.globalAlpha = hudA; UIX.icon(ctx, 'atk' + atkKind(), lx + 24, gy + 3, ready ? [rm[1], rm[2], rm[0]] : UIX.OFF); }
     ctx.globalAlpha = hudA; // V16: şarjör — dolu mermi parlak, dolmakta olan yarı dolu
     for (let k = 0; k < C.ammoMax; k++) {
       const bx = lx + 45 + k * 6;
-      ctx.fillStyle = '#0C0E16'; ctx.fillRect(bx, gy + 1, 4, 7);
-      if (k < am) { ctx.fillStyle = NEON.cyan; ctx.fillRect(bx, gy + 1, 4, 7); }
-      else if (k === am) { const f = clamp(1 - p.ammoT / (p.ammoT > C.ammoRegen ? C.ammoRegenDelay : C.ammoRegen), 0, 1); ctx.fillStyle = '#2a6a80'; ctx.fillRect(bx, gy + 8 - R(7 * f), 4, R(7 * f)); }
+      ctx.fillStyle = UIX.INK; ctx.fillRect(bx - 1, gy, 6, 9); ctx.fillStyle = '#2b2653'; ctx.fillRect(bx, gy + 1, 4, 7);
+      if (k < am) { const q = UIX.PAL.rose; ctx.fillStyle = q[1]; ctx.fillRect(bx, gy + 1, 4, 7); ctx.fillStyle = q[0]; ctx.fillRect(bx, gy + 1, 4, 1); ctx.fillRect(bx, gy + 1, 1, 4); ctx.fillStyle = q[2]; ctx.fillRect(bx, gy + 6, 4, 2); }
+      else if (k === am) { const f = clamp(1 - p.ammoT / (p.ammoT > C.ammoRegen ? C.ammoRegenDelay : C.ammoRegen), 0, 1); ctx.fillStyle = UIX.PAL.rose[2]; ctx.fillRect(bx, gy + 8 - R(7 * f), 4, R(7 * f)); }
     }
     { // V19: can
-      const hy=ly+5; hudBot=gy+9;
+      const hy=ly+5; hudBot=gy+13;
       if (p.hpFlash > 0) p.hpFlash = Math.max(0, p.hpFlash - 0.03);
 
       for (let k = 0; k < Math.max(C.maxHp, p.hp | 0); k++) { // V30: fazladan canlar altın renkte
-        const hx = lx + k * 10, full = k < (p.hp | 0), c = full ? (p.hpFlash > 0 && k === (p.hp | 0) - 1 ? '#ffffff' : k >= C.maxHp ? '#FBBF24' : '#F43F5E') : '#3a1a24';
-        ctx.fillStyle = '#0C0E16'; ctx.fillRect(hx - 1, hy - 1, 9, 8);
-        ctx.fillStyle = c; ctx.fillRect(hx, hy, 3, 2); ctx.fillRect(hx + 4, hy, 3, 2); ctx.fillRect(hx, hy + 2, 7, 2); ctx.fillRect(hx + 1, hy + 4, 5, 1); ctx.fillRect(hx + 2, hy + 5, 3, 1);
+        const hx = lx + k * 10, full = k < (p.hp | 0);
+        UIX.heart(ctx, hx, hy, !full ? UIX.OFF.slice(1) : p.hpFlash > 0 && k === (p.hp | 0) - 1 ? ['#ffffff', '#ffffff', '#ffffff'] : k >= C.maxHp ? UIX.PAL.gold : UIX.PAL.rose);
       }
     }
-    ptext(save.opt.autoFire ? (SR_EN?'AUTO':'OTO') : am <= 0 ? (SR_EN?'CHARGE':'ŞARJ') : '', lx + 47 + C.ammoMax * 6, gy + 2, { color: am <= 0 ? NEON.org : 'rgba(56,189,248,.85)', alpha: hudA });
+    { const at = save.opt.autoFire ? (SR_EN?'AUTO':'OTO') : am <= 0 ? (SR_EN?'CHARGE':'ŞARJ') : ''; if (at) UIX.ribbon(ctx, at, lx + 47 + C.ammoMax * 6, gy + 1, am <= 0 ? UIX.PAL.org : UIX.PAL.rose, UIX.INK, true); }
   }
   ctx.globalAlpha = hudA;
 
@@ -12646,8 +12989,8 @@ function drawHUD() {
     } else if (p.superReady) {
       const on = Math.sin(time * 10) > -0.2;
       pixPanel(sx, sy, rightWidth, 24, on ? GOLD : '#7a5a10');
-      ptext((SR_EN?'SUPER READY':'SÜPER HAZIR'), sx + 56, sy + 7, { color: on ? GOLD : '#b8902a', align: 'center' });
-      ptext(isTouch ? (SR_EN?'TAP THE BUTTON':'DÜĞMEYE DOKUN') : 'SHIFT / E', sx + 56, sy + 17, { color: '#fff3c4', align: 'center', outline: false });
+      UIX.ribbon(ctx, (SR_EN?'SUPER READY':'SÜPER HAZIR'), sx + 56, sy + 4, on ? UIX.PAL.gold : ['#c99a3a', '#a87720', '#7a4a1c', '#4a2418']);
+      ptext(isTouch ? (SR_EN?'TAP THE BUTTON':'DÜĞMEYE DOKUN') : 'SHIFT / E', sx + 56, sy + 16, { color: '#fff6d8', align: 'center' });
     } else {
       drawCoreHUD(sx, sy);
     }
@@ -12878,9 +13221,8 @@ function drawTip() {
   if(a<=0)return;
   const {x,w,h,rows}=tipLayout(VW),y=R(54+HUD_TOP-(1-a)*10);
   ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(24,27,40,.88)';ctx.fillRect(x,y,w,h);
-  ctx.fillStyle=NEON.yel;ctx.fillRect(x,y,w,1);ctx.fillRect(x,y+h-1,w,1);ctx.fillRect(x,y,2,h);
-  rows.forEach((line,i)=>ptext(line,x+w/2+1,y+11+i*11,{color:'#E2E8F0',align:'center',alpha:a}));
+  pixPanel(x,y,w,h,NEON.yel);
+  rows.forEach((line,i)=>ptext(line,x+w/2+1,y+10+i*11,{color:'#fff6d8',align:'center',alpha:a}));
   ctx.globalAlpha = 1;
 }
 
@@ -13143,8 +13485,8 @@ function drawPickups() {
 function drawHudExtras(py, ph) {
   if (combo.count > 0 && state === 'play') {
     const tf = clamp(combo.timer / C.comboTimeout, 0, 1), full = hudPW()-6, w = R(full * tf);
-    ctx.fillStyle = '#0C0E16'; ctx.fillRect(11, py + ph, full, 3);
-    ctx.fillStyle = tf > 0.5 ? NEON.cyan : tf > 0.25 ? NEON.yel : NEON.org; ctx.fillRect(R((VW-w)/2), py + ph, w, 2);
+    ctx.fillStyle = UIX.INK; ctx.fillRect(R((VW-full)/2)-1, py + ph + 1, full+2, 4);
+    ctx.fillStyle = tf > 0.5 ? NEON.cyan : tf > 0.25 ? NEON.yel : NEON.org; ctx.fillRect(R((VW-w)/2), py + ph + 2, w, 2);
   }
   const ry = py+ph+40;
   const chipLabel=mode==='stage' ? chipsGot+'/'+chipsTotal : String(chipsGot);
