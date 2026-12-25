@@ -2350,7 +2350,7 @@ function drawBossThumb(){
 }
 setInterval(()=>{if(nxOpen)nxPortraits();else if(state==='menu'&&!menuPanel)drawBossThumb()},100)
 function nxReset(){
- boss.st='none'
+ boss.st='none';bxReset()
  nRun={bots:[],trace:[],done:false,fighting:false,arena:false}
 }
 function buildFinalArena(){
@@ -2393,24 +2393,9 @@ function nxTick(dt){
   const guard=nRun.guard
   if(nRun.phaseFxT>0)nRun.phaseFxT=Math.max(0,nRun.phaseFxT-dt)
   // TK-18: giriş — saldırı döngüsü başlamaz (saat ilerlemez), oyuncu hasar almaz, kontrol serbest
-  if(boss.introT>0){boss.introT=Math.max(0,boss.introT-dt);p.invuln=Math.max(p.invuln,.25);guard.cv=Math.max(0,guard.cv-dt);return}
-  nRun.clock+=dt*(nRun.phase2?3/BOSS_P2_CYCLE:1) // TK-18: faz 2'de döngü 3 s → 2,6 s (tüm evre eşikleri aynı oranda kısalır; uyarı 1,12 → 0,97 s)
-  const phase=Math.floor(nRun.clock/3),s=nRun.clock%3
-  guard.cv=Math.max(0,guard.cv-dt)
-  guard.x=nRun.left+220+Math.sin(nRun.clock*.94)*(65+nxChapter()*9)
-  guard.y=nRun.base-31-(nxChapter()===3?24:10)*(1-Math.cos(nRun.clock*2.1))
-
- nRun.phase=phase;nRun.kind=nxChapter()===4?[0,2,3,1][phase%4]:nRun.phase2&&(phase-nRun.p2Phase)%2===1?(nxChapter()+1)%4:nxChapter() // TK-18: faz 2'de sıradaki tür dönüşümlü (Boş Taç zaten dönüşümlü)
-  if(!nRun.target||s<.85)nRun.target=clamp(p.x,nRun.left+20,nRun.left+385); // TK-03: sol duvardaki (sol-10) oyuncuya da ulaşır
-  nRun.wave=nRun.left+465-(s-1.12)*320;
-  let danger=s>1.12&&s<2.65;
-  const py=p.y-nRun.base;  let zone=nRun.kind===0?Math.abs(p.x-nRun.wave)<21&&py>-34:nRun.kind===1?py>-15&&s<1.72:nRun.kind===2?Math.abs(p.x-nRun.target)<36&&s<1.68:Math.abs(p.x-nRun.wave)<29&&Math.abs(py-21-(-64+Math.sin(s*5)*39))<31
-  if(danger&&zone&&nRun.taken!==phase){nRun.taken=phase;nxHit(p.x+5)}
-  if(nRun.kind===3&&phase===1&&!nRun.lift){p.superReady=true;nRun.lift=true;nxMsg((SR_EN?'SUPER FLIGHT  •  E':'SÜPER UÇUŞ  •  E'))}
-  // TK-03: saldırı evrelerine boss sesleri — döngü başına her biri en fazla bir kez
-  if(nRun.phase!==nRun.oldPhase){nRun.oldPhase=nRun.phase;nRun.cue=0;Sfx.bossWarn(2)}
-  if(s>=.82&&!(nRun.cue&1)){nRun.cue|=1;Sfx.bossCharge()}
-  if(s>=1.12&&!(nRun.cue&2)){nRun.cue|=2;Sfx.bossBeam()}
+  if(boss.introT>0){boss.introT=Math.max(0,boss.introT-dt);p.invuln=Math.max(p.invuln,.25);guard.cv=Math.max(0,guard.cv-dt);bxIntro(dt);return}
+  nRun.clock+=dt
+  bxTick(dt)
   return
  }
 
@@ -2910,119 +2895,6 @@ function nxBot(g,id,t,dir,flash=0,scale=1,mode='idle',region=state==='play'?runL
  g.restore()
 }
 
-// Sadece çizim durumu. Her sütun bir hareket karesi, satırlar uyarı, Sanayi ve tehlike.
-const nxSignalSheets=[];
-let nxSignalGuard=null, nxSignalPhase=-1, nxSignalFlash=0;
-function nxSignalSheet(k,w,h){
- const atlas=cacheCanvas();
- atlas.width=w*4;atlas.height=h*3;
- const g=atlas.getContext('2d'), ink='#0B0C23', white='#FFFFFF';
- const fill=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
- function border(d,c,size,dashed=false){
-  const step=dashed?11:Math.max(w,h);
-  const width=w-2*d,height=h-2*d;
-  for(let i=0;i<width;i+=step){
-   const n=Math.min(width-i,dashed?7:width);
-   fill(d+i,d,n,size,c);fill(d+i,h-d-size,n,size,c);
-  }
-  for(let i=0;i<height;i+=step){
-   const n=Math.min(height-i,dashed?7:height);
-   fill(d,d+i,size,n,c);fill(w-d-size,d+i,size,n,c);
-  }
- }
- for(let row=0;row<3;row++)for(let f=0;f<4;f++){
-  g.setTransform(1,0,0,1,w*f,h*row);
-  const hot=row===2, furnace=row===1;
-  const color=hot?'#FF3B3B':'#FFB020', light=furnace||hot?white:color;
-  fill(0,0,w,h,hot?(k===2?'#ff3b3b99':'#ff3b3be0'):'#0b0c238c');
-  if(k===1){
-   // Isı kıvrımları yalnızca 15 piksellik eşik içinde kalır.
-   for(let x=8;x<w-5;x+=14){
-    for(let j=0;j<7;j++){
-     const a=x+R(2*Math.sin(j*.85+f*1.57));
-     fill(a-1,10-j,4,1,ink);fill(a,10-j,2,1,light);
-    }
-    fill(x-3,11,7,1,color);
-   }
-  }else if(k===2){
-   for(let y=9;y<h-12;y+=18){
-    fill(6,y,8,2,light);fill(w-14,y,8,2,light);
-    for(let j=0;j<6;j++){
-     fill(27+j,y+j,3,2,light);fill(42-j,y+j,3,2,light);
-    }
-   }
-   fill(35,4,2,h-8,hot?white:'#FFB02088');
-   if(hot)for(let y=6+f*4;y<h-14;y+=16)fill(19,y,34,2,'#ffffff66');
-  }else{
-   // Perçinli levha ve hareketli oklar saldırı sınırının içinde.
-   const cy=h>>1;
-   for(const y of [2,h-7]){
-    fill(2,y,w-4,5,ink);
-    for(let j=0;j<4;j++)for(let x=4;x<w-8;x+=8)fill(x+3-j,y+j,4,1,'#ffca42');
-   }
-   fill(3,7,w-6,h-14,hot?'#b61035':'#341939');
-   fill(4,7,w-8,1,hot?'#ff7572':'#995261');
-   for(let x of [4,w-6])for(let y of [9,h-11])fill(x,y,2,2,'#dcd5ff');
-   for(let n=0;n<(k===0?2:3);n++)for(let j=-6;j<=6;j++){
-    const x=8+n*9+Math.abs(j)-(f%2);
-    fill(x-1,cy+j+1,6,1,ink);
-    fill(x,cy+j,4,1,hot?white:'#ffca42');
-   }
-   fill(w-12,cy-6,4,8,white);fill(w-12,cy+4,4,3,white);
-  }
-  if(hot){border(0,color,1);border(1,white,1)}
-  else{
-   border(0,ink,furnace?4:1);
-   border(furnace?2:1,light,2,true);
-  }
- }
- return atlas;
-}
-function nxDrawSignal(g,run,Y,k,s,hot,industrial,still){
- if(k==null || s>=2.65 || (k===1&&s>=1.72) || (k===2&&s>=1.68))return;
- const w=k===0?42:k===1?426:k===2?72:58;
- const h=k===0?34:k===1?15:k===2?375:62;
- const wave=hot?run.wave:run.left+465;
- const x=R(k===1?run.left-10:k===2?run.target-36:wave-w/2);
- // nxTick, sinüs testinde py - 21 kullanır. Sınırları oyuncunun ayak koordinatına çevir.
- const y=R((k===3?-64+Math.sin((hot?s:1.12)*5)*39+21-31:-h)-Y);
- const sheet=nxSignalSheets[k]||(nxSignalSheets[k]=nxSignalSheet(k,w,h));
- const frame=still?0:Math.floor(s*12)%4;
- const pulse=still?1:.5+.5*Math.cos(s*2*Math.PI/.8);
- const row=hot?2:industrial?1:0;
- const phase=Math.floor(run.clock/3);
- if(!hot){nxSignalPhase=-1;nxSignalFlash=0}
- else if(nxSignalGuard!==run.guard || nxSignalPhase!==phase){
-  nxSignalGuard=run.guard;nxSignalPhase=phase;nxSignalFlash=still?0:2;
- }
- g.save();
- g.imageSmoothingEnabled=false;
- g.globalAlpha=hot||industrial?1:.65+.35*pulse;
- g.drawImage(sheet,frame*w,row*h,w,h,x,y,w,h);
- if(industrial&&!hot&&!still){
-  g.globalAlpha=.82*(1-pulse);
-  g.drawImage(sheet,frame*w+2,2,w-4,h-4,x+2,y+2,w-4,h-4);
- }
- g.globalAlpha=1;
- if(k===2){
-  const scan=still?h-48:5+R((h-12)*(hot?(s-1.12)/.56:s/1.12));
-  g.fillStyle='#FFFFFF';g.fillRect(x+4,y+scan,w-8,2);
-  if(!hot&&s>=.85){
-   // Kilitlenince iki yandaki beyaz mandallar kapanır.
-   for(let side=0;side<2;side++){
-    const a=x+(side?w-17:5);
-    g.fillRect(a,y+h-48,12,3);g.fillRect(a,y+h-28,12,3);
-    g.fillRect(a+(side?9:0),y+h-45,3,17);
-   }
-  }
- }
- if(hot&&nxSignalFlash>0){
-  if(!still&&!flashOn()){g.fillStyle='#ffffffbc';g.fillRect(x,y,w,h)} // TK-20: flaş azaltmada beyaz flaş yok
-  nxSignalFlash--;
- }
- g.restore();
-}
-
 function nxWorldDraw(){
  if(!nRun.arena||nRun.done||p.x<nRun.left-VW-150)return
  const g=ctx,Y=cam.y-nRun.base
@@ -3045,14 +2917,7 @@ function nxWorldDraw(){
    rect(x+4,-36,3,36,c)
  }
 
- if(nRun.arena&&!nRun.done&&p.x>nRun.left-VW-150){
- let x=nRun.left+435, k=nRun.kind,s=(nRun.clock||0)%3,h=s>1.12&&s<2.65;
-
- if(nRun.fighting&&!(boss.introT>0)){ // TK-18: girişte saldırı işareti yok
-  const industrial=nxChapter()===1 || runLook===1;
-  nxDrawSignal(g,nRun,Y,k,s,h,industrial,reduced.matches);
- }
- }
+ if(nRun.fighting&&BX.on)bxWorldDraw(g)
  g.restore()
 }
 // Arena süsleri yalnızca çizim kamerasını izler.
@@ -3225,7 +3090,7 @@ function drawBossPhaseFx(g, k, info) {
   if (k <= 0 || k >= 1) return;
   const {reduced, color} = info;
   const d = reduced ? 7 : R(16*(1-(1-k)**2));
-  const y = R(HUD_TOP)+21+R(86*HUDK); // TK-17: HUDK ile panel altı · tasarımda +61 / sağ üst: oyunun sağ HUD'u (SÜPER, parçacık) ile çakışıyordu → can panelinin (y ≤ +86) altına, ortaya
+  const y = R(HUD_TOP)+30+R(86*HUDK); // TK-17: HUDK ile panel altı · tasarımda +61 / sağ üst: oyunun sağ HUD'u (SÜPER, parçacık) ile çakışıyordu → can panelinin (y ≤ +86) altına, ortaya
   g.save();
   try {
     g.imageSmoothingEnabled = false;
@@ -3245,7 +3110,7 @@ function drawBossPhaseFx(g, k, info) {
     box(fx+4,y+17,96,2,color);
     box(fx-4,y-13,4,26,color);
     box(fx+104,y-13,4,26,color);
-    ptext((SR_EN?'PHASE 2':'FAZ 2'),fx+52,y,{align:'center',sc:3,color:'#F8FAFC'});
+    ptext((SR_EN?'PHASE ':'FAZ ')+(BX.ph+1),fx+52,y,{align:'center',sc:3,color:'#F8FAFC'});
   } finally { g.restore(); }
 }
 function stageBot(o){
@@ -3253,76 +3118,489 @@ function stageBot(o){
  Object.assign(o,{type:'neon',spawned:true,hp:1,vx:0,vy:0,t:0,rot:0,flash:0,w:24,h:20,dead:false})
  enemies.push(o)
 }
-// TK-25: boss'a karşı ateş zırhı — ortalama her N ateş isabetinde 1 hasar (STOMP / SUPER / atılma / süpürme etkilenmez).
-// Boss başına; sıra nxChapter(): Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası, Boş Taç. Ondalık N birikerek
-// uygulanır (2.5 → isabetler 3,2,3,2…). HP'si yüksek bosslarda N biraz düşük: aksi halde savaş 35 s'yi aşıyor.
-const BOSS_FIRE_ARMOR=[3,2.75,2.75,2.5,2.5]
 function enterDuel(){
- const n=nxChapter(), hp=[8,10,12,14,16][n]
+ const n=nxChapter(), hp=BX_DEF[n].can.reduce((a,v)=>a+v,0) // can: fazların toplamı
+ if(p.sup){p.sup=null;ANI.supEndT=time;p.vx=120;p.vy=0;p.superReady=true} // süperle girilirse hak yanmaz
  nRun.fighting=true;nRun.clock=0;boss.st='fight';p.invuln=1;enemyTimer=100;scrolling=false
  enemies.length=mines.length=ebullets.length=bullets.length=0;p.lock=null;refillAmmo();p.gunCool=0
  for(const o of nRun.bots)o.dead=true
  texts.length=0;nRun.light=0
  if(p.highest<C.goalFloor)score+=(C.goalFloor-p.highest)*C.pointsPerFloor
  p.highest=p.lastFloor=C.goalFloor
- cam.tx=goalPlat.x-20
+ cam.tx=nRun.left-bxPad()
  for(const q of encounters)q.done=true
  for(const q of rhinoPens)q.rhinoDone=true
- nRun.guard={id:8+n,type:'guardian',elite:null,cv:0,dead:false,x:nRun.left+225,y:nRun.base-34,w:59,h:58,t:0,vx:0,vy:0,rot:0,flash:0,hp,maxHP:hp}
+ nRun.guard={id:8+n,type:'guardian',elite:null,cv:0,dead:false,x:nRun.left+350,y:nRun.base-330,w:59,h:58,t:0,vx:0,vy:0,rot:0,flash:0,hp,maxHP:hp}
  enemies.push(nRun.guard)
+ bxStart(n,nRun.guard)
  // TK-18: giriş anı — boss başına ilk karşılaşmada 1,5 s, sonra 0,6 s
  const first=!((save.bossSeen|0)>>n&1)
  boss.introT=boss.introDur=first?BOSS_INTRO[0]:BOSS_INTRO[1];boss.introFirst=first
  if(first){save.bossSeen=(save.bossSeen|0)|1<<n;persist()}
- nRun.phase2=false;nRun.phaseFxT=0;nRun.p2Phase=0;nRun.kind=n===4?0:n
+ nRun.phase2=false;nRun.phaseFxT=0
  Sfx.bossIntro()
 }
-const BOSS_INTRO=[1.5,.6],BOSS_P2_CYCLE=2.6,BOSS_P2_FX=.4 // TK-18
+const BOSS_INTRO=[1.5,.75],BOSS_P2_FX=1.1 // TK-18
 const bossInfo=()=>({name:bossName(),chapter:nxChapter(),color:nxColor[nxChapter()],first:!!boss.introFirst,reduced:reduced.matches||save.opt.shake===2||!!save.opt.flash,shake:save.opt.shake|0})
+/* =====================================================================
+   BOSS REVİZYONU — alternatif boss savaşları
+   · Saldırı boss'un kendi hareketinden çıkar: hazırlık → saldırı → toparlanma (vurma penceresi).
+   · Savunma: ZIRH kırılınca boss 2,8 sn KIRILDI durumuna düşer; asıl can o pencerede gider.
+   · Can fazlara bölünür: vuruş fazın sınırını aşamaz, faz atlanamaz. Yeni fazda yeni saldırı + bir can kalbi.
+   · Saldırılar karıştırılmış desteden çekilir; aynı saldırı üst üste gelmez.
+   · Renk dili: sarı = uyarı, kırmızı kenar = tehlike, camgöbeği = karşılanabilir / yansıtılabilir.
+   Koordinatlar arenaya göredir: x 0…BX_W (nRun.left), y zeminden yukarı eksi (nRun.base).
+   ===================================================================== */
+const BX_W=480,BX_MID=240,BX_GY=-31;
+const BX_PL=[[44,-67],[205,-105],[366,-67]]; // buildFinalArena platformları (x, y); genişlik 96
+const bxT=(tr,en)=>SR_EN?en:tr;
+// Vuruş başına [zırhtan düşen, zırhlıyken can, KIRILDI iken can]
+const BX_DMG={ATES:[1,0,1],SOK:[1,0,1],DASH:[2,1,2],SUPUR:[2,1,2],STOMP:[3,1,3],YANSIT:[3,1,2],SUPER:[99,3,5]};
+const BX_PARRY=6,BX_BREAK=2.8;
+// can / zırh: faz başına. hiz: hazırlık ve ara süre çarpanı. deste: [saldırı, tekrar]; fazın ilk turu yazılan sırayla gelir.
+const BX_DEF=[
+ {fly:0,can:[6,8],zirh:[5,6],hiz:[1,.86],deste:[[['kuyruk',1],['hucum',1],['suru',4]],[['tac',2],['hucum',2],['kuyruk',2],['suru',6]]]},
+ {fly:0,can:[8,10],zirh:[6,7],hiz:[1,.88],deste:[[['kor',3],['isi',0],['nefes',0]],[['patlama',1],['nefes',1],['kor',5],['isi',1]]]},
+ {fly:1,can:[10,14],zirh:[8,9],hiz:[1,.88],deste:[[['tarama',3],['yelpaze',1],['perde',2]],[['halka',2],['perde',3],['tarama',5],['yelpaze',2]]]},
+ {fly:1,can:[16,20],zirh:[11,13],hiz:[1,.88],deste:[[['dalis',1],['yildirim',2],['ruzgar',2]],[['firtina',3],['dalis',2],['yildirim',3],['ruzgar',3]]]},
+ {fly:1,can:[14,16,18],zirh:[12,14,16],hiz:[1,.9,.82],deste:[[['hukum',2],['kirik',1],['yelpaze',1]],[['perde',2],['hukum',3],['isi',0],['kirik',2]],[['cekim',1],['hukum',4],['yildirim',3],['halka',2],['kirik',2]]]},
+];
+const BX_OWN={kuyruk:0,hucum:0,suru:0,tac:0,kor:1,isi:1,nefes:1,patlama:1,tarama:2,yelpaze:2,perde:2,halka:2,dalis:3,yildirim:3,ruzgar:3,firtina:3,hukum:4,kirik:4,cekim:4};
+const BX={on:false,haz:[],arm:0,armMax:1,brk:0,inv:0,body:false,pry:false,ph:0};
+const bxPx=()=>p.x-nRun.left,bxPy=()=>p.y-nRun.base;
+const bxFloor=(ph=BX.ph)=>BX.d.can.slice(ph+1).reduce((a,v)=>a+v,0); // bu fazın bittiği toplam can
+const bxW=(t)=>Math.max(.3,t*BX.sp);
+const bxPad=()=>clamp(Math.round((VW-BX_W)/2)-5,40,120); // arena ekranda ortalı
+
+function bxReset(){Object.assign(BX,{on:false,haz:[],body:false,pry:false,gen:null,wind:null,brk:0,inv:0})}
+function bxStart(n,e){
+ const d=BX_DEF[n];
+ Object.assign(BX,{on:true,n,d,e,ph:0,sp:d.hiz[0],arm:d.zirh[0],armMax:d.zirh[0],armFx:0,brk:0,inv:0,t:0,gen:null,wait:.35,tw:null,
+  px:350,py:-330,rx:350,ry:-330,bob:0,haz:[],body:false,pry:false,tell:0,tellD:1,tellPry:false,msg:null,lab:'',bag:[],last:'',
+  chain:0,chainT:-9,camp:0,rot:0,sx:1,sy:1,alpha:1,face:0,trail:[],wind:null,path:null,lane:null,parN:0,brkN:0,warnT:0,sideN:0});
+ bxMoveTo(350,d.fly?-100:BX_GY,.5,'in');BX.landed=false;
+}
+/* ---------- Boss hareketi ---------- */
+function bxMoveTo(x,y,T,k='io',fn=null){BX.tw={x0:BX.px,y0:BX.py,x1:x,y1:y,t:0,T,k,fn};return T}
+function bxMotion(dt){
+ const b=BX,w=b.tw;
+ if(w){
+  w.t+=dt;const q=clamp(w.t/w.T,0,1),k=w.k==='in'?q*q:w.k==='out'?1-(1-q)*(1-q):w.k==='lin'?q:q*q*(3-2*q);
+  if(w.fn)[b.px,b.py]=w.fn(k);else{b.px=lerp(w.x0,w.x1,k);b.py=lerp(w.y0,w.y1,k)}
+  if(q>=1)b.tw=null
+ }
+ b.bob+=(((b.d.fly&&!b.body&&!(b.brk>0)&&!b.tw)?1:0)-b.bob)*Math.min(1,dt*6);
+ b.rx=b.px;b.ry=b.py+Math.sin(b.t*2.6)*7*b.bob;
+ b.e.x=nRun.left+b.rx;b.e.y=nRun.base+b.ry;
+ const s=1-Math.exp(-13*dt);b.sx+=(1-b.sx)*s;b.sy+=(1-b.sy)*s;
+ const rt=b.brk>0?.16*Math.sin(b.t*5):b.body&&b.vis!=='dik'?clamp((b.tw?b.tw.x1-b.tw.x0:0)/900,-.34,.34):0;b.rot+=(rt-b.rot)*Math.min(1,dt*12);
+ if(b.body){b.trail.push([b.rx,b.ry]);if(b.trail.length>5)b.trail.shift()}else if(b.trail.length)b.trail.shift();
+}
+function bxSlam(pow=5){
+ const b=BX;b.sx=1.32;b.sy=.7;addShake(pow);Sfx.stompLand(pow>5);buzz(20);
+ for(let i=0;i<14;i++){const d=i%2?1:-1;dust(nRun.left+b.px+d*rand(8,30),nRun.base,d*rand(90,380),rand(-120,-20),.45)}
+}
+/* ---------- Tehlike alanları ---------- */
+function bxZone(skin,x,y,w,h,warn,on,o){const z={k:'alan',skin,x,y,w,h,warn,on,t:0,lab:BX.lab,...o};BX.haz.push(z);return z}
+function bxWave(skin,x,vx,o){const z={k:'dalga',skin,x:x-13,y:-24,w:26,h:24,vx,warn:0,on:6,t:0,lab:BX.lab,...o};BX.haz.push(z);return z}
+function bxBlast(x,y,r,warn,o){const z={k:'halka',x,y,r,warn,on:.2,t:0,lab:BX.lab,...o};BX.haz.push(z);return z}
+function bxMark(x,T){BX.haz.push({k:'isaret',x,y:0,warn:T,on:0,t:0})}
+function bxShot(kind,x,y,vx,vy,o){const s={x:nRun.left+x,y:nRun.base+y,vx,vy,life:5,src:BX.e,bx:kind,t:0,y0:nRun.base+y,lab:BX.lab,...o};ebullets.push(s);return s}
+function bxClear(){BX.haz.length=0;for(const s of ebullets)s.life=0;BX.wind=null;BX.path=BX.lane=null;BX.body=BX.pry=false;BX.tell=0;BX.vis=''}
+function bxHurt(x,lab){if(lab)BX.hitLab=lab;nxHit(nRun.left+x);BX.hitLab=''}
+function bxHazards(dt){
+ const b=BX,x0=bxPx()-8,x1=bxPx()+8,y0=bxPy()-28,y1=bxPy()-1;
+ for(let i=b.haz.length-1;i>=0;i--){
+  const z=b.haz[i];z.t+=dt;
+  if(z.follow){z.x=b.rx;z.y=b.ry}
+  const hot=z.t>=z.warn&&z.t<z.warn+z.on;
+  if(z.t>=z.warn+z.on||((z.k==='dalga'||z.k==='perde')&&(z.x<-90||z.x>BX_W+90))){b.haz.splice(i,1);continue}
+  if(hot&&!z.fired){z.fired=true;if(z.k==='halka'){addShake(6);Sfx.mineBoom();ring(nRun.left+z.x,nRun.base+z.y,20,z.r,z.follow?'#cfe0ff':'#ffb35d',.3)}else if(z.k==='alan'&&!z.quiet){Sfx.laserFire();addShake(2)}}
+  if(z.vx&&hot)z.x+=z.vx*dt;
+  if(!hot)continue;
+  let hit=false;
+  if(z.k==='alan'||z.k==='dalga')hit=x1>z.x&&x0<z.x+z.w&&y1>z.y&&y0<z.y+z.h;
+  else if(z.k==='perde')hit=x1>z.x&&x0<z.x+z.w&&(y0<z.gap[0]||y1>z.gap[1]);
+  else if(z.k==='halka'){const dx=bxPx()-z.x,dy=bxPy()-15-z.y;hit=dx*dx+dy*dy<(z.r+4)*(z.r+4)}
+  if(hit){bxHurt(z.k==='halka'?z.x:z.vx?z.x+z.w/2-Math.sign(z.vx)*6:bxPx()+5,z.lab);if(state!=='play')return}
+ }
+}
+function bxShots(dt){
+ for(const s of ebullets){
+  if(!s.bx||s.refl||s.life<=0)continue;s.t+=dt;
+  if(s.g)s.vy+=s.g*dt;
+  if(s.bx==='kor'&&s.vy>0&&s.y>=nRun.base-8){
+   s.life=0;const x=s.x-nRun.left;for(let i=0;i<8;i++)spark(s.x,nRun.base-4,rand(-140,140),rand(-220,-40),i%2?'#ffd25a':'#ff6a2b');
+   bxZone('isi',x-21,-15,42,15,0,1.15,{quiet:1,lab:s.lab});Sfx.bump()
+  }else if(s.bx==='fare')s.y=nRun.base-9-Math.abs(Math.sin(s.t*13))*5;
+  else if(s.bx==='top'&&s.amp)s.y=s.y0+Math.sin(s.t*4.2+s.pz)*s.amp;
+ }
+}
+/* ---------- Saldırılar: her biri bir üreteç; yield = bekleme süresi ---------- */
+function bxSay(k,tr,en,tr2,en2,pry=0){const b=BX;b.lab=bxT(tr,en);b.msg={t:bxT(tr2,en2),pry};
+ const cal=BX_OWN[k]!==b.n;popText((cal?bxT('ÇALINTI: ','STOLEN: '):'')+b.lab,{world:true,x:clamp(b.e.x,cam.x+70,cam.x+VW-190),y:b.ry<-72?b.e.y+54:b.e.y-62,vy:b.ry<-72?10:-14,size:11,life:1,color:pry?'#7cf3ff':'#ffd98a'})}
+function* bxTell(T,pry=false){const b=BX;b.tell=b.tellD=bxW(T);b.tellPry=pry;Sfx.bxTell(pry);b.sx=.86;b.sy=1.16;yield b.tellD}
+function* bxSide(T=.75){const x=bxPx()<BX_MID?430:50;if(Math.abs(BX.px-x)>30)yield bxMoveTo(x,BX.py,bxW(T))} // oyuncunun karşı ucuna geç
+function* bxTeleport(x,y){const b=BX;for(let i=0;i<10;i++)spark(b.e.x,b.e.y,rand(-200,200),rand(-200,200),'#ff91e2');b.alpha=.25;b.inv=Math.max(b.inv,.2);yield .12;
+ b.px=x;b.py=y;b.tw=null;b.trail.length=0;bxMotion(0);ring(b.e.x,b.e.y,6,44,'#ff91e2',.25);b.alpha=1;yield .06}
+const BX_ATK={
+ // --- FARE KRAL: zıplama, karşılama, sürüyü süpürme ---
+ *kuyruk(n){
+  const b=BX;bxSay('kuyruk','KUYRUK DALGASI','TAIL WAVE','DALGANIN ÜSTÜNDEN ZIPLA','JUMP OVER THE WAVE');
+  for(let i=0;i<n;i++){
+   yield* bxTell(i?.42:.62);yield bxMoveTo(b.px,BX_GY-36,.13,'out');yield bxMoveTo(b.px,BX_GY,.09,'in');bxSlam();
+   for(const d of [-1,1])bxWave('kuyruk',b.px+d*34,d*(290+20*b.ph));
+  }
+  yield 1
+ },
+ *hucum(n){
+  const b=BX;
+  for(let i=0;i<n;i++){
+   const s=b.px<BX_MID?1:-1,x0=s>0?34:446,x1=s>0?446:34;
+   if(Math.abs(b.px-x0)>8)yield bxMoveTo(x0,BX_GY,bxW(.4));
+   bxSay('hucum','HÜCUM','CHARGE','ATLA YA DA ATILIP KARŞILA','JUMP OR DASH TO PARRY',1);
+   b.face=s;b.lane={x0,x1};yield* bxTell(i?.52:.78,true);b.lane=null;
+   b.body=b.pry=true;const T=Math.abs(x1-x0)/(470+30*b.ph);bxMoveTo(x1,BX_GY,T,'lin');Sfx.dash();
+   for(let t=0;t<T;t+=.06){dust(b.e.x-s*24,nRun.base,-s*rand(60,200),rand(-90,-20),.35);yield Math.min(.06,T-t)}
+   b.body=b.pry=false;b.face=0;addShake(4);Sfx.bump();b.sx=.7;b.sy=1.2;yield i<n-1?.3:1.15
+  }
+ },
+ *suru(n){
+  const b=BX;yield* bxSide();bxSay('suru','FARE SÜRÜSÜ','RAT SWARM','SÜPÜR YA DA ATILIP YANSIT','SWEEP OR DASH TO REFLECT',1);
+  yield* bxTell(.6,true);const s0=Math.random()<.5?1:-1;
+  for(let i=0;i<n;i++){const s=(b.ph&&i%2)?-s0:s0;bxShot('fare',s>0?-8:BX_W+8,-9,s*(205+15*b.ph),0,{life:4});Sfx.bump();yield bxW(b.ph?.52:.5)}
+  yield 1
+ },
+ *tac(n){
+  const b=BX;
+  for(let i=0;i<n;i++){
+   bxSay('tac','TAÇ SIÇRAYIŞI','CROWN LEAP','GÖLGEDEN KAÇ, SONRA ZIPLA','LEAVE THE SHADOW, THEN JUMP');
+   yield* bxTell(.42);yield bxMoveTo(b.px,-370,.3,'in');b.inv=Math.max(b.inv,1.2);
+   const z=bxZone('golge',bxPx()-44,-250,88,250,bxW(1.1),.14,{quiet:1});
+   while(z.t<z.warn-.4){const d=clamp(clamp(bxPx(),44,BX_W-44)-44-z.x,-14,14);z.x+=d;yield .05}
+   yield Math.max(.02,z.warn-z.t-.1);b.px=z.x+44;b.vis='dik';b.body=true;b.inv=0;bxMoveTo(b.px,BX_GY,.13,'in');yield .13;b.body=false;b.vis='';bxSlam(8);
+   for(const d of [-1,1])bxWave('kuyruk',b.px+d*34,d*265);yield i<n-1?.75:1.25
+  }
+ },
+ // --- ANA FIRIN: zemin / platform yüksekliği ---
+ *kor(n){
+  const b=BX;yield* bxSide();bxSay('kor','KOR YAĞMURU','EMBER RAIN','İŞARETTEN ÇEKİL','LEAVE THE MARKED SPOTS');yield* bxTell(.58);
+  const X=bxPx(),off=[0,-92,92,-176,176];
+  for(let i=0;i<n;i++){const T=1,tx=clamp(X+off[i%5]+rand(-12,12),14,BX_W-14),y0=b.ry-34,g=900;bxMark(tx,T);
+   bxShot('kor',b.px,y0,(tx-b.px)/T,(-6-y0-.5*g*T*T)/T,{g});b.sy=.86;b.sx=1.12;Sfx.shot();yield .15}
+  yield 1.7
+ },
+ *isi(p2){
+  const b=BX;bxSay('isi','ZEMİN ISINIYOR','THE FLOOR HEATS UP','PLATFORMA ÇIK','GET ON A PLATFORM');yield* bxTell(.25);
+  const w=bxW(1.12),on=1.05;bxZone('isi',-30,-14,BX_W+60,14,w,on);
+  if(p2){const k=(Math.random()*3)|0,q=BX_PL[k];bxZone('isi',q[0],q[1]-14,96,14,w,on,{quiet:1})} // bir platform da kızar: sönük olanı seç
+  yield w+on+.75
+ },
+ *nefes(p2){
+  const b=BX;yield* bxSide();bxSay('nefes','ALEV NEFESİ','FLAME BREATH','YERDE KAL','STAY ON THE GROUND');const s=b.px<BX_MID?1:-1;b.face=s;
+  yield* bxTell(.3);const w=bxW(.8),x=s>0?b.px+26:-30,W=s>0?BX_W+30-x:b.px-26-x;bxZone('alev',x,-164,W,102,w,.9,{dir:s});yield w+.9;b.face=0;
+  if(p2){yield .1;yield* BX_ATK.isi(0)}else yield 1.15
+ },
+ *patlama(){
+  const b=BX;yield bxMoveTo(BX_MID,BX_GY,bxW(.7));bxSay('patlama','BUHAR PATLAMASI','STEAM BURST','UZAKLAŞ, İŞARETLERE BASMA','BACK OFF, AVOID THE MARKS');
+  yield* bxTell(.2);const w=bxW(.95);bxBlast(BX_MID,BX_GY,150,w);yield w+.1;
+  for(const tx of [22,92,388,458]){const T=.95,y0=-60,g=900;bxMark(tx,T);bxShot('kor',b.px,y0,(tx-b.px)/T,(-6-y0-.5*g*T*T)/T,{g})}
+  yield 1.75
+ },
+ // --- GÖZETMEN: yana kaçış, yansıtma, boşluk okuma ---
+ *tarama(n){
+  const b=BX;yield bxMoveTo(BX_MID,-106,bxW(.55));bxSay('tarama','TARAMA IŞINI','SCAN BEAM','DURMA, YANA KAÇ','KEEP MOVING SIDEWAYS');yield* bxTell(.35);
+  for(let i=0;i<n;i++){const x=clamp(bxPx()+clamp(p.vx*.22,-70,70),16,BX_W-16);bxZone('isin',x-29,-262,58,262,bxW(.66),.22);yield bxW(.5)}
+  yield .7;if(b.d.fly)yield bxMoveTo(b.px,-62,.3);yield .95
+ },
+ *yelpaze(n){
+  const b=BX;yield bxMoveTo(bxPx()<BX_MID?410:70,-92,bxW(.6));bxSay('yelpaze','MERMİ YELPAZESİ','BULLET FAN','İÇİNE ATIL: GERİ YANSIR','DASH IN TO REFLECT',1);
+  for(let i=0;i<n;i++){yield* bxTell(i?.42:.66,true);const a=Math.atan2(bxPy()-16-b.ry,bxPx()-b.px);
+   for(let j=-2;j<=2;j++){const q=a+(j+(i%2?.5:0))*.25;bxShot('goz',b.px,b.ry,Math.cos(q)*175,Math.sin(q)*175)}Sfx.shot();b.sx=1.2;b.sy=.85}
+  yield 1.45
+ },
+ *perde(n){
+  const b=BX;yield bxMoveTo(BX_MID,-106,bxW(.5));const s=bxPx()<BX_MID?-1:1; // oyuncunun uzak ucundan gelir
+  bxSay('perde','VERİ PERDESİ','DATA CURTAIN','PERDENİN BOŞLUĞUNDAN GEÇ','PASS THROUGH THE GAP');yield* bxTell(.3);
+  let low=Math.random()<.5;
+  for(let i=0;i<n;i++){BX.haz.push({k:'perde',x:s<0?BX_W+8:-24,y:0,w:16,vx:s*(205+10*b.ph),gap:low?[-64,20]:[-164,-62],low,warn:bxW(.7),on:6,t:0,lab:b.lab});low=!low;yield bxW(1.3)}
+  yield 1.5;yield bxMoveTo(b.px,-62,.3);yield .9
+ },
+ *halka(n){
+  const b=BX;yield bxMoveTo(BX_MID,-104,bxW(.55));bxSay('halka','GÖZBEBEĞİ','PUPIL BURST','ARADAN GEÇ YA DA YANSIT','SLIP BETWEEN OR REFLECT',1);
+  for(let i=0;i<n;i++){yield* bxTell(i?.5:.66,true);for(let j=0;j<12;j++){const q=(j+(i%2?.5:0))*Math.PI/6;bxShot('goz',b.px,b.ry,Math.cos(q)*130,Math.sin(q)*130)}Sfx.bossBeam();addShake(3);b.sx=1.25;b.sy=1.25}
+  yield 1.5
+ },
+ // --- FIRTINA EJDERHASI: dalış, sütun okuma, rüzgâr ---
+ *dalis(n){
+  const b=BX;
+  for(let i=0;i<n;i++){
+   const s=b.px<BX_MID?1:-1,x0=s>0?44:410,x1=s>0?410:44;yield bxMoveTo(x0,-106,bxW(.45));
+   bxSay('dalis','DALIŞ','SWOOP','ATLA YA DA ATILIP KARŞILA','JUMP OR DASH TO PARRY',1);
+   const tx=clamp(bxPx(),70,BX_W-70),f=(k)=>{const x=lerp(x0,x1,k),q=Math.min(1,Math.abs(x-tx)/165),c=Math.cos(q*Math.PI/2);return [x,-106+75*c*c]};
+   b.path=f;b.face=s;yield* bxTell(i?.55:.8,true);b.path=null;b.body=b.pry=true;const T=1.02-.08*b.ph;bxMoveTo(x1,-106,T,'lin',f);Sfx.dash();yield T;b.body=b.pry=false;b.face=0;yield i<n-1?.15:.1
+  }
+  yield bxMoveTo(b.px,-58,.35);yield 1.05
+ },
+ *yildirim(n){
+  const b=BX;yield bxMoveTo(BX_MID,-106,bxW(.5));bxSay('yildirim','YILDIRIM','LIGHTNING','BOŞ ARALIĞA GEÇ','MOVE TO A CLEAR LANE');yield* bxTell(.3);
+  let q=Math.floor(clamp(bxPx()+10,0,BX_W)/70)%2;const w=bxW(.92); // ilk vuruş oyuncunun durduğu sütunu da kapsar
+  for(let i=0;i<n;i++){for(let j=q;j<7;j+=2)bxZone('simsek',-7+j*70,-262,64,262,w,.22,{quiet:j>1});q^=1;yield w+.12}
+  yield .3;yield bxMoveTo(b.px,-60,.3);yield 1
+ },
+ *ruzgar(n){
+  const b=BX,d=bxPx()<BX_MID?1:-1;yield bxMoveTo(d>0?70:400,-104,bxW(.5));
+  bxSay('ruzgar','FIRTINA RÜZGARI','GALE','RÜZGARA KARŞI KOŞ','RUN AGAINST THE WIND');yield* bxTell(.65);
+  b.wind={d,f:165};const on=n*.72+.5;bxZone('simsek',d>0?BX_W-46:-30,-262,76,262,.55,on-.55,{cit:1});
+  for(let i=0;i<n;i++){yield .4;bxShot('top',d>0?-6:BX_W+6,i%2?-74:-18,d*215,0);yield .32}
+  yield .5;b.wind=null;yield bxMoveTo(b.px,-60,.3);yield 1.05
+ },
+ *firtina(n){
+  const b=BX;yield bxMoveTo(bxPx()<BX_MID?420:60,-96,bxW(.55));bxSay('firtina','FIRTINA TOPU','STORM ORB','ALTINDAN GEÇ YA DA YANSIT','DUCK UNDER OR REFLECT',1);const s=b.px<BX_MID?1:-1;
+  for(let i=0;i<n;i++){yield* bxTell(i?.4:.62,true);bxShot('top',b.px+s*20,-62,s*190,0,{amp:44,pz:i*2.1,buyuk:1});Sfx.bossBeam();b.sx=1.2}
+  yield 1.6
+ },
+ // --- BOŞ TAÇ: önceki bossların saldırılarını çalar; kendi imzası HÜKÜM ve ÇEKİM ---
+ *hukum(n){
+  const b=BX;let s=bxPx()<BX_MID?-1:1; // ilk hamle oyuncunun uzağından
+  for(let i=0;i<n;i++){
+   const x0=s>0?26:454,x1=s>0?454:26;yield* bxTeleport(x0,BX_GY);bxSay('hukum','HÜKÜM','VERDICT','ATLA YA DA HEPSİNİ KARŞILA','JUMP OR PARRY EACH ONE',1);
+   b.face=s;b.lane={x0,x1};yield* bxTell(i?.46:.72,true);b.lane=null;b.body=b.pry=true;const T=Math.abs(x1-x0)/(600+30*b.ph);bxMoveTo(x1,BX_GY,T,'lin');Sfx.dash();yield T;b.body=b.pry=false;b.face=0;s=-s;yield .1
+  }
+  yield 1.2
+ },
+ *kirik(n){
+  const b=BX;yield bxMoveTo(BX_MID,-106,bxW(.5));bxSay('kirik','TAÇ KIRIKLARI','CROWN SHARDS','YAĞMURDAKİ GEDİĞE GİR','FIND THE GAP IN THE RAIN');yield* bxTell(.35);
+  let g=clamp(Math.floor((bxPx()+10)/49)+(Math.random()<.5?-2:2),0,8);if(Math.abs(g*49+39-bxPx())<60)g=g>4?g-4:g+4;
+  const w=bxW(1.2);
+  for(let i=0;i<n;i++){for(let j=0;j<10;j++)if(j!==g&&j!==g+1)bxZone('kirik',-10+j*49,-262,49,262,w,.24,{quiet:j!==(g>1?0:9),gz:j});b.gap=g;yield w+.2;g=g>4?g-2-((Math.random()*2)|0):g+2+((Math.random()*2)|0)}
+  yield .25;yield bxMoveTo(b.px,-60,.3);yield 1
+ },
+ *cekim(){
+  const b=BX;yield* bxTeleport(BX_MID,-70);bxSay('cekim','KARA ÇEKİM','DARK PULL','MERKEZDEN UZAĞA KOŞ','RUN AWAY FROM THE CENTER');b.wind={c:1,f:175};
+  const w=bxW(1.75);bxBlast(BX_MID,-70,172,w,{kara:1});b.tell=b.tellD=w;b.tellPry=false;Sfx.bossCharge();yield w;b.wind=null;yield bxMoveTo(b.px,-55,.3);yield 1.15
+ },
+};
+/* ---------- Tur düzeni ---------- */
+function bxDraw(){ // karışık desteden saldırı çek; aynı saldırı üst üste gelmez
+ const b=BX;
+ if(b.n===0&&b.ph===0&&b.camp>2.2){b.camp=0;b.last='tac';return ['tac',1]} // Fare Kral'ın ilk fazı yerden gider: platformda bekleyenin üstüne sıçrar
+ if(!b.bag.length){b.bag=b.d.deste[b.ph].slice();
+  if(b.taught!==b.ph)b.taught=b.ph;else for(let i=b.bag.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[b.bag[i],b.bag[j]]=[b.bag[j],b.bag[i]]}
+  if(b.bag[0][0]===b.last&&b.bag.length>1)b.bag.push(b.bag.shift())}
+ const a=b.bag.shift();b.last=a[0];return a
+}
+function* bxTurn(){
+ const b=BX;b.msg=null;b.face=0;b.lab='';
+ const [k,n]=bxDraw();b.cur=k;
+ // yaklaşma: saldırılar arasında yer değiştirir; vurmaya açıktır
+ const T=bxW(.62);
+ if(b.d.fly)yield bxMoveTo(clamp(bxPx()+(b.px<bxPx()?-1:1)*rand(110,170),60,BX_W-60),-78,T);
+ else yield bxMoveTo(clamp(b.px+(bxPx()-b.px)*.35,60,BX_W-60),BX_GY,T);
+ yield* BX_ATK[k](n);b.last=k
+}
+function bxTick(dt){
+ const b=BX,e=b.e;if(!b.on)return;
+ if(runAssist)dt*=.8; // YARDIM MODU: boss %20 yavaş
+ b.t+=dt;b.camp=p.grounded&&bxPy()<-40?b.camp+dt:Math.max(0,b.camp-dt);b.inv=Math.max(0,b.inv-dt);b.tell=Math.max(0,b.tell-dt);b.armFx=Math.max(0,b.armFx-dt*4);e.cv=Math.max(0,e.cv-dt);
+ if(b.brk>0){b.brk-=dt;p.ammoT=Math.min(p.ammoT,.3); // kırıkken cephane hızlı dolar
+  if(Math.random()<dt*9)spark(e.x+rand(-26,26),e.y+rand(-24,10),rand(-90,90),rand(-160,-20),Math.random()<.5?'#ffd25a':'#9aa3b8');
+  if(b.brk<=0)bxRearm()}
+ else{
+  b.wait-=dt;let n=0;
+  while(b.wait<=0&&n++<12&&b.brk<=0){if(!b.gen)b.gen=bxTurn();const r=b.gen.next();if(r.done)b.gen=null;else b.wait+=Math.max(0,r.value||0)}
+ }
+ bxMotion(dt);bxShots(dt);
+ if(b.wind&&!p.dash&&!p.sup&&!p.stomp){const d=b.wind.c?Math.sign(BX_MID-bxPx())*(Math.abs(BX_MID-bxPx())>6?1:0):b.wind.d;p.x+=d*b.wind.f*dt;
+  if(Math.random()<.5)spark(cam.x+(b.wind.c?rand(0,VW):d>0?0:VW),nRun.base-rand(4,190),b.wind.c?0:d*rand(500,800),b.wind.c?-60:rand(-20,20),'#c5d6ff')}
+ bxHazards(dt);
+}
+function bxIntro(dt){const b=BX;if(!b.on)return;b.t+=dt;const had=!!b.tw;bxMotion(dt);if(had&&!b.tw&&!b.landed){b.landed=true;if(!b.d.fly)bxSlam(6)}}
+/* ---------- Zırh, KIRILDI, faz ---------- */
+function bxBreak(){
+ const b=BX,e=b.e;b.gen=null;b.wait=.25;bxClear();b.brk=BX_BREAK;b.brkN++;b.arm=0;b.chain=0;b.alpha=1;b.face=0;b.msg={t:bxT('KIRILDI! ŞİMDİ VUR','BROKEN! HIT IT NOW'),pry:2};
+ bxMoveTo(clamp(b.px,60,BX_W-60),BX_GY,.26,'in');refillAmmo();score+=150;
+ popText(bxT('ZIRH KIRILDI!','ARMOR BROKEN!'),{world:true,x:clamp(e.x,cam.x+110,cam.x+VW-200),y:Math.max(e.y-46,nRun.base-128),vy:-16,size:18,life:1.1,color:'#ffe16b'});
+ for(let i=0;i<20;i++)spawn({type:'debris',x:e.x+rand(-24,24),y:e.y+rand(-24,20),vx:rand(-280,280),vy:rand(-400,-60),life:rand(.6,1.1),s:rand(3,8),c:i%3?'#9fb4d8':'#dfe9ff',g:1300,drag:.4,vr:rand(-12,12),rot:rand(0,6)});
+ ring(e.x,e.y,8,80,'#dfe9ff',.4);freeze(.09);addShake(8);buzz([30,20,50]);Sfx.genDown()
+}
+function bxRearm(){ // toparlanma: zırh dolar, yakındaki oyuncuyu uyarılı bir şokla uzaklaştırır
+ const b=BX;b.brk=0;b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.wait=.75;b.gen=null;b.lab=bxT('TOPARLANMA ŞOKU','RECOVERY SHOCK');b.msg={t:bxT('TOPARLANIYOR: UZAKLAŞ','RECOVERING: BACK OFF'),pry:0};
+ bxBlast(b.rx,b.ry,104,.6,{follow:1});Sfx.barrier()
+}
+function bxPhaseUp(){
+ const b=BX,e=b.e;bxClear();b.gen=null;b.brk=0;b.ph++;b.sp=b.d.hiz[b.ph];b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.bag=[];b.inv=1.7;b.wait=1.6;b.alpha=1;b.face=0;b.chain=0;
+ nRun.phase2=true;nRun.p2Count=(nRun.p2Count||0)+1;nRun.phaseFxT=BOSS_P2_FX;b.msg={t:bxT('YENİ SALDIRILAR GELİYOR','NEW ATTACKS INCOMING'),pry:0};
+ bxMoveTo(BX_MID,b.d.fly?-66:BX_GY,.7);
+ ring(e.x,e.y,10,150,nxColor[b.n],.5);addShake(8);freeze(.08);buzz([40,30,60]);Sfx.bossIntro();
+ if(!p.sup&&Math.abs(p.x-e.x)<130){p.vx=(p.x<e.x?-1:1)*330;if(!p.grounded)p.vy=Math.min(p.vy,-160)}
+ pickups.push({type:'heart',x:nRun.left+BX_PL[1][0]+48,y:nRun.base+BX_PL[1][1]-34,ph:0}); // orta platforma can
+ if(b.n>=3&&!p.superReady){p.superReady=true;popText(bxT('SÜPER HAZIR','SUPER READY'),{world:true,x:p.x,y:p.y-p.h-20,size:15,life:1.2,color:'#ffd23a'})}
+}
+function bxParried(e){ // KARŞILAMA: gövde saldırısı kesilir, zırh çok düşer
+ const b=BX,s=Math.sign(e.x-p.x)||1;TUT.stats.parry++;b.parN++;b.gen=null;b.body=b.pry=false;b.trail.length=0;b.lane=b.path=null;b.face=0;b.wait=1.15;e.flash=1;e.cv=.6;
+ b.arm=Math.max(0,b.arm-BX_PARRY);b.armFx=1;p.invuln=Math.max(p.invuln,.5);p.dashCd=0;score+=100;b.msg={t:bxT('KARŞILADIN! ŞİMDİ VUR','PARRIED! HIT IT NOW'),pry:2};
+ bxMoveTo(clamp(b.px+s*46,40,BX_W-40),BX_GY,.24,'out');addFlow(2,bxT('KARŞILAMA','PARRY'));
+ ring(e.x,e.y,6,64,'#22D3EE',.35);ring(p.x,p.y-p.h*.5,3,34,'#ffffff',.25);for(let k=0;k<18;k++)spark(e.x-s*24,e.y,rand(-300,300),rand(-260,140),k%2?'#22D3EE':'#ffffff');
+ popText(bxT('KARŞILAMA!','PARRY!'),{world:true,x:e.x,y:e.y-44,size:18,color:'#22D3EE',life:.9,vy:-50});
+ freeze(.08);addShake(5);Sfx.parry();buzz([15,25,15]);if(b.arm<=0)bxBreak()
+}
 function guardHit(e,kind,amount){
  if(e.dead||nRun.done||e!==nRun.guard)return
  if(kind==='SUPER'){if(e.lastSuper===p.sup)return;e.lastSuper=p.sup}
- if(kind===(SR_EN?'FIRE':'ATEŞ')){
-  shots.hit++
-  // TK-25: zırh — hasar vermeyen isabette yalnız hafif geri bildirim (freeze / sarsıntı yok)
-  const armor=BOSS_FIRE_ARMOR[nxChapter()]||1
-  e.fireAcc=(e.fireAcc||0)+1
-  if(e.fireAcc<armor-1e-6){
-   for(let i=0;i<4;i++)spark(e.x,e.y,rand(-140,140),rand(-140,60),i%2?'#ffffff':'#9aa3b8')
-   if(!(e.armorT>elapsed)){e.armorT=elapsed+.3;Sfx.block();popText((SR_EN?'ARMOR':'ZIRH'),{world:true,x:e.x,y:e.y-30,vy:-30,size:11,life:.4,color:'#9aa3b8'})}
-   return
-  }
-  e.fireAcc-=armor
+ const b=BX,K=kind===(SR_EN?'FIRE':'ATEŞ')?'ATES':BX_DMG[kind]?kind:'SUPUR',D=BX_DMG[K],soft=K==='ATES'||K==='SOK',broken=b.brk>0
+ if(K==='ATES'||K==='YANSIT')shots.hit++
+ if(b.inv>0||boss.introT>0){for(let i=0;i<4;i++)spark(e.x,e.y,rand(-140,140),rand(-140,60),'#dfe9ff');if(!(b.warnT>b.t)){b.warnT=b.t+.3;Sfx.block()}return}
+ const lab={ATES:kind,SOK:bxT('ŞOK','SHOCK'),DASH:'DASH',SUPUR:bxT('SÜPÜR','KICK'),STOMP:'STOMP',YANSIT:bxT('YANSITMA','REFLECT'),SUPER:bxT('SÜPER','SUPER')}[K]
+ const h0=e.hp,fl=bxFloor(),dmg=broken?D[2]:D[1];
+ if(!broken){b.arm=Math.max(0,b.arm-D[0]);b.armFx=1}
+ e.hp=Math.max(fl,e.hp-dmg);const real=h0-e.hp;e.flash=real?1:Math.max(e.flash,.45);if(!soft)e.cv=.25
+ const col=!broken?'#b9cbe8':soft?'#78eaff':'#ffd775'
+ if(real||!soft){addShake(soft?1.5:4);freeze(soft?.02:.05);buzz(18);Sfx.enemyHit();ring(e.x,e.y,6,37,col,.22)}else if(!(b.warnT>b.t)){b.warnT=b.t+.16;Sfx.block()}
+ for(let i=0;i<(soft?6:14);i++)spark(e.x,e.y,rand(-235,235),rand(-240,140),i%2?col:'#fff')
+ if(broken||real)popText(lab+'  -'+(real||dmg),{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col});
+ else popText(bxT('ZIRH -','ARMOR -')+D[0],{world:true,x:e.x+rand(-10,10),y:e.y-34,vy:-30,size:11,life:.35,color:'#9fb4d8'});
+ score+=real*25
+ if(K==='STOMP'){p.sy=1.3;p.sx=.77;Sfx.stomp();buzz(25)
+  if(!broken){b.chain=b.t-b.chainT<2.2?b.chain+1:1;b.chainT=b.t; // zırhlıyken üst üste çakılma: uyarılı silkinme
+   if(b.chain>=2&&e.hp>fl&&b.arm>0){b.chain=0;const l=b.lab;b.lab=bxT('SİLKİNME','SHRUG OFF');bxBlast(b.rx,b.ry,112,.5,{follow:1});b.lab=l;Sfx.barrier()}}}
+ if(e.hp<=0){bxClear();b.on=false;
+  for(let i=0;i<5;i++)spawn({type:'anim',name:'boom',n:6,x:e.x+[-24,22,-8,16,0][i],y:e.y+[-14,-20,12,8,-4][i],vx:0,vy:0,life:.42+i*.07})
+  killEnemy(e,kind);nRun.done=true;nRun.fighting=false;nRun.winAt=elapsed+.52;boss.st='dying';score+=1250;Sfx.bossDown()
+  p.invuln=2;p.lock=null;ring(e.x,e.y,10,92,'#ff91ec',.48)
+  addShake(7);freeze(.08);nxMsg(bossName()+(SR_EN?' DEFEATED':' YENİLDİ'));return}
+ if(e.hp<=fl)bxPhaseUp();else if(!broken&&b.arm<=0)bxBreak()
+}
+// Arenada SÜPER: ileri uçmak yerine boss'a kilitlenir, zırhı kırar ve oyuncuyu geri sektirir
+function bxSuper(s,dt){
+ const e=nRun.guard,dx=e.x-p.x,dy=e.y-(p.y-p.h*.5),d=Math.hypot(dx,dy)||1,v=Math.min(C.superSpeed,d/Math.max(dt,1e-4));p.face=dx<0?-1:1;
+ p.vx=dx/d*v;p.vy=dy/d*v;p.x+=p.vx*dt;p.y=Math.min(nRun.base-2,p.y+p.vy*dt);
+ if(Math.random()<.8)spawn({type:'star',x:p.x,y:p.y-p.h*rand(.2,.8),vx:-p.vx*.2+rand(-40,40),vy:-p.vy*.2+rand(-40,40),life:rand(.25,.45),s:rand(2,5),c:Math.random()<.3?'#ffffff':'#FFD23A',g:0,drag:2,vr:rand(-6,6)});
+ const hit=d<46&&!(BX.inv>0);if(!hit&&s.t<superDur()+.6)return;
+ if(hit){guardHit(e,'SUPER',3);if(state!=='play')return;smashBurst(e.x,e.y,false)}
+ p.sup=null;ANI.supEndT=time;p.comboFrom=s.start;p.vx=-p.face*250;p.vy=-560;p.hold=-1;p.buffer=0;p.airJumps=1;p.invuln=Math.max(p.invuln,1);Sfx.superEnd()
+}
+Object.assign(Sfx,{bxTell(pry){if(pry){this.tone('triangle',1320,1320,.09,.07);this.tone('triangle',1760,1760,.16,.06,.09)}else{this.tone('sawtooth',220,196,.2,.06);this.tone('square',440,415,.2,.03)}}});
+/* ---------- Çizim: uyarı kutuları, saldırılar, boss pozları ---------- */
+const BX_SKIN={isi:['#fff3b8','#ff9a34','#c8361f'],alev:['#fff3b8','#ff9a34','#c8361f'],isin:['#f2fff9','#41f0ad','#0f7f62'],simsek:['#ffffff','#bdb6ff','#5b4be0'],golge:['#fff3c4','#ff6a86','#7a1f45'],kirik:['#ffe9ff','#ff7be0','#8f2b8c'],kuyruk:['#fff0c8','#ffb347','#b23a57'],perde:['#eafff7','#41f0ad','#0f7f62']};
+const BX_AMB='#ffb020',BX_CYAN='#7cf3ff',BX_RED='#ff3b3b';
+const bxBlink=(z)=>z.warn-z.t<.15&&!flashOn()&&!reduced.matches;
+function bxDots(g,x,y,r,n,c,s=2,a0=0){g.fillStyle=c;for(let i=0;i<n;i++){const a=a0+i*Math.PI*2/n;g.fillRect(R(x+Math.cos(a)*r-s/2),R(y+Math.sin(a)*r-s/2),s,s)}}
+function bxDrawZone(g,z,X,Y){
+ const x=R(X+z.x),y=R(z.y-Y),w=R(z.w),h=R(z.h),q=clamp(z.t/Math.max(z.warn,.01),0,1),S=BX_SKIN[z.skin]||BX_SKIN.isi,t=reduced.matches?0:time;
+ const f=(a,b,c,d,col)=>{g.fillStyle=col;g.fillRect(R(a),R(b),R(c),R(d))};
+ if(z.t<z.warn){ // UYARI: sarı kesikli kenar + dolan alan
+  const a0=g.globalAlpha,col=bxBlink(z)?'#ffffff':BX_AMB,tall=h>90&&w<120;
+  g.globalAlpha=.3;f(x,y,w,h,'#0b0c23');g.globalAlpha=.1+.22*q;f(x,y,w,h,BX_AMB);
+  if(tall){g.globalAlpha=.3+.4*q;for(let j=((t*46)%26)-26;j<h;j+=26)for(let i=0;i<6;i++){const yy=y+j+i;if(yy<y||yy>y+h-2)continue;f(x+w/2-7+i,yy,3,2,col);f(x+w/2+4-i,yy,3,2,col)}
+   g.globalAlpha=.9;f(x+2,y+(h-3)*q,w-4,2,'#ffffff')}
+  else if(z.skin==='alev'){g.globalAlpha=.35+.4*q;for(let i=((t*90)%34);i<w-12;i+=34)for(let j=-7;j<=7;j++)f(z.dir>0?x+i+7-Math.abs(j):x+w-i-10+Math.abs(j),y+h/2+j*2,3,2,col)}
+  else{g.globalAlpha=.55+.45*q;for(let i=6;i<w-4;i+=16){const k=Math.sin(t*9+i)*2;f(x+i,y+h-6-k-6*q,2,5+6*q,S[1]);f(x+i+1,y+h-4-k,1,3,S[0])}}
+  g.globalAlpha=1;for(let i=0;i<w;i+=10){const n=Math.min(6,w-i);f(x+i,y,n,2,col);f(x+i,y+h-2,n,2,col)}for(let i=0;i<h;i+=10){const n=Math.min(6,h-i);f(x,y+i,2,n,col);f(x+w-2,y+i,2,n,col)}
+  g.globalAlpha=a0;return
  }
- e.hp=Math.max(0,e.hp-amount);e.flash=1;e.cv=.25
- const col=kind===(SR_EN?'FIRE':'ATEŞ')?'#78eaff':'#ffd775'
- addShake(kind===(SR_EN?'FIRE':'ATEŞ')?1.5:4);freeze(kind===(SR_EN?'FIRE':'ATEŞ')?.025:.052);buzz(18)
- Sfx.enemyHit();ring(e.x,e.y,6,37,col,.22);
- for(let i=0;i<14;i++)spark(e.x,e.y,rand(-235,235),rand(-240,140),i%2?col:'#fff')
- popText(kind+'  -'+amount,{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col})
- score+=amount*25
- if(kind==='STOMP'){p.sy=1.3;p.sx=.77;Sfx.stomp();buzz(25)}
- if(e.hp>0&&!nRun.phase2&&e.hp<=e.maxHP/2){ // TK-18: faz 2 — tam bir kez
-  nRun.phase2=true;nRun.p2Count=(nRun.p2Count||0)+1;nRun.phaseFxT=BOSS_P2_FX;nRun.p2Phase=Math.floor(nRun.clock/3)+1 // süren döngü kesilmez; hız hemen, tür değişimi sonraki döngülerde
-  addShake(5);Sfx.bossIntro() // 'FAZ 2' yazısı drawBossPhaseFx içinde (boss dövüşünde küçük popText susturulur, TK-06)
+ const k=clamp((z.t-z.warn)/z.on,0,1),live=Math.min(1,(1-k)*4),fr=reduced.matches?0:Math.floor(time*24);
+ g.save();
+ if(z.skin==='isi'){ // zemin alevi
+  g.globalAlpha=.75*live;f(x,y+h-5,w,5,S[2]);f(x,y+h-3,w,3,S[1]);
+  for(let i=0;i<w;i+=7){const n=(h+7)*(.45+.55*Math.abs(Math.sin(i*1.7+fr*.45)))*live;f(x+i,y+h-n,6,n,S[2]);f(x+i+1,y+h-n*.7,4,n*.7,S[1]);f(x+i+2,y+h-n*.36,2,n*.36,S[0])}
+ }else if(z.skin==='alev'){
+  g.globalAlpha=.5*live;f(x,y+6,w,h-12,S[2]);g.globalAlpha=.9*live;
+  for(let r=0;r<7;r++){const yy=y+6+r*(h-18)/6;for(let i=0;i<w;i+=16){const o=Math.sin(i*.13+r*2+fr*.8*z.dir*-1),n=8+5*o;f(x+i,yy-n/2+4,15,n,r%2?S[2]:S[1]);if(r>1&&r<5)f(x+i+3,yy+3,9,4+o*2,S[0])}}
+  g.globalAlpha=live;f(x,y,w,2,BX_RED);f(x,y+h-2,w,2,BX_RED)
+ }else if(z.skin==='golge'){g.globalAlpha=.35*live;f(x+8,y,w-16,h,S[1]);g.globalAlpha=.7*live;f(x+w/2-6,y,12,h,S[0])}
+ else{ // dikey sütunlar: ışın, yıldırım, taç kırığı
+  g.globalAlpha=.42*live;f(x,y,w,h,S[2]);
+  if(z.skin==='isin'){g.globalAlpha=live;f(x+6,y,w-12,h,S[1]);f(x+w/2-9*live,y,18*live,h,'#ffffff');for(let j=(fr*9)%22;j<h;j+=22)f(x+3,y+j,w-6,2,S[0])}
+  else if(z.skin==='simsek'){g.globalAlpha=live;for(let b=0;b<(z.cit?2:3);b++){let px0=x+w*(.25+.25*b),seed=(fr*13+b*37+x)|0;for(let j=0;j<h;j+=14){seed=(seed*1103515245+12345)&0x7fffffff;const nx=clamp(px0+(seed%23)-11,x+4,x+w-6);f(Math.min(px0,nx),y+j+12,Math.abs(nx-px0)+3,3,S[1]);f(px0,y+j,3,14,'#ffffff');px0=nx}}}
+  else{g.globalAlpha=live;const d=h*Math.min(1,k*3);for(let m=0;m<4;m++){const yy=y+d-m*62-10;if(yy<y||yy>y+h)continue;for(let i=-9;i<=9;i++){const n=18-Math.abs(i)*2;f(x+w/2+i-.5,yy-n,1,n*1.5,Math.abs(i)<3?S[0]:S[1])}}}
+  g.globalAlpha=live;f(x,y,2,h,BX_RED);f(x+w-2,y,2,h,BX_RED)
  }
- if(e.hp>0)return
- for(let i=0;i<5;i++)spawn({type:'anim',name:'boom',n:6,x:e.x+[-24,22,-8,16,0][i],y:e.y+[-14,-20,12,8,-4][i],vx:0,vy:0,life:.42+i*.07})
- killEnemy(e,kind);nRun.done=true;nRun.fighting=false;nRun.winAt=elapsed+.52;boss.st='dying';score+=1250;Sfx.bossDown()
- p.invuln=2;p.lock=null;ebullets.length=0;ring(e.x,e.y,10,92,'#ff91ec',.48)
- addShake(7);freeze(.08);nxMsg(bossName()+(SR_EN?' DEFEATED':' YENİLDİ'))
+ g.restore()
+}
+function bxArrow(g,x,y,c,dir=-1){g.fillStyle=c;const o=reduced.matches?0:R(Math.sin(time*8)*2);for(let i=0;i<6;i++){g.fillRect(R(x)-i-1,R(y)+o-dir*i,2,3);g.fillRect(R(x)+i-1,R(y)+o-dir*i,2,3)}}
+function bxWorldDraw(g){
+ const b=BX,X=nRun.left,Y=cam.y-nRun.base,c=nxColor[b.n];
+ g.save();g.imageSmoothingEnabled=false;
+ if(b.ph===2){g.globalAlpha=.3;g.fillStyle='#14031f';g.fillRect(R(cam.x)-20,0,VW+40,VH);g.globalAlpha=1}
+ for(const x of [-28,BX_W+22]){ // arena sınırı
+  g.fillStyle='#0b0a22';g.fillRect(R(X+x)-1,R(-84-Y),8,84);g.fillStyle='#3a3569';g.fillRect(R(X+x),R(-83-Y),6,83);
+  g.fillStyle=c;for(let j=0;j<5;j++)if(reduced.matches||(Math.floor(time*6)+j)%5)g.fillRect(R(X+x)+2,R(-78+j*16-Y),2,10)}
+ if(b.lane){const s=b.lane.x1>b.lane.x0?1:-1,L=Math.abs(b.lane.x1-b.lane.x0),q=1-b.tell/b.tellD,o=reduced.matches?0:(time*120)%30;g.globalAlpha=.35+.5*q;
+  for(let i=o;i<L;i+=30)for(let j=-7;j<=7;j++){g.fillStyle=BX_CYAN;g.fillRect(R(X+b.lane.x0+s*(i-Math.abs(j))),R(-24+j*2-Y),3,2)}
+  g.fillStyle=BX_CYAN;g.fillRect(R(X+Math.min(b.lane.x0,b.lane.x1)),R(-2-Y),L,2);g.globalAlpha=1}
+ if(b.path){const o=reduced.matches?0:(time*1.2)%.05;g.fillStyle=BX_CYAN;for(let k=o;k<1;k+=.05){const q=b.path(k);g.globalAlpha=.45+.5*(1-b.tell/b.tellD);g.fillRect(R(X+q[0])-2,R(q[1]-Y)-2,4,4)}g.globalAlpha=1}
+ for(const z of b.haz){
+  if(z.k==='alan')bxDrawZone(g,z,X,Y);
+  else if(z.k==='isaret'){const q=clamp(z.t/z.warn,0,1),d=26-14*q,x=X+z.x,y=-2-Y;g.fillStyle=bxBlink(z)?'#ffffff':BX_AMB;
+   for(const s of [-1,1]){g.fillRect(R(x+s*d)-1,R(y-9),3,11);g.fillRect(R(x+s*d-(s>0?6:0)),R(y),7,2)}g.fillRect(R(x)-1,R(y-5-6*(1-q)),2,5)}
+  else if(z.k==='halka'){const q=clamp(z.t/z.warn,0,1),hot=z.t>=z.warn,x=X+z.x,y=z.y-Y;g.save();g.beginPath();g.rect(R(x)-z.r-4,-40,z.r*2+8,R(-Y)+42);g.clip(); // zeminin altına taşmaz
+   if(hot){const u=(z.t-z.warn)/z.on,A=z.kara?['#5b1c86','#b35cff','#f3ddff']:z.follow?['#33507f','#9fc4ff','#ffffff']:['#7a2a1c','#ff9a4a','#fff0cf'];
+    for(let i=0;i<3;i++){g.globalAlpha=[.5,.45,.5][i]*(1-u*.6);g.fillStyle=A[i];g.beginPath();g.arc(R(x),R(y),z.r*[1,.4+.55*u,.12+.5*u][i],0,7);g.fill()}
+    g.globalAlpha=1;bxDots(g,x,y,z.r,72,BX_RED,4)}
+   else{g.globalAlpha=.08+.16*q;g.fillStyle=z.kara?'#b35cff':BX_AMB;g.beginPath();g.arc(R(x),R(y),z.r,0,7);g.fill();g.globalAlpha=.9;
+    bxDots(g,x,y,z.r,R(z.r*.42),bxBlink(z)?'#ffffff':BX_AMB,3,reduced.matches?0:time*.7);bxDots(g,x,y,z.kara?z.r*(1-q):z.r*q,R(z.r*.3),'#ffffff',2)}
+   g.restore()}
+  else if(z.k==='dalga'){const S=BX_SKIN.kuyruk,x=X+z.x,y=-Y,s=Math.sign(z.vx),fr=reduced.matches?0:time*16;
+   for(let i=0;i<26;i++){const u=(s>0?i:25-i)/25,n=26*Math.pow(Math.sin(Math.PI*Math.min(1,u*.62+.12)),1.6)*(.88+.12*Math.sin(fr+i));g.fillStyle=S[2];g.fillRect(R(x+i),R(y-n),1,R(n));g.fillStyle=S[1];g.fillRect(R(x+i),R(y-n*.86),1,R(n*.5));g.fillStyle=S[0];g.fillRect(R(x+i),R(y-n),1,3)}
+   g.fillStyle=BX_RED;g.fillRect(R(x),R(y-2),26,2)}
+  else if(z.k==='perde'){const S=BX_SKIN.perde,x=X+z.x,q=clamp(z.t/z.warn,0,1),hot=z.t>=z.warn,seg=[[-262,Math.max(-262,z.gap[0])],[Math.min(0,z.gap[1]),0]];
+   for(const [a,e] of seg){if(e<=a)continue;g.globalAlpha=hot?.85:.25+.4*q;g.fillStyle=hot?S[2]:BX_AMB;g.fillRect(R(x),R(a-Y),z.w,e-a);
+    if(hot){g.fillStyle=S[1];g.fillRect(R(x)+3,R(a-Y),z.w-6,e-a);g.fillStyle='#fff';g.fillRect(R(x)+7,R(a-Y),2,e-a);g.fillStyle=BX_RED;g.fillRect(R(x),R(a-Y),1,e-a);g.fillRect(R(x)+z.w-1,R(a-Y),1,e-a);for(let j=a+(reduced.matches?0:(time*60)%12);j<e;j+=12){g.fillStyle=S[0];g.fillRect(R(x)+1,R(j-Y),z.w-2,2)}}}
+   g.globalAlpha=1;const s=Math.sign(z.vx),gy=z.low?-30:-112; // boşluk oku
+   g.fillStyle=BX_CYAN;for(let i=0;i<5;i++){g.fillRect(R(x+8+s*(16-i)),R(gy-i*2-Y),3,2);g.fillRect(R(x+8+s*(16-i)),R(gy+i*2-Y),3,2)}
+   g.fillRect(R(x)-2,R((z.low?-64:-164)-Y),z.w+4,2);if(!z.low)g.fillRect(R(x)-2,R(-62-Y),z.w+4,2)}
+ }
+ // güvenli yer oku: zemin ısınırken sönük platformlar, taç kırığında gedik
+ const fl=b.haz.find(z=>z.k==='alan'&&z.skin==='isi'&&z.w>300&&z.t<z.warn);
+ if(fl)for(const q of BX_PL)if(!b.haz.some(z=>z.skin==='isi'&&z.w===96&&z.x===q[0]))bxArrow(g,X+q[0]+48,q[1]-20-Y,BX_CYAN,1);
+ if(b.gap!=null&&b.haz.some(z=>z.skin==='kirik'&&z.t<z.warn))bxArrow(g,X-10+b.gap*49+49,-14-Y,BX_CYAN,1);
+ g.restore()
+}
+function bxShotDraw(s){
+ if(s.life<=0)return;
+ const x=R(s.x),y=R(s.y-cam.y),r=s.refl,fr=Math.floor(time*14)&1,f=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h)};
+ if(r){f(-7,-3,14,6,'#0c3b57');f(-5,-2,11,4,'#22D3EE');f(-2,-1,5,2,'#ffffff');return}
+ if(s.bx==='fare'){const d=s.vx>0?1:-1,q=(a,b,w,h,c)=>f(d>0?a:-a-w,b,w,h,c);
+  q(-9,-5,17,10,'#0b0a22');q(-8,-4,13,8,'#7c6aa6');q(2,-3,6,6,'#a08cd0');q(-8,-4,11,2,'#b9a8e2');q(1,-7,4,4,'#0b0a22');q(2,-6,2,2,'#ff8fb1');q(5,-2,2,2,'#ff426a');q(8,0,2,1,'#ffd9a0');q(-15,fr?-2:-4,7,2,'#ff8fb1');q(fr?-6:-4,4,3,3,'#0b0a22');q(fr?3:1,4,3,3,'#0b0a22')}
+ else if(s.bx==='kor'){f(-6,-6,12,12,'#5b1a1a');f(-5,-5,10,10,'#ff6a2b');f(-3,-4,6,7,'#ffc24a');f(-1,-2,3,3,'#ffffff');f(-s.vx*.02-2,-s.vy*.025-2,4,4,'#c8361f')}
+ else if(s.bx==='top'){const k=s.buyuk?9:7;f(-k,-k+3,k*2,k*2-6,'#322a8c');f(-k+3,-k,k*2-6,k*2,'#322a8c');f(-k+2,-k+4,k*2-4,k*2-8,'#8f86ff');f(-3,-3,6,6,'#ffffff');f(fr?-k-3:k,fr?-2:1,4,2,'#e6e2ff');f(fr?1:-2,fr?k:-k-3,2,4,'#e6e2ff')}
+ else{f(-7,-4,14,8,'#063f35');f(-4,-7,8,14,'#063f35');f(-6,-3,12,6,'#22D3EE');f(-3,-6,6,12,'#22D3EE');f(-3,-3,6,6,'#b9f6ff');f(fr?-2:-1,-2,3,3,'#ffffff')}
+}
+function bxBossDraw(e){
+ const b=BX,x=R(e.x),y=R(e.y-cam.y),id=e.id,gy=R(nRun.base-cam.y),sc=93/64,t=time;
+ const face=b.face?(id===11||id===8?-b.face:b.face):(p.x>e.x?-1:1),act=b.body||b.tell>0;
+ // yer gölgesi
+ {const h=clamp((gy-y)/220,0,1),w=R(34*(1-h*.55));ctx.globalAlpha=.42*(1-h*.7);ctx.fillStyle='#05040f';ctx.fillRect(x-w,gy-2,w*2,3);ctx.fillRect(x-w+5,gy-3,w*2-10,5);ctx.globalAlpha=1}
+ for(let i=0;i<b.trail.length;i++){const q=b.trail[i];ctx.save();ctx.globalAlpha=.1+.08*i;ctx.translate(R(nRun.left+q[0]),R(nRun.base+q[1]-cam.y));nxBot(ctx,id,t,face,0,sc,'active',runLook);ctx.restore()}
+ ctx.save();
+ const sh=b.tell>0&&!reduced.matches?R(Math.sin(t*70)*(1.5-b.tell/b.tellD)):0;
+ ctx.translate(x+sh,y+(1-b.sy)*24);ctx.rotate(b.rot);ctx.scale(b.sx,b.sy);ctx.globalAlpha*=b.alpha*(b.inv>0&&b.alpha===1&&!flashOn()&&Math.floor(t*14)%2?.55:1);
+ nxBot(ctx,id,b.brk>0?0:t,face,Math.max(e.flash||0,b.tell>0&&b.tell<.12&&!flashOn()?.8:0),sc,act?'active':'idle',runLook);
+ ctx.restore();
+ if(b.brk>0){ // sersem yıldızları + kalan süre
+  for(let i=0;i<4;i++){const a=t*4+i*Math.PI/2,sx=x+R(Math.cos(a)*26),sy=y-40+R(Math.sin(a)*6);ctx.fillStyle=i%2?'#ffffff':'#ffe16b';ctx.fillRect(sx-3,sy,7,1);ctx.fillRect(sx,sy-3,1,7);ctx.fillRect(sx-1,sy-1,3,3)}
+  const w=52,k=b.brk/BX_BREAK;ctx.fillStyle='#0b0a22';ctx.fillRect(x-w/2-1,y-55,w+2,5);ctx.fillStyle='#ffe16b';ctx.fillRect(x-w/2,y-54,R(w*k),3)
+ }else if(!(b.inv>0)&&boss.introT<=0){ // zırh plakaları: her biri 1 puan
+  const n=b.armMax,w=n*5-1;for(let i=0;i<n;i++){const on=i<b.arm;ctx.fillStyle='#0b0a22';ctx.fillRect(x-(w>>1)+i*5-1,y-54,6,7);ctx.fillStyle=on?(b.armFx>.5?'#ffffff':'#9fb4d8'):'#332e55';ctx.fillRect(x-(w>>1)+i*5,y-53,4,on?4:5);if(on){ctx.fillStyle='#5f769f';ctx.fillRect(x-(w>>1)+i*5,y-49,4,1)}}
+ }
+ if(b.tell>0){ // kapanan halka: sarı = kaç, camgöbeği = karşıla / yansıt
+  const k=b.tell/b.tellD;bxDots(ctx,x,y,38+40*k,36,b.tellPry?BX_CYAN:BX_AMB,k<.25?4:3,t*2)}
 }
 function drawDuel(){
  const e=nRun.guard;if(!e||e.dead)return;
- const y=R(HUD_TOP)+53,mid=R(VW/2),w=HUDK>1?184:244 // TK-17: küçük ekranda sol (mermi) ve sağ (süper) sütunun arasına sığar
- const col=nxColor[nxChapter()],bp=UIX.tint(col)
- UIX.panel(ctx,mid-w/2-8,y-5,w+16,38,bp)
+ const b=BX,y=R(HUD_TOP)+53,mid=R(VW/2),w=HUDK>1?184:244 // TK-17: küçük ekranda sol (mermi) ve sağ (süper) sütunun arasına sığar
+ const col=nxColor[nxChapter()],bp=UIX.tint(col),x=mid-w/2,f=(a,q,W,h,c)=>{ctx.fillStyle=c;ctx.fillRect(R(a),R(q),R(W),R(h))}
+ UIX.panel(ctx,x-8,y-5,w+16,47,bp)
  ptext(bossName()+'   '+e.hp+' / '+e.maxHP,mid,y+2,{align:'center',color:bp[0]})
- ctx.fillStyle=UIX.INK;ctx.fillRect(mid-w/2-1,y+9,w+2,8);ctx.fillStyle='#2b2653';ctx.fillRect(mid-w/2,y+10,w,6)
- {const bw=R(w*e.hp/e.maxHP),hit=e.flash>.67;ctx.fillStyle=hit?'#fff':bp[1];ctx.fillRect(mid-w/2,y+10,bw,6);if(!hit){ctx.fillStyle=bp[0];ctx.fillRect(mid-w/2,y+10,bw,1);ctx.fillStyle=bp[2];ctx.fillRect(mid-w/2,y+14,bw,2)}}
- for(let i=1;i<e.maxHP;i++){ctx.fillStyle=UIX.INK;ctx.fillRect(mid-w/2+R(i*w/e.maxHP),y+10,1,6)}
- const msg=boss.introT>0?(SR_EN?'GET READY':'HAZIRLAN'):nRun.clock%3<1.12?[(SR_EN?'JUMP':'ZIPLA'),(SR_EN?'GET HIGH':'YÜKSEĞE'),(SR_EN?'DODGE SIDEWAYS':'YANA KAÇ'),(SR_EN?'WAVE':'DALGA')][nRun.kind]:(isTouch?(SR_EN?'FIRE  /  DASH  /  STOMP':'ATEŞ  /  ATIL  /  STOMP'):(SR_EN?'B/K FIRE   X DASH   S STOMP':'B/K ATEŞ   X ATIL   S STOMP'))
- ptext(msg,mid,y+23,{align:'center',color:'#ffefa8'})
+ f(x-1,y+9,w+2,9,UIX.INK);f(x,y+10,w,7,'#2b2653');
+ {const bw=R(w*e.hp/e.maxHP),hit=e.flash>.67;f(x,y+10,bw,7,hit?'#fff':bp[1]);if(!hit){f(x,y+10,bw,1,bp[0]);f(x,y+15,bw,2,bp[2])}}
+ for(let i=0,s=0;i<b.d.can.length-1;i++){s=bxFloor(i);const q=R(w*s/e.maxHP);f(x+q-2,y+8,4,11,UIX.INK);f(x+q-1,y+9,2,9,i<b.ph?'#6b6494':'#ffffff')} // faz sınırları
+ f(x-1,y+20,w+2,6,UIX.INK);
+ if(b.brk>0)f(x,y+21,w*clamp(b.brk/BX_BREAK,0,1),4,Math.floor(time*10)%2&&!flashOn()?'#fff3b0':'#ffcf4a');
+ else for(let i=0;i<b.armMax;i++){const a=x+R(i*w/b.armMax),W=R((i+1)*w/b.armMax)-R(i*w/b.armMax)-1;f(a,y+21,W,4,i<b.arm?(b.armFx>.5?'#ffffff':'#9fb4d8'):'#2b2653');if(i<b.arm)f(a,y+24,W,1,'#5f769f')}
+ const M=boss.introT>0?{t:bxT('HAZIRLAN','GET READY'),pry:0}:b.msg||{t:b.brk>0?'':bxT('ZIRHI KIR','BREAK THE ARMOR'),pry:3}
+ ptext(M.t,mid,y+33,{align:'center',color:M.pry===1?BX_CYAN:M.pry===2?'#ffe16b':M.pry===3?'#c3cfee':'#ffc75e'})
 }
 
 function nxArchive(){nxBox.hidden=false;nxOpen=true;nxPanel.scrollTop=0;
@@ -6090,7 +6368,7 @@ const HIT_NAMES = { gen: (SR_EN?'GENERATOR':'JENERATÖR'), mine: (SR_EN?'SHOCK M
 for (const t in ENEMY_KIND) HIT_NAMES[t] = enemyLabel(t, true);
 function noteHit(e) {
   const boss = nRun && nRun.fighting; // TK-08: boss darbesi (nxHit 'turret' türüyle gelir) boss adıyla yazılır
-  const name = boss ? bossName() : e.type && HIT_NAMES[e.type] ? HIT_NAMES[e.type] : e.life != null ? (SR_EN?'BULLET':'MERMİ') : (SR_EN?'LASER':'LAZER');
+  const name = boss ? bossName() + (BX.hitLab || e.lab || BX.lab ? ' • ' + (BX.hitLab || e.lab || BX.lab) : '') : e.type && HIT_NAMES[e.type] ? HIT_NAMES[e.type] : e.life != null ? (SR_EN?'BULLET':'MERMİ') : (SR_EN?'LASER':'LAZER');
   lastHit = { name, t: elapsed, kind: boss ? 'boss' : e.type ? e.type : e.life != null ? 'bullet' : 'laser' }; // kind: TK-04
 }
 function resetWorld10() { zaps.length = 0; } // buildLevel → resetWorld3 başında: üretimden önce
@@ -8453,7 +8731,7 @@ function eliteBlock(e, txt) {
 // kalkanlı köpek: önden gelen ateş / atılma / süpürme bloklanır (sersemken kalkan düşer)
 const shieldFront = (e, ax) => e.elite === 'shield' && !(e.stun > 0) && (ax - e.x) * (e.vx >= 0 ? 1 : -1) > -4;
 function shotEnemy(e, b) {
-  if(e.type==='guardian'){guardHit(e,(SR_EN?'FIRE':'ATEŞ'),1);return}
+  if(e.type==='guardian'){guardHit(e,b&&b.refl?'YANSIT':(SR_EN?'FIRE':'ATEŞ'),1);return}
   if (e.type === 'brute') { if (rhinoDamage(e, b.ox ?? p.x, (SR_EN?'FIRE':'ATEŞ'), '#38BDF8') === 'hit') shots.hit++; return; }
   if (e.elite === 'armor' && !b.refl) { eliteBlock(e, (SR_EN?'ARMOR':'ZIRH')); return; }
   if (shieldFront(e, b.x - b.vx * 0.05)) { eliteBlock(e, (SR_EN?'SHIELD':'KALKAN')); return; }
@@ -8522,7 +8800,7 @@ function updateBullets(dt) {
 function reflectBullet(b) {
   const src = b.src && !b.src.dead ? b.src : null;
   const sp = Math.hypot(b.vx, b.vy) * 2 + 100;
-  if (src) { const dx = src.x - b.x, dy = (src.y - src.h * 0.5) - b.y, L = Math.hypot(dx, dy) || 1; b.vx = dx / L * sp; b.vy = dy / L * sp; }
+  if (src) { const dx = src.x - b.x, dy = (src.type === 'guardian' ? src.y : src.y - src.h * 0.5) - b.y, L = Math.hypot(dx, dy) || 1; b.vx = dx / L * sp; b.vy = dy / L * sp; }
   else { b.vx = -b.vx * 1.4; b.vy = -b.vy * 1.4; }
   b.refl = true; b.life = 3;
   ring(b.x, b.y, 3, 26, '#22D3EE', 0.25);
@@ -8594,6 +8872,7 @@ function superStep(dt, dir) {
   }
   // --- Uçuş ---
   // V36: SÜPER DELİŞ — baca / kuyuya çarpınca yapı patlar; süper içinden kavis çizerek (bacada yukarı, kuyuda aşağı) çıkışa uçar
+  if (nRun.fighting) { bxSuper(s, dt); return; }
   if (s.zone) { superZoneStep(s, dt); return; }
   for (const z of zones) {
     if (!isVert(z) || z.superDone || p.x + 40 < z.x0 || p.x > z.x1) continue;
@@ -8821,8 +9100,9 @@ function dashStep(dt) {
 // V28: tek ATILMA tuşu — hareket hâlinde atılma saldırısı, dururken süpürme (eski kick alanı, mermileri savurur)
 const parryWin = () => (isTouch ? FLOW.parryWinTouch : FLOW.parryWin);
 // karşılanabilir saldırı: köpeğin atlayışı / dash'i, dronun dalışı
-const parryable = (e) => !e.dead && !(e.stun > 0) && ((e.type === 'walker' && (e.st === 'leap' || e.st === 'dash')) || (e.type === 'flyer' && e.st === 'dash') || (e.type === 'lurker' && e.st === 'drop'));
+const parryable = (e) => !e.dead && !(e.stun > 0) && ((e.type === 'walker' && (e.st === 'leap' || e.st === 'dash')) || (e.type === 'flyer' && e.st === 'dash') || (e.type === 'lurker' && e.st === 'drop') || (e.type === 'guardian' && BX.pry));
 function parry(e) {
+  if (e.type === 'guardian') { bxParried(e); return; }
   TUT.stats.parry++; // V37
   e.stun = FLOW.stun; e.st = 'stun'; e.flash = 1; e.twinLeft = 0;
   const dir = Math.sign(e.x - p.x) || p.face;
@@ -8837,7 +9117,7 @@ function parry(e) {
 }
 // V28: saldırmayan düşmana temas hasar vermez — 180 px/s itme
 const enemyAttacking = (e) => !e.dead && !(e.stun > 0) && (
-  (e.type==='neon'&&e.id!==5)||(e.type==='guardian'&&!(e.cv>0))||
+  (e.type==='neon'&&e.id!==5)||(e.type==='guardian'&&BX.body&&!(e.cv>0))||
   (e.type === 'walker' && (e.st === 'dash' || e.st === 'leap')) || (e.type === 'flyer' && e.st === 'dash') ||
   (e.type === 'brute' && (e.st === 'charge' || (e.st === 'skid' && e.sp > 120))) || (e.type === 'diver' && e.st === 'dive') || (e.type === 'lurker' && e.st === 'drop'));
 function contactPush(e) {
@@ -9432,7 +9712,8 @@ function stompImpact(pl) {
     if (e.dead) continue;
     const dx = e.x - p.x, dy = enemyCY(e) - (p.y - 12);
     if (struck.has(e) || Math.abs(dx) > STOMP.radius + e.w / 2 || Math.abs(dy) > 56) continue;
-    strikeEnemy(e, STOMP.dmg, 'STOMP', '#FBBF24', Math.sign(dx) || 1); n++;
+    if (e.type === 'guardian') guardHit(e, 'SOK', 1); // yere çakılmanın dalgası boss'a yalnız zırh hasarı verir; tam hasar üstüne çakılınca
+    else strikeEnemy(e, STOMP.dmg, 'STOMP', '#FBBF24', Math.sign(dx) || 1); n++;
   }
   if (n >= 2) popText((SR_EN?`SHOCKWAVE x${n}!`:`ŞOK DALGASI x${n}!`), { size: 16, color: '#FBBF24', y: VH * 0.36, life: 1 });
   { let mn = 0; for (const m of mines) if (!m.dead && Math.abs(m.x - p.x) < STOMP.radius && Math.abs(m.y - p.y) < 40) { explodeMine(m, { safe: true }); mn++; } // V35: çakılma mayını güvenle patlatır
@@ -9793,10 +10074,10 @@ function updateCamera(dt) {
   if (p.supHold > 0) p.supHold -= dt;
   const wx = activeWaveX(); if (wx != null && cam.tx < wx - 30) cam.tx = wx - 30; // kovalamaca dalgası kamerayı iter
   if(nRun.arena&&!nRun.done){
-    cam.tx=Math.min(cam.tx,nRun.left-50)
+    cam.tx=Math.min(cam.tx,nRun.left-bxPad())
     if(nRun.fighting){
-     cam.tx=nRun.left-50
-     if(p.x>nRun.left+416){p.x=nRun.left+416;p.vx=Math.min(p.vx,0)}
+     cam.tx=nRun.left-bxPad()
+     if(p.x>nRun.left+BX_W+10){p.x=nRun.left+BX_W+10;p.vx=Math.min(p.vx,0)}
      if(p.x<nRun.left-10){p.x=nRun.left-10;p.vx=Math.max(p.vx,0)}
     }
   }
@@ -12063,16 +12344,16 @@ function drawEnemies() {
       ctx.fillStyle = Math.sin(time * 30) > 0 ? '#ff2a55' : '#80142a';
       for (let d = 10; d < 600; d += 9) ctx.fillRect(R(e.x + e.dx * d), R(sy + e.dy * d), 2, 2);
     }
-    const id=e.type==='guardian'||e.type==='neon'?e.id:neoIds[e.type]
+    if (e.type === 'guardian') { if (BX.on) bxBossDraw(e); continue; }
+    const id=e.type==='neon'?e.id:neoIds[e.type]
     const cy=R(enemyCY(e)-cam.y)
     ctx.save();ctx.translate(R(e.x),cy)
     if(e.dead){ctx.rotate(e.rot);ctx.globalAlpha=.58}
     if(e.type==='neon'&&id===4&&!e.dead){ctx.fillStyle='#8188b6';ctx.fillRect(0,-VH,1,VH-8)}
     if(e.type==='neon'&&id===7&&!e.dead){ctx.fillStyle='#ffc96619';ctx.beginPath();ctx.arc(0,0,72,0,7);ctx.fill()}
     if(e.type==='lurker'&&e.hangPl&&!e.dead){ctx.fillStyle='#9794bc';ctx.fillRect(0,e.hangPl.y-e.y,1,Math.max(0,e.y-e.hangPl.y-4))}
-    const dir=e.type==='guardian'?(p.x>e.x?-1:1):(e.type==='turret'?p.x>e.x:e.vx>0)?-1:1
-    const scale=e.type==='guardian'?93/64:1
-    nxBot(ctx,id,time,dir,e.flash||0,scale,e.type==='brute'?(e.st==='patrol'||!e.st?'idle':e.st):enemyAttacking(e)?'active':'idle',runLook)
+    const dir=(e.type==='turret'?p.x>e.x:e.vx>0)?-1:1
+    nxBot(ctx,id,time,dir,e.flash||0,1,e.type==='brute'?(e.st==='patrol'||!e.st?'idle':e.st):enemyAttacking(e)?'active':'idle',runLook)
     ctx.restore()
 
     if (e.dead) continue;
@@ -12112,6 +12393,7 @@ function drawBullets() {
     ctx.globalCompositeOperation = 'source-over';
   }
   for (const b of ebullets) {
+    if (b.bx) { bxShotDraw(b); continue; }
     const x = R(b.x), y = R(b.y - cam.y), on = Math.sin(time * 24 + b.x) > 0;
     ctx.fillStyle = 'rgba(244,63,94,.35)'; ctx.fillRect(x - 4, y - 2, 9, 5); ctx.fillRect(x - 2, y - 4, 5, 9);
     ctx.fillStyle = NEON.mag; ctx.fillRect(x - 2, y - 1, 5, 3); ctx.fillRect(x - 1, y - 2, 3, 5);
@@ -13618,7 +13900,9 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ITEMS', `<i>◆ Data Shard:</i> a permanent currency you spend in the Hangar; their lines show the ideal jump arc and risky routes. In endless mode, after platform ${ECON.shardFrom} each shard is worth ${ECON.shardFrom} / platform (at least ${fmtMult(ECON.shardMin)}; the multiplier is shown next to the counter, e.g. ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))} at platform ${ECON.shardFrom * 2}). <i>♥ Health:</i> +1 health; if you are full it gives an extra one (2 extra at most, gold heart). <i>Cyber Shield:</i> absorbs one hit without breaking your combo. <i>Overcharge Orb:</i> adds +2 to your combo counter.`],
   ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
   ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
-  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. Over the five levels you face <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>, in that order. If you die to a boss, you continue from the boss gate. Fire with <i>B / K</i> or FIRE (1 damage), dash with <i>X</i> (2 damage), stomp with <i>S</i> in mid-air (3 damage). Just landing on the boss only bounces you off and does no damage. Auto fire is off against bosses.'],
+  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. The order is <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>. If you die to a boss, you continue from the boss gate.'],
+  ['BOSS: ARMOR', 'A boss wears <i>armor</i> (the steel bar). While it holds, bullets do no damage and other hits do 1. Fire and slam shockwaves remove 1 armor, dash and sweep 2, stomp and a reflected bullet 3, <i>parry</i> 6, SUPER all of it. When it breaks the boss is <i>BROKEN</i> for 2.8 seconds, your ammo refills and hits count in full: fire 1, dash or sweep 2, stomp 3, SUPER 5.'],
+  ['BOSS: PATTERNS', '<i>Yellow</i> warns, a <i>red edge</i> hurts, <i>cyan</i> can be answered: dash into a charging boss right before contact to parry it, dash into cyan shots to send them back. The white line on the health bar is the next phase: new attacks arrive and a heart drops on the middle platform.'],
   ['LEVELS', 'There are five levels, each with its own idea and boss: <i>1 Hook</i> (Lower Streets) • <i>2 Elevators and breaking floors</i> (Industrial Line) • <i>3 Lasers and speed</i> (Laser Security Grid) • <i>4 Wind</i> (Sky Bridges: you fall slowly inside an updraft, so glide across) • <i>5 Everything together</i> (Citadel). Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
   ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
   ['DAILY RUN', 'The same course for everyone, every day (generated from a seed). It follows endless rules and keeps its own daily best. Your first run of the day pays 1 shard per 4 platforms (up to 60).'],
@@ -13647,7 +13931,9 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['OBJELER', `<i>◆ Veri Parçacığı:</i> kalıcı para birimi, Hangar'da harcanır; dizilimleri ideal atlayış yayını ve riskli rotaları gösterir. Sonsuz modda ${ECON.shardFrom}. platformdan sonra her parçacık ${ECON.shardFrom} / platform değerinde sayılır (en az ${fmtMult(ECON.shardMin)}; çarpan sayacın yanında görünür, ör. ${ECON.shardFrom * 2}. platformda ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))}). <i>♥ Can:</i> +1 can; canın doluysa fazladan can hakkı verir (en fazla 2 fazladan, altın kalp). <i>Siber-Kalkan:</i> tek hasarı komboyu bozmadan emer. <i>Aşırı Şarj Küresi:</i> kombo sayacına +2 ekler.`],
   ['ÇİFT ZIPLAMA', `Havadayken zıplama komutuna ${isTouch ? '(havadayken ekranın sağına tekrar dokun)' : '(SPACE / ↑ / W / Z, gamepad A)'} bir kez daha bas → öne takla atarak ikinci kez zıpla. Kısa bas = alçak, basılı tut = yüksek. Havada bir hakkın var; yere inince ya da kancaya tutununca yenilenir. Dash'i keser, ters yöne basıyorsan havada yön çevirirsin. Sarkaç uçurumunun üstünde çalışmaz: orada kanca zorunlu. Süper SHIFT / E (dokunmatik: SÜPER düğmesi) ile açılır; SPACE yalnızca zıplar.`],
   ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Çekirdek Mıknatısı takılıyken her seviyesi için +15 parçacık gerekir. Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
-  ['BÖLÜM SONU SAVAŞLARI', 'Son platformda bossu yenerek sonraki bölümü aç. Beş bölümde sırayla <i>Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası</i> ve <i>Boş Taç</i> ile karşılaşırsın. Bossta ölürsen boss kapısından devam edersin. <i>B / K</i> veya ATEŞ ile ateş et (1 hasar), <i>X</i> ile atıl (2 hasar), havada <i>S</i> ile çakıl (3 hasar). Bossun üstüne düz inmek yalnız sektirir, hasar vermez. Bosslara otomatik ateş kapalıdır.'],
+  ['BÖLÜM SONU SAVAŞLARI', 'Son platformda bossu yenerek sonraki bölümü aç. Sırayla <i>Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası</i> ve <i>Boş Taç</i> ile karşılaşırsın. Bossta ölürsen boss kapısından devam edersin.'],
+  ['BOSS: ZIRH', 'Bossun <i>zırhı</i> vardır (çelik renkli çubuk). Zırh dururken mermi cana işlemez, diğer vuruşlar 1 hasar verir. Ateş ve çakılma dalgası zırhtan 1, atılma ve süpürme 2, STOMP ve yansıtılan mermi 3, <i>karşılama</i> 6, SÜPER hepsini götürür. Zırh bitince boss 2,8 saniye <i>KIRILDI</i> durumuna düşer, cephanen dolar ve vuruşlar tam işler: ateş 1, atılma ve süpürme 2, STOMP 3, SÜPER 5.'],
+  ['BOSS: SALDIRILAR', '<i>Sarı</i> uyarır, <i>kırmızı kenar</i> can yakar, <i>camgöbeği</i> karşılık verilebilir demektir: üstüne koşan bossa değmeden hemen önce atılırsan karşılarsın, camgöbeği mermiye atılırsan geri döner. Can çubuğundaki beyaz çizgi yeni fazdır: yeni saldırılar gelir, orta platforma bir can düşer.'],
   // TK-08: sektör tanımları ölçülen üretime göre (60 tohum × seviye 1–4): hareketli platform bölüm modunda neredeyse
   // hiç çıkmıyor; cam, piston ve rüzgâr boşluğu tohumların ancak %2–13'ünde. TK-10: Lazer Güvenlik Ağı'nda lazer
   // tohumların %88–100'ünde (seviye başına 1,6–3,1). TK-11: Yüksek İrtifa'nın her sektöründe iki akımlı rüzgâr köprüsü.
@@ -14084,7 +14370,6 @@ function rebuildGraphics(){
   _tint.clear();
   for(const k in newTint)delete newTint[k];
   forgeCache.clear();
-  nxSignalSheets.length=0;
   if(neoSheets.length){neoSheets.length=0;neoBake()}
   drawTouchHint.hand=null;
   drawBadgeIcon.tiles?.clear();
@@ -14142,7 +14427,7 @@ window.SKY_RUSH.hud = { get k() { return HUDK; }, get shift() { return HUD_SHIFT
 window.SKY_RUSH.msg = { stats: msgStats, texts, queue: msgQ, get cur() { return msgCur; }, get odul() { return msgOdul; }, headBand, msgClass, textSc, pop: popText, zoneBanner, zoneSeen, zoneStripBox, view: () => ({ VW, VH, HUD_TOP }) }; // TK-06: test erişimi
 window.SKY_RUSH.rhino = { hints: rhinoHints, capNow: rhinoCapNow, damage: rhinoDamage, get teach() { return rhinoTeach; } }; // TK-12: test erişimi
 window.SKY_RUSH.tips = { once: tipOnce, get q() { return tipQ; }, get cur() { return tip; }, get gap() { return tipGap; }, get tutorial() { return tutorialOn; }, get panel() { return menuPanel; } }; // TK-14: test erişimi
-window.SKY_RUSH.duel = { get s() { return (nRun.clock || 0) % 3; }, get phase() { return Math.floor((nRun.clock || 0) / 3); }, get kind() { return nRun.kind; }, get intro() { return boss.introT || 0; }, get introDur() { return boss.introDur || 0; }, get phase2() { return !!nRun.phase2; }, get phaseFx() { return nRun.phaseFxT || 0; }, get fighting() { return !!nRun.fighting; }, get clock() { return nRun.clock || 0; }, info: () => bossInfo(), drawCard: drawBossIntroCard, drawFx: drawBossPhaseFx, hit: (n, kind = 'STOMP') => guardHit(nRun.guard, kind, n), get p2Count() { return nRun.p2Count || 0; } }; // TK-18: test erişimi
+window.SKY_RUSH.duel = { bx: BX, def: BX_DEF, atk: BX_ATK, dmg: BX_DMG, get intro() { return boss.introT || 0; }, get introDur() { return boss.introDur || 0; }, get phase2() { return !!nRun.phase2; }, get phaseFx() { return nRun.phaseFxT || 0; }, get fighting() { return !!nRun.fighting; }, get clock() { return nRun.clock || 0; }, get left() { return nRun.left; }, get base() { return nRun.base; }, info: () => bossInfo(), drawCard: drawBossIntroCard, drawFx: drawBossPhaseFx, hit: (kind = 'STOMP') => guardHit(nRun.guard, kind), force: (k, n) => { bxClear(); BX.brk = 0; BX.wait = 0; BX.tw = null; BX.gen = BX_ATK[k](n); BX.cur = k; }, get p2Count() { return nRun.p2Count || 0; }, ptWidth }; // test erişimi
 window.SKY_RUSH.swipe = { hints: swipeHints, get cur() { return swipeHint; }, draw: drawTouchHint }; // TK-16: test erişimi
 debugStats(); // TK-04: yalnız ?debug=1 ile panel
 window.__srBooted = true;
