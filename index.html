@@ -45,20 +45,30 @@ function srSwitchLang() {
   document.write('<plaintext style="display:none">'); // sayfanın kalanı dış çerçevede çalışmasın
   if (window.stop) window.stop();
   var root = document.documentElement, st = document.createElement('style'), box = document.createElement('div'), fr = document.createElement('iframe');
-  st.textContent = 'html,body{margin:0;height:100%;overflow:hidden;background:#11131C;touch-action:none;overscroll-behavior:none}' +
-    '#srBox{position:fixed;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}' +
-    '#srOyun{position:fixed;left:0;top:0;border:0;margin:0;transform-origin:0 0;background:#11131C}';
+  st.textContent = 'html,body{margin:0;padding:0;background:#11131C;touch-action:none;overscroll-behavior:none}' +
+    '#srBox{position:absolute;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}' +
+    '#srOyun{position:absolute;left:0;top:0;border:0;margin:0;transform-origin:0 0;background:#11131C}';
   box.id = 'srBox'; fr.id = 'srOyun'; fr.title = 'LIGHTSTREAK'; fr.allow = 'autoplay; fullscreen; gamepad';
-  var safe = [0, 0, 0, 0], last = '';
-  window.__srSafe = function (el) { ['t', 'r', 'b', 'l'].forEach(function (k, i) { el.style.setProperty('--sa' + k, safe[i] + 'px'); }); };
+  var safe = [0, 0, 0, 0], hudSol = 0, last = '', ios = navigator.standalone === true, tazele = ios;
+  // iPhone, simgeden açılan sayfanın görünür boyunu saat şeridi kadar kısa bildirir ve sabit (fixed) / taşması gizli içeriği
+  // orada keser. Bu yüzden ölçü ekrandan alınır, sayfa o boya açılır ve çerçeve sayfanın içine (absolute) konur.
+  function olcu(r) {
+    var W = Math.round(Math.max(r.width, innerWidth)), H = Math.round(Math.max(r.height, innerHeight));
+    var k = Math.min(screen.width, screen.height), u = Math.max(screen.width, screen.height);
+    if (ios && innerHeight > innerWidth && Math.abs(innerWidth - k) < 2 && innerHeight > u * .8) { W = k; H = u; }
+    else if (ios && innerWidth > innerHeight && innerWidth > u * .8 && innerHeight > k * .8) { W = u; H = k; }
+    return [W, H];
+  }
+  window.__srSafe = function (el) { ['t', 'r', 'b', 'l'].forEach(function (k, i) { el.style.setProperty('--sa' + k, safe[i] + 'px'); }); el.style.setProperty('--hudsol', hudSol + 'px'); };
   function yerles() {
-    var r = box.getBoundingClientRect(), c = getComputedStyle(box), W = Math.round(Math.max(r.width, innerWidth)), H = Math.round(Math.max(r.height, innerHeight));
+    var r = box.getBoundingClientRect(), c = getComputedStyle(box), o = olcu(r), W = o[0], H = o[1];
     var e = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(function (v) { return parseFloat(v) || 0; }), dik = H > W;
     var key = [W, H, e, dik].join(); if (key === last) return; last = key;
-    if (dik) { // oyunun solu = telefonun üstü (saat / çentik şeridi boş kalır), sağı = telefonun altı
-      safe = [e[1], e[2], e[3], 0];
-      fr.style.width = H - e[0] + 'px'; fr.style.height = W + 'px'; fr.style.transform = 'translate(' + W + 'px,' + e[0] + 'px) rotate(90deg)';
-    } else { safe = e; fr.style.width = W + 'px'; fr.style.height = H + 'px'; fr.style.transform = 'none'; }
+    [root, document.body].forEach(function (x) { if (x) { x.style.width = W + 'px'; x.style.height = H + 'px'; } });
+    if (dik) { // oyunun solu = telefonun üstü, sağı = telefonun altı; oyun saat şeridinin altını da doldurur, göstergeler içeri kayar
+      safe = [e[1], e[2], e[3], e[0]]; hudSol = e[0];
+      fr.style.width = H + 'px'; fr.style.height = W + 'px'; fr.style.transform = 'translate(' + W + 'px,0) rotate(90deg)';
+    } else { safe = e; hudSol = 0; fr.style.width = W + 'px'; fr.style.height = H + 'px'; fr.style.transform = 'none'; }
     ic();
   }
   function ic() { try { var w = fr.contentWindow; window.__srSafe(w.document.documentElement); w.dispatchEvent(new Event('resize')); } catch (e) {} }
@@ -69,6 +79,13 @@ function srSwitchLang() {
   addEventListener('resize', yerles);
   addEventListener('orientationchange', function () { [60, 300, 800].forEach(function (t) { setTimeout(yerles, t); }); });
   addEventListener('pageshow', yerles); setTimeout(yerles, 400);
+  addEventListener('scroll', function () { if (scrollX || scrollY) scrollTo(0, 0); });
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  setTimeout(function () { // kısa bildirilen boyu iPhone'a yeniden hesaplat (bir kez)
+    var m = document.querySelector('meta[name=viewport]'), t = m && m.content;
+    if (!tazele || !t || innerHeight <= innerWidth || innerHeight >= Math.max(screen.width, screen.height) - 1) return;
+    tazele = false; m.content = t.replace(/,?\s*viewport-fit=cover/, ''); requestAnimationFrame(function () { m.content = t; setTimeout(yerles, 120); });
+  }, 250);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { kilit(); yerles(); } });
 })();
 </script>
@@ -1709,6 +1726,7 @@ let VW = 640, VH = C.viewHeight, SCALE = 1, HUD_TOP = 0;
 // yazısı, 7 px büyük harf, ≥ 9 CSS px). SCALE·HUDK tam sayı seçilir → HUD pikselleri eşit boyda (ör. SCALE 3 → 5/3).
 // HUD_SHIFT: büyüyen üst HUD bandının (48 px) dünya katmanındaki ek yüksekliği; mesaj / şerit / boss kartı bunun altına iner.
 // ?hud=0 kapatır (karşılaştırma için). Masaüstü 1280×720'de HUDK = 1 → çizim yolu değişmez.
+let HUD_SOL = 0; // yan çevrilmiş çerçevede (iPhone ana ekran) sol göstergelerin saat şeridinden kaçma payı (HUD pikseli)
 let HUDK = 1, HUD_SHIFT = 0, hudCv = null, hudCtx = null;
 const HUD_PARAM = new URLSearchParams(location.search).get('hud');
 function hudScaleFor(cssH, k) {
@@ -1748,6 +1766,7 @@ function resize() {
   HUDK = hudScaleFor(h, kInt); HUD_SHIFT = R((HUDK - 1) * 48); // TK-17
   const safePx = parseFloat(getComputedStyle(ui.safe).paddingTop) || 0;
   HUD_TOP = mobile ? safePx / (w / VW) : 0;
+  { const sol = parseFloat(document.documentElement.style.getPropertyValue('--hudsol')) || 0, hw = VW / HUDK; HUD_SOL = sol ? R(clamp(sol / (w / VW) / HUDK - 4, 0, Math.max(0, (hw - 240) / 2 - 156))) : 0; }
   buildScenery();
   // Menüdeyken kamerayı yeni boyuta hizala; oyun içinde bozuk değer kalmasın
   if (state === 'menu' && plats.length) resetGame();
@@ -12553,7 +12572,8 @@ function drawHUD() {
 
   // --- Sol sütun ---
   const lx = 16, ly = py+7;
-  const hudA = p.x-cam.x < 116*HUDK && p.y-cam.y<160 ? .42 : 1; // TK-17: sütun HUDK kat geniş; sıkışık kombo ile alt kenar dünyada yine ≈ 165
+  ctx.save(); ctx.translate(HUD_SOL, 0);
+  const hudA = p.x-cam.x < (116+HUD_SOL)*HUDK && p.y-cam.y<160 ? .42 : 1; // TK-17: sütun HUDK kat geniş; sıkışık kombo ile alt kenar dünyada yine ≈ 165
   pixPanel(8,py,142,ph,'#ad9aff');
   ptext(String(score).padStart(6,'0'),lx+126,ly+8,{sc:score<1000000?2:1,color:'#fff',align:'right'});
   // Hız: ok göstergesi (aşırı hızda turuncu)
@@ -12613,6 +12633,7 @@ function drawHUD() {
     if (flowFx.spd > 1.01) ptext((SR_EN?`SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`), cx, ccy + 62, { color: '#F43F5E', align: 'center', alpha: hudA });
     if (m >= C.pierceCombo && (p.grounded || Math.sin(time * 16) > -0.5)) ptext(p.grounded ? (SR_EN?'PIERCE READY':'PIERCE HAZIR') : '>> PIERCE <<', cx, ccy + 50, { color: NEON.yel, align: 'center', alpha: hudA });
   }
+  ctx.restore();
   ctx.globalAlpha = 1;
   // --- Süper göstergesi (sağ) ---
   if (C.superEnabled && (state === 'play' || state === 'paused')) {
