@@ -6688,7 +6688,7 @@ function inputDir() {
   const k = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (k !== 0 || keys.left || keys.right) return k;
   let d = 0;
-  for (const q of pointers.values()) if (q.kind === 'move') d = q.dir; // en son yön parmağı
+  for (const q of pointers.values()) if (q.kind === 'move' && !q.eski) d = q.dir; // en son yön parmağı
   return d;
 }
 
@@ -6756,17 +6756,18 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = canvas.getBoundingClientRect();
   if (e.clientX < r.left + r.width * PAD_ZONE) {
     padCX = padCenter() || (r.left + r.width * 0.14);
-    pointers.set(e.pointerId, { kind: 'move', x: e.clientX, dir: e.clientX < padCX ? -1 : 1 });
+    eskit('move');
+    pointers.set(e.pointerId, { kind: 'move', dokun: e.pointerType === 'touch', x: e.clientX, y: e.clientY, dir: e.clientX < padCX ? -1 : 1 });
   } else {
-    queueJump();
-    pointers.set(e.pointerId, { kind: 'jump', jump: true, x: e.clientX, y: e.clientY, topY: e.clientY, lastD: 0 });
+    queueJump(); eskit('jump');
+    pointers.set(e.pointerId, { kind: 'jump', jump: true, dokun: e.pointerType === 'touch', x: e.clientX, y: e.clientY, topY: e.clientY, lastD: 0 });
   }
   syncTouchUi();
 });
 canvas.addEventListener('pointermove', (e) => {
   const pt = pointers.get(e.pointerId); if (!pt) return;
-  pt.x = e.clientX;
-  if (pt.kind === 'move') { pt.dir = e.clientX < padCX ? -1 : 1; return; }
+  pt.x = e.clientX; pt.eski = false; // kıpırdayan parmak gerçekten ekranda
+  if (pt.kind === 'move') { pt.y = e.clientY; pt.dir = e.clientX < padCX ? -1 : 1; return; }
   pt.y = e.clientY;
   if (pt.y < pt.topY) pt.topY = pt.y;
   const now = performance.now();
@@ -6781,8 +6782,25 @@ canvas.addEventListener('pointermove', (e) => {
   if (pt.y - pt.topY > SWIPE_PX && now - pt.lastD > 220) { if (startStomp()) { pt.lastD = now; markSwipe('down'); } pt.topY = pt.y; }
 });
 const endPointer = (e) => { pointers.delete(e.pointerId); syncTouchUi(); };
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
+// Pencereden dinlenir: yakalama düşer ve olay başka bir öğeye giderse de parmak bırakılır
+window.addEventListener('pointerup', endPointer, true);
+window.addEventListener('pointercancel', endPointer, true);
+/* TAKILI PARMAK KORUMASI: telefon bazen parmağın kalktığını bildirmiyor; kayıt kalınca karakter kendi kendine koşuyordu.
+   1) Her dokunma olayı ekrandaki GERÇEK parmakların listesini taşır (e.touches): listede karşılığı olmayan kayıt silinir.
+   2) Aynı bölgeye yeni parmak basınca öncekiler 'eski' sayılır; ancak kıpırdarsa (gerçekten ekrandaysa) yeniden geçerli olur. */
+function eskit(kind) { for (const q of pointers.values()) if (q.kind === kind) q.eski = true; }
+function parmakDenetle(e) {
+  const canli = Array.from(e.touches).filter((t) => t.target === canvas);
+  let fazla = -canli.length; for (const q of pointers.values()) if (q.dokun) fazla++;
+  if (fazla > 0) {
+    const uzak = (q) => canli.reduce((m, t) => Math.min(m, Math.hypot(t.clientX - q.x, t.clientY - (q.y ?? t.clientY))), 1e9);
+    const sira = [...pointers].filter(([, q]) => q.dokun).sort((a, b) => uzak(b[1]) - uzak(a[1]));
+    for (let i = 0; i < fazla; i++) pointers.delete(sira[i][0]);
+    syncTouchUi();
+  }
+  if (touchFire && !Array.from(e.touches).some((t) => !t.target.isConnected || (t.target.closest && t.target.closest('#fireBtn')))) touchFire = false;
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(ev, parmakDenetle, { capture: true, passive: true });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function toggleAuto() {
@@ -7244,7 +7262,7 @@ function doJump(extraMult = 1, vyOverride) {
 // Zıplama tuşu basılı mı: klavye / gamepad ya da zıplatan dokunmatik parmak (kaydırma / 2. parmak) hâlâ ekrandaysa
 function jumpHeldNow() {
   if (keys.jumpHeld) return true;
-  for (const q of pointers.values()) if (q.jump) return true;
+  for (const q of pointers.values()) if (q.jump && !q.eski) return true;
   return false;
 }
 const footOverlap = (pl) => p.x + p.w * 0.42 > pl.x && p.x - p.w * 0.42 < pl.x + pl.w;
