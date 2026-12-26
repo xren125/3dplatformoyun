@@ -9586,7 +9586,7 @@ function drawEnemyTells() {
     if (sy < -40 || sy > VH + 40 || sx < -40 || sx > VW + 40) continue;
     if (e.elite) { // V28: elit işaretleri
       const cy = R(enemyCY(e) - cam.y);
-      if (e.elite === 'shield' && !(e.stun > 0)) { const f = e.vx >= 0 ? 1 : -1; ctx.fillStyle = '#0C0E16'; ctx.fillRect(R(e.x + f * 13) - 2, sy - e.h - 3, 5, e.h + 2); ctx.fillStyle = '#A5F3FC'; ctx.fillRect(R(e.x + f * 13) - 1, sy - e.h - 2, 3, e.h); }
+      if (e.elite === 'shield' && !(e.stun > 0)) KLK.kopek(e, sy);
       else if (e.elite === 'twin') ptext('x2', R(e.x), cy - 22, { color: '#E879F9', align: 'center', shadow: true });
       else if (e.elite === 'armor') { ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 2; ctx.strokeRect(R(e.x - e.w / 2) - 2, sy - e.h - 2, e.w + 4, e.h + 3); }
     }
@@ -14710,16 +14710,119 @@ function gem(x, y, r, wk, c0, c1, c2) { // dönen kristal (wk: görünen genişl
     ctx.fillRect(x - hw, y + dy, hw * 2 + 1, 1);
   }
 }
-const SHIELD_HW = [4, 5, 5, 5, 5, 5, 4, 4, 3, 2, 1, 0];
-function shieldIcon(x, y) {
-  for (let i = 0; i < SHIELD_HW.length; i++) {
-    const hw = SHIELD_HW[i], yy = y - 6 + i;
-    ctx.fillStyle = '#063a52'; ctx.fillRect(x - hw, yy, hw * 2 + 1, 1);
-    if (hw > 1) { ctx.fillStyle = i < 5 ? '#7DD3FC' : '#00c3e6'; ctx.fillRect(x - hw + 1, yy, hw * 2 - 1, 1); }
+/* ---------- SİBER-KALKAN (yalnız çizim): sakin cam kubbe, tepesinde kalan haklar, eşya, gösterge simgesi, köpek kalkanı ----------
+   Kalkanın hakkı, emmesi ve doldurulması p.shield / absorbHit / shieldCap içindedir; burada yalnız okunur. */
+const KLK = (() => {
+  const TAU6 = Math.PI * 2, { INK, OFF, PAL } = UIX, P = PAL.cyan, S = 9, EN = S * Math.sqrt(3);
+  const rgb3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  let RX, RY, W, H; const sakla = new Map();
+  // Kurenai boynuzlu ve daha uzun: onun kubbesi biraz büyük
+  function boy() { const k = isKur() ? 1 : 0; RX = [31, 36][k]; RY = [35, 41][k]; W = RX * 2 + 5; H = RY * 2 + 5; }
+  const tuval = (w, h, f) => { const c = cacheCanvas(); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
+  const al = (k, w, h, f) => { let c = sakla.get(k); if (!c) sakla.set(k, c = tuval(w, h, f)); return c; };
+  // Kubbe: tek, hareketsiz kare. İnce kenar, yalnız kenara yakın soluk altıgenler, sol üstte küçük cam parıltısı; ortası boş
+  const kubbe = () => al('kubbe' + RX, W, H, (g) => {
+    const im = g.createImageData(W, H), d = im.data, [c0, c1] = P.map(rgb3);
+    const nokta = (x, y, c, a) => { const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = a * 255; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x - (W - 1) / 2, dy = y - (H - 1) / 2, nx = dx / RX, ny = dy / RY, r = Math.hypot(nx, ny), ic = (1 - r) * Math.hypot(dx, dy) / (r || 1); // ic: kenara uzaklık
+      if (ic < -.5) continue;
+      const isik = (-nx - ny) / 1.42;
+      if (ic < .5) { nokta(x, y, isik > .55 ? c0 : c1, isik > .3 ? .7 : .48); continue; }
+      if (r < .74) continue;
+      const px = Math.atan2(nx, Math.sqrt(Math.max(0, 1 - r * r))) * RX * .8, py = Math.asin(clamp(ny, -1, 1)) * RY * .8, q = (Math.sqrt(3) / 3 * px - py / 3) / S, w = 2 / 3 * py / S;
+      let a = Math.round(q), b = Math.round(w), c = Math.round(-q - w); const da = Math.abs(a - q), db = Math.abs(b - w), dc = Math.abs(c + q + w);
+      if (da > db && da > dc) a = -b - c; else if (db > dc) b = -a - c;
+      const vx = px - EN * (a + b / 2), vy = py - 1.5 * S * b, kenar = EN / 2 - Math.max(Math.abs(vx), Math.abs(vx / 2 + vy * .866), Math.abs(vx / 2 - vy * .866)) < .6;
+      if (kenar) nokta(x, y, c1, r > .86 ? .2 : .11); else if (r > .9) nokta(x, y, c1, .07);
+    }
+    for (let i = 0; i < 40; i++) { const t = 3.75 + i / 40 * .42; nokta(Math.round((W - 1) / 2 + Math.cos(t) * (RX - 4)), Math.round((H - 1) / 2 + Math.sin(t) * (RY - 4)), [255, 255, 255], .5); }
+    g.putImageData(im, 0, 0);
+  });
+  // Arma: satır yarı genişlikleri. t: çerçeve kalınlığı; büyükte cam yüz ve altıgen göz
+  const BUYUK = [2, 5, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 5, 4, 3, 2, 0], ORTA = [1, 3, 5, 5, 5, 5, 5, 4, 4, 3, 2, 1], MINI = [1, 3, 3, 3, 3, 2, 1, 0];
+  function arma(L, pal, t) {
+    const m = L[2] > 6 ? 8 : Math.max(...L), w = m * 2 + 3, h = L.length + 3;
+    return al(L.length + pal[1], w, h, (g) => {
+      const c = m + 1, ic = (x, y) => y >= 0 && y < L.length && Math.abs(x) <= L[y];
+      g.fillStyle = INK; L.forEach((k, y) => { g.fillRect(c - k - 1, y + 1, k * 2 + 3, 1); g.fillRect(c - k, y, k * 2 + 1, 4); });
+      L.forEach((k, y) => { for (let x = -k; x <= k; x++) {
+        let n = t; for (let j = 1; j <= t; j++) if (!ic(x - j, y) || !ic(x + j, y) || !ic(x, y - j) || !ic(x, y + j)) { n = j - 1; break; }
+        let s = n === 0 ? (x < 0 || y < 3 ? pal[0] : x < k ? pal[1] : pal[2]) : n < t ? pal[3] : x < 0 ? pal[1] : pal[2];
+        if (n === 0 && t > 1) s = y > 9 && x > 0 ? pal[2] : x > 0 && y > 2 ? pal[1] : pal[0];
+        g.fillStyle = s; g.fillRect(c + x, y + 1, 1, 1);
+      } });
+      if (t > 1) { g.fillStyle = '#ffffff'; g.fillRect(c - 5, 6, 1, 4); g.fillRect(c - 4, 5, 2, 1);
+      } else if (t === 1 && L.length > 9) { g.fillStyle = '#ffffff'; g.fillRect(c - 3, 4, 1, 3); g.fillRect(c - 2, 3, 1, 1); }
+    });
   }
-  ctx.fillStyle = '#05283a'; ctx.fillRect(x, y - 3, 1, 6); ctx.fillRect(x - 2, y - 1, 5, 1);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3, y - 4, 1, 3);
-}
+  const koy = (c, x, y) => ctx.drawImage(c, R(x - c.width / 2), R(y - c.height / 2));
+  const simge = (x, y, dolu = true) => koy(arma(ORTA, dolu ? P : OFF, 1), x + .5, y);
+  // Eşya: arma + çevresinde ince altıgen çizgi
+  const HALKA = (() => { const L = [], K = [...Array(7).keys()].map((i) => [Math.sin(i / 6 * TAU6) * 14, -Math.cos(i / 6 * TAU6) * 16]); for (let i = 0; i < 6; i++) { const [a, b] = K[i], [c, d] = K[i + 1], n = Math.round(Math.max(Math.abs(c - a), Math.abs(d - b))); for (let j = 0; j < n; j++) L.push([Math.round(a + (c - a) * j / n), Math.round(b + (d - b) * j / n)]); } return L; })();
+  function esya(x, y) {
+    ctx.fillStyle = P[1]; ctx.globalAlpha = .4; for (const [a, b] of HALKA) ctx.fillRect(x + a, y + b, 1, 1); ctx.globalAlpha = 1;
+    koy(arma(BUYUK, P, 2), x + .5, y + .5);
+  }
+  // Oyuncu: kubbe önde, kalan hak kadar küçük kalkan tepede durur
+  let son = null, kur = -9, kirik = null;
+  function haklar(cx, cy) { // tepede yan yana, hareketsiz minik kalkanlar
+    const n = p.shield, y = cy - RY - 2;
+    for (let i = 0; i < n; i++) { const x = R(cx + (i - (n - 1) / 2) * 8);
+      ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 1, 7, 5); ctx.fillRect(x - 2, y + 4, 5, 1); ctx.fillRect(x - 1, y + 5, 3, 1);
+      ctx.fillStyle = P[1]; ctx.fillRect(x - 2, y, 5, 3); ctx.fillRect(x - 1, y + 3, 3, 1); ctx.fillRect(x, y + 4, 1, 1); ctx.fillStyle = P[2]; ctx.fillRect(x + 1, y, 2, 3); ctx.fillRect(x + 1, y + 3, 1, 1); }
+  }
+  function izle(cx, cy) { // hak değişimini çizimden izler: kurulma ve kırılma canlandırması
+    const n = p.shield;
+    if (son && son.p === p && time - son.t < .5) {
+      if (n > son.n) kur = time;
+      else if (n < son.n) kirik = { t: time, x: cx, y: cy + cam.y };
+    } else if (!son || son.p !== p) { kur = n > 0 ? time : -9; kirik = null; }
+    son = { p, n, t: time };
+  }
+  const PARCA = [['.111.', '11111', '1111111', '1111112', '1111122', '.1222.', '..22..'], ['11111.', '111112', '.11122', '..222.'], ['..1..', '.1112', '11122', '.222.'], ['.11.', '1112', '.22.']];
+  function kir() {
+    const t = kirik ? time - kirik.t : 9; if (t < 0 || t > .6) return;
+    const u = t / .6, yol = 1 - (1 - u) ** 2.2;
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * TAU6 + (i * 7 % 5) * .07, h = 10 + (i * 11 % 7) * 4, x = R(kirik.x + Math.cos(a) * (RX - 3 + yol * h)), y = R(kirik.y - cam.y + Math.sin(a) * (RY - 3 + yol * h) + u * u * 16), L = PARCA[Math.min(3, (i * 5 % 3) + (u > .55 ? 1 : 0))];
+      const dolu = (X, Y) => L[Y] && L[Y][X] && L[Y][X] !== '.';
+      for (let Y = 0; Y < L.length; Y++) for (let X = 0; X < L[Y].length; X++) { if (!dolu(X, Y)) continue;
+        const kn = !dolu(X - 1, Y) || !dolu(X + 1, Y) || !dolu(X, Y - 1) || !dolu(X, Y + 1);
+        ctx.globalAlpha = (kn ? .8 : .3) * (1 - u); ctx.fillStyle = L[Y][X] === '1' ? (kn ? P[0] : P[1]) : P[2]; ctx.fillRect(x + X - 3, y + Y - 3, 1, 1); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function on(cx, fy) {
+    boy(); const my = fy + 6 - RY; izle(cx, my); kir(); if (!(p.shield > 0)) return;
+    const c = kubbe(), x = cx - (W >> 1), y = my - (H >> 1), k = clamp((time - kur) / .3, 0, 1), t = kirik ? time - kirik.t : 9;
+    if (k < 1) { const h = Math.max(1, Math.round(H * k)); ctx.drawImage(c, 0, H - h, W, h, x, y + H - h, W, h); return; } // aşağıdan yukarı kurulur
+    ctx.drawImage(c, x, y);
+    if (t < .25 || time - kur < .55) { ctx.globalAlpha = t < .25 ? 1 - t / .25 : (.55 - time + kur) / .25; ctx.drawImage(c, x, y); ctx.globalAlpha = 1; } // kısa, yumuşak parlama
+    haklar(cx, my);
+  }
+  // Kalkanlı köpek: bakış yuvalı, çelik çerçeveli enerji levhası; engellediğinde kısa parlar
+  const D = PAL.rose, KW = 10, KH = 22;
+  const levha = (par) => al('levha' + par, KW + 2, KH + 2, (g) => {
+    const bos = (x, y) => { const a = Math.min(x, KW - 1 - x), b = Math.min(y, KH - 1 - y); return x < 0 || y < 0 || x >= KW || y >= KH || (x > KW / 2 ? a + b * .6 < 2 : a + b < 1); };
+    g.fillStyle = INK; for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (!bos(x, y)) { g.fillRect(x, y + 1, 3, 1); g.fillRect(x + 1, y, 1, 3); }
+    for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) { if (bos(x, y)) continue;
+      const on = bos(x + 1, y), kn = on || bos(x - 1, y) || bos(x, y - 1) || bos(x, y + 1), k2 = x < 2;
+      let c = kn || k2 && x < 2 ? (on ? D[0] : OFF[1]) : y > 4 && y < 7 ? INK : x > KW / 2 ? D[1] : D[2];
+      if (par && !kn) c = D[0];
+      g.fillStyle = c; g.fillRect(x + 1, y + 1, 1, 1);
+    }
+  });
+  function kopek(e, sy) {
+    const f = e.vx >= 0 ? 1 : -1, y = sy - KH - 1, v = e.blockT > 0;
+    ctx.save(); ctx.translate(R(e.x + f * 13), 0); if (f < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = INK; ctx.fillRect(-9, y + 12, 7, 4); ctx.fillStyle = OFF[1]; ctx.fillRect(-9, y + 13, 7, 2); // tutucu kol
+    ctx.drawImage(levha(v ? 1 : 0), -6, y);
+    if (v) { const u = 1 - e.blockT / .2; ctx.fillStyle = D[0]; ctx.globalAlpha = 1 - u; for (let j = -9; j <= 9; j++) ctx.fillRect(R(8 + u * 7 - j * j / 22), y + 12 + j, 1, 1); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  return { simge, esya, on, kopek, sil() { sakla.clear(); } };
+})();
 const ORB_RAMP = ['#FEF3C7', '#FCD34D', '#FBBF24', '#D97706', '#92400E']; // enerji: kehribar
 const GEN_RAMP = ['#d8fbff', '#7DD3FC', '#00c3e6', '#0a7ea0', '#07405a'];
 const GEN_HIT = ['#ffffff', '#ffffff', '#e6feff', '#bff6ff', '#7DD3FC'];
@@ -14761,16 +14864,7 @@ function drawScarf(oy) {
 function drawPlayerExtras(oy) {
   if (state !== 'play') return;
   const cx = R(p.x), fy = R(p.y - cam.y + oy), cy = fy - 22;
-  if (p.shield > 0) { // siber-kalkan: dönen kesik çizgili balon (her kalkan hakkı için bir halka)
-    const n = 72, off = Math.floor(time * 30);
-    for (let s = 0; s < p.shield; s++) for (let i = 0; i < n; i++) {
-      if (((i + off + s * 4) & 7) > 5) continue;
-      const a = i / n * 6.283, lead = ((i + off + s * 4) & 7) === 5;
-      ctx.fillStyle = lead ? '#ffffff' : 'rgba(56,189,248,.85)';
-      ctx.fillRect(R(cx + Math.cos(a) * (20 + s * 3)), R(cy + Math.sin(a) * (28 + s * 3)), 1, 1);
-    }
-    ctx.fillStyle = 'rgba(56,189,248,.07)'; ctx.fillRect(cx - 14, cy - 22, 29, 44);
-  }
+  KLK.on(cx, fy); // siber-kalkan kubbesi
   if (p.superReady && !p.sup) { // süper hazır: karakterin etrafında dönen altın elektrik kıvılcımları
     for (let k = 0; k < 3; k++) {
       const a = time * 5.5 + k * 2.094, a2 = a + 0.55;
@@ -14870,10 +14964,7 @@ function drawPickups() {
       ctx.fillStyle = 'rgba(244,63,94,.12)'; ctx.fillRect(x - 7, y - 7, 15, 14);
       pixHeart(x - 7, y - 6, 2, '#F43F5E', '#ffffff');
     } else if (k.type === 'shield') {
-      const pu = Math.sin(time * 5 + k.ph) > 0 ? 1 : 0;
-      ctx.fillStyle = 'rgba(56,189,248,.45)'; pcircle(x, y, 11 + pu, 1);
-      ctx.fillStyle = 'rgba(56,189,248,.12)'; ctx.fillRect(x - 7, y - 8, 15, 16);
-      shieldIcon(x, y);
+      KLK.esya(x, y);
     } else {
       const pu = Math.sin(time * 7 + k.ph) > 0 ? 1 : 0;
       ctx.fillStyle = 'rgba(251,191,36,.22)'; pcircle(x, y, 11 + pu, 2);
@@ -14898,7 +14989,10 @@ function drawHudExtras(py, ph) {
   ptext(String(runShards), rightHUD()+93, ry, { color: '#bff6ff', align: 'right' });
   const sm = shardMult(); hudEcon.mult = sm < 1 ? fmtMult(sm, 'x') : ''; // TK-23: sonsuzda 60. platformdan sonra parçacık çarpanı
   if(hudEcon.mult) ptext(hudEcon.mult, rightHUD()+89 - String(runShards).length * 6, ry, { color: NEON.org, align: 'right' });
-  for (let i = 0; i < p.shield; i++) shieldIcon(VW - 18 - i * 13, ry + 17);
+  if (p.shield > 0) { // siber-kalkan: DASH / SÜPÜR ile aynı şerit, dolu ve boş yuvalar
+    UIX.ribbon(ctx, SR_EN ? 'SHIELD' : 'KALKAN', rightHUD() + 4, ry + 11, UIX.PAL.cyan, UIX.INK, true);
+    for (let n = Math.max(p.shield, shieldCap()), i = 0; i < n; i++) KLK.simge(VW - 18 - (n - 1 - i) * 14, ry + 14, i < p.shield);
+  }
   if (chipsTotal > 0 && !tutorialOn) { // V39: altın çip sayacı
     gem(rightHUD()+10,ry,4,1,'#fff7cc','#FBBF24','#a16207');
     ptext(chipLabel,rightHUD()+19,ry,{color:'#FDE68A'});
@@ -15486,6 +15580,7 @@ function rebuildGraphics(){
   // Geçici katmanlar ve anahtarlı önbellekler ilk çizimde tekrar üretilir.
   lo=lctx=mid=midCtx=bgBuf=midBuf=hudCv=hudCtx=null;
   HKA.sil();
+  KLK.sil();
   hudDrawn=false;
   nightCity.cache.clear();
   _ptCache.clear();
