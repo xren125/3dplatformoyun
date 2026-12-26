@@ -1893,7 +1893,7 @@ const THEME_LIST = [
   { id: 'cyan', name: 'NEON COMET', cost: 0, desc: (SR_EN?'Original design · turquoise comet scarf':'Ana tasarım · turkuaz kuyruklu yıldız atkısı'), scarf: [56, 189, 248], ramp: [[56, 189, 248], [251, 191, 36], [248, 250, 252]], hair: null },
 ];
 /* HANGAR FİYATLARI — ölçülen kazanca göre: iyi oyuncu dakikada ≈250 parçacık; 25 bölümün ilk geçişi toplam ≈14.600.
-   Hangarın tamamı 65.500 ≈ 4-5 saat düzgün oyun. Kroma fiyatları: LILA_CHROMA / KUR_CHROMA / STAR_CHROMA */
+   Hangarın tamamı 80.500 ≈ 5-6 saat düzgün oyun; her karakterin son kostümü en pahalısıdır. Kroma fiyatları: LILA_CHROMA / KUR_CHROMA / STAR_CHROMA */
 const MOD_COST = [500, 2000, 5000];
 const fmtShard = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, SR_EN ? ',' : '.'); // 12000 → 12.000
 const MOD_LIST = [
@@ -11703,12 +11703,12 @@ const isKur = () => !!CHARS[charIdx].kur && kurOK; // V47: Kurenai sayfası haz�
 const altOn = () => !CHARS[charIdx].star && charIdx > 0 && !!V41;
 const v41Of = () => CHARS[charIdx].v41 || 'Lila';
 // V48: kroma sahipliği (save.owned). İlk kroma (LILA / NEON) ücretsiz; diğerleri Veri Parçacığıyla satın alınır.
-const CHROMA_ID = { lila: [null, 'c_miso', 'c_pof', null], kur: [null, 'k_kor', 'k_asit', 'k_lunar'], star: [null, 's_gunes'] };
-const chromaOwned = (grp, k) => !k || (grp==='lila'&&k===3) || !!save.owned[CHROMA_ID[grp][k]]; // KUMO ücretsiz
+const CHROMA_ID = { lila: [null, 'c_miso', 'c_pof', 'c_kumo'], kur: [null, 'k_kor', 'k_asit', 'k_lunar'], star: [null, 's_gunes'] };
+const chromaOwned = (grp, k) => !k || !!save.owned[CHROMA_ID[grp][k]];
 if (!chromaOwned('lila', save.lskin)) save.lskin = 0;
 if (!chromaOwned('kur', save.kskin)) { kurSkin = 0; save.kskin = 0; }
 if (!chromaOwned('star', save.sskin)) save.sskin = 0;
-if (charIdx <= 3) charIdx = (save.lskin===3?6:1+save.lskin);
+if (charIdx <= 3 || charIdx === 6) charIdx = (save.lskin===3?6:1+save.lskin); // satın alınmamış KUMO seçili kaldıysa Lila'ya döner
 save.char = charIdx;
 
 // Kare önbelleği: '@…' adı → { c: tuval, g: kanca tutuş noktası (Kurenai, ayağa göre) }
@@ -15149,7 +15149,7 @@ const LILA_CHROMA = [
   { name: 'LILA', desc: (SR_EN?'Original look':'Temel görünüm'), cost: 0,   sw: ['#c084fc', '#f472b6', '#fde68a'] },
   { name: 'MISO', desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 2500, sw: ['#38bdf8', '#22d3ee', '#e0f2fe'] },
   { name: 'POF',  desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 4000, sw: ['#fb923c', '#fbbf24', '#fff7ed'] },
-  {name:'KUMO',desc:(SR_EN?'ALTERNATE':'ALTERNATİF'),cost:0,sw:['#25457b','#98edff','#ff665f']},
+  {name:'KUMO',desc:(SR_EN?'ALTERNATE':'ALTERNATİF'),cost:15000,sw:['#25457b','#98edff','#ff665f']},
 ];
 const KUR_CHROMA = [
   { name: 'NEON',      desc: 'Cyber Ronin',     cost: 0,   sw: ['#f50378', '#11edff', '#e0faff'] },
