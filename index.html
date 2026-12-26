@@ -648,11 +648,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #nv #nxGrid b{color:#57E4FF;font-size:clamp(17px,1.25em,20px)}
 #nv #nxGrid small{margin-top:.35em}
 
-/* KOSTÜM SATIN ALMA ONAYI: sade, tek kart; hangarın renkleri */
+/* SATIN ALMA ONAYI (kostüm ve modül): sade, tek kart; hangarın renkleri */
 #buyAsk{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(13,8,34,.72);touch-action:none}
 #buyAsk.hidden{display:none}
 #buyBox{width:min(300px,86%);box-sizing:border-box;padding:16px;background:#24123f;border:2px solid #9988d3;color:#faf5ff;text-align:center;outline:0}
 #buyBox .bt{display:flex;align-items:center;justify-content:center;gap:10px}
+#buyBox canvas.hidden{display:none}
 #buyBox canvas{position:static;width:34px;height:34px;image-rendering:pixelated}
 #buyBox b{font:700 18px/1.15 var(--head);letter-spacing:.03em}
 #buyBox p{margin:10px 0 0;font:17px/1.25 var(--mono);color:#faf5ff}
@@ -15264,7 +15265,10 @@ ui.themeGrid.addEventListener('pointerdown', (e) => {
     if (!c) return;
     if (!chromaOwned(gk, k)) { // V48: kroma satın alma
       if (save.shards < c.cost) { Sfx.deny(); return; }
-      askBuy(c, gk, k, ce.querySelector('canvas')); return; // tek dokunuşla satın alınmaz: önce onay
+      askBuy(c.name, c.cost, ce.querySelector('canvas'), (cost) => { // tek dokunuşla satın alınmaz: önce onay
+        if (chromaOwned(gk, k)) return;
+        save.shards -= cost; save.owned[CHROMA_ID[gk][k]] = true; Sfx.buy(); wearChroma(gk, k);
+      }); return;
     }
     Sfx.click(); wearChroma(gk, k); return;
   }
@@ -15273,26 +15277,25 @@ function wearChroma(gk, k) {
   if (gk === 'lila') { save.lskin = k; setChar(1); } else setChar(gk === 'star' ? 5 : 4, k);
   renderHangar();
 }
-/* Kostüm satın alma onayı. Dışına dokunmak, VAZGEÇ ve ESC kapatır; ENTER satın alır.
+/* Satın alma onayı (kostüm ve modül). Dışına dokunmak, VAZGEÇ ve ESC kapatır; ENTER satın alır.
    Açıldıktan sonraki ilk 0,35 sn dokunuş sayılmaz: karta çift dokunmak düğmeye basmış olmaz. */
 var buyReq = null, buyAt = 0; // var: showOnly açılışta bu satırdan önce de çağrılır
-function askBuy(c, gk, k, ico) {
-  buyReq = { c, gk, k }; buyAt = performance.now();
-  $('buyName').textContent = c.name;
-  $('buyText').innerHTML = SR_EN ? `Buy for <i>◆ ${fmtShard(c.cost)}</i>?` : `<i>◆ ${fmtShard(c.cost)}</i> karşılığında alınsın mı?`;
-  $('buyLeft').textContent = (SR_EN ? 'Left after: ◆ ' : 'Sana kalacak: ◆ ') + fmtShard(save.shards - c.cost);
+function askBuy(name, cost, ico, done) { // done: onaylanınca çalışır
+  buyReq = { cost, done }; buyAt = performance.now();
+  $('buyName').textContent = name;
+  $('buyText').innerHTML = SR_EN ? `Buy for <i>◆ ${fmtShard(cost)}</i>?` : `<i>◆ ${fmtShard(cost)}</i> karşılığında alınsın mı?`;
+  $('buyLeft').textContent = (SR_EN ? 'Left after: ◆ ' : 'Sana kalacak: ◆ ') + fmtShard(save.shards - cost);
   $('buyNo').textContent = SR_EN ? 'CANCEL' : 'VAZGEÇ'; $('buyYes').textContent = SR_EN ? 'BUY' : 'SATIN AL';
   const g = $('buyIco').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 34, 34); if (ico) g.drawImage(ico, 0, 0);
+  $('buyIco').classList.toggle('hidden', !ico);
   $('buyAsk').classList.remove('hidden'); try { $('buyBox').focus({ preventScroll: true }); } catch (e) {}
   Sfx.click();
 }
 function closeBuy() { buyReq = null; $('buyAsk').classList.add('hidden'); }
 function confirmBuy() {
   const q = buyReq; if (!q) return; closeBuy();
-  if (chromaOwned(q.gk, q.k)) return;
-  if (save.shards < q.c.cost) { Sfx.deny(); return; }
-  save.shards -= q.c.cost; save.owned[CHROMA_ID[q.gk][q.k]] = true; Sfx.buy();
-  wearChroma(q.gk, q.k);
+  if (save.shards < q.cost) { Sfx.deny(); return; }
+  q.done(q.cost);
 }
 const buyReady = () => performance.now() - buyAt > 350;
 tapBtn($('buyYes'), () => { if (buyReady()) confirmBuy(); });
@@ -15311,7 +15314,10 @@ ui.modList.addEventListener('pointerdown', (e) => {
   const lv = save.mods[m.id];
   if (lv >= 3) return;
   if (save.shards < m.cost[lv]) { Sfx.deny(); return; }
-  save.shards -= m.cost[lv]; save.mods[m.id] = lv + 1; persist(); Sfx.buy(); renderHangar();
+  askBuy(m.name + (SR_EN ? ' LV ' : ' SV ') + (lv + 1), m.cost[lv], null, (cost) => {
+    if (save.mods[m.id] !== lv) return;
+    save.shards -= cost; save.mods[m.id] = lv + 1; persist(); Sfx.buy(); renderHangar();
+  });
 });
 
 function toggleMusic() { Sfx.setMusic(!Sfx.musicOn); save.opt.music = Sfx.musicOn; persist(); refreshButtons(); Sfx.click(); }
