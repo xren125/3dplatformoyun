@@ -1896,7 +1896,7 @@ const MOD_LIST = [
   { id: 'shield', name: (SR_EN?'STARTING SHIELD':'BAŞLANGIÇ KALKANI'), cost: [50, 130, 260],
     desc: [(SR_EN?'Start with 1 Cyber Shield':'Oyuna 1 Siber-Kalkan ile başla'), (SR_EN?'Start with 2 shields (capacity 2)':'Oyuna 2 kalkanla başla (kapasite 2)'), (SR_EN?'Start with 3 shields (capacity 3)':'Oyuna 3 kalkanla başla (kapasite 3)')] },
   { id: 'charge', name: (SR_EN?'FAST CHARGE':'HIZLI ŞARJ'), cost: [50, 130, 260],
-    desc: [(SR_EN?'Super Mode charges with 52 shards instead of 60':'Süper Mod 60 yerine 52 parçacıkla şarj olur'), (SR_EN?'Super Mode charges with 44 shards':'Süper Mod 44 parçacıkla şarj olur'), (SR_EN?'44 shards + 20% longer super flight':'44 parçacık + süper uçuş süresi +%20')] },
+    desc: [(SR_EN?'Super Mode charges with 80 shards instead of 90':'Süper Mod 90 yerine 80 parçacıkla şarj olur'), (SR_EN?'Super Mode charges with 70 shards':'Süper Mod 70 parçacıkla şarj olur'), (SR_EN?'70 shards + 20% longer super flight':'70 parçacık + süper uçuş süresi +%20')] },
   { id: 'magnet', name: (SR_EN?'CORE MAGNET':'ÇEKİRDEK MIKNATISI'), cost: [50, 130, 260],
     desc: [(SR_EN?'Pulls in nearby Data Shards (short range) • Super costs +15 shards':'Yakındaki Veri Parçacıklarını çeker (kısa menzil) • Süper +15 parçacık ister'), (SR_EN?'Medium magnet range • Super costs +30 shards':'Mıknatıs menzili orta • Süper +30 parçacık ister'), (SR_EN?'Wide magnet range • Super costs +45 shards':'Mıknatıs menzili geniş • Süper +45 parçacık ister')] },
 ];
@@ -10812,12 +10812,12 @@ Object.assign(Sfx, {
 });
 /* =====================================================================
    SÜPER ŞARJI — Süper Mod mavi VERİ PARÇACIKLARIYLA dolar (gainShards → gainCore)
-   - CORE.need parçacık (60; Hızlı Şarj modülü: 52 / 44) → SÜPER HAZIR
+   - CORE.need parçacık (90; Hızlı Şarj modülü: 80 / 70) → SÜPER HAZIR
    - (Eski sarı çekirdek yerleştirmesi placeCore devre dışı.)
    ===================================================================== */
-const CORE = { need: 60, magnetTax: 15, hurtLoss: 3, r: 11, stationGift: 15 }; // need: süper için gereken VERİ PARÇACIĞI
+const CORE = { need: 90, chargeCut: 10, magnetTax: 15, hurtLoss: 3, r: 11, stationGift: 15 }; // need: süper için gereken VERİ PARÇACIĞI
 let cores = 0, nextCoreF = 3;
-const coreBase = () => CORE.need - 8 * Math.min(2, save.mods.charge) + CORE.magnetTax * (save.mods.magnet || 0); // mıknatıs takılıyken süper daha pahalı // Hızlı Şarj modülü: 60 → 52 → 44
+const coreBase = () => CORE.need - CORE.chargeCut * Math.min(2, save.mods.charge) + CORE.magnetTax * (save.mods.magnet || 0); // mıknatıs takılıyken süper daha pahalı // Hızlı Şarj modülü: 90 → 80 → 70
 /* V48 SÜPER DENGESİ: gereken parçacık kombo yükseldikçe artar (x5'ten sonra her çarpan +%8, en fazla +%160) ve
    aynı kombo zincirinde kullanılan her süper +%60 daha ekler. Zincir (kombo 0'a düşünce) sıfırlanır.
    Süper başlarken sayaç boşalır, süper sürerken parçacık süper şarjı vermez → üst üste süper zinciri kurulamaz. */
