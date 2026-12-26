@@ -984,7 +984,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="overlay hidden" id="pauseScreen">
     <div class="tag">// SİSTEM BEKLEMEDE</div>
     <div class="title small">MOLA</div>
-    <div class="sub" id="pauseHelp">Devam: P / Esc • Baştan: R • Ana menü: Q</div>
+    <div class="sub" id="pauseHelp">Devam: P / Esc • Baştan: R (basılı tut) • Ana menü: Q</div>
     <div class="opts">
       <button class="hbtn" id="optMusic">MÜZİK</button>
       <button class="hbtn" id="optSfx">SES</button>
@@ -1047,7 +1047,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script>
 if (SR_EN) (function () { // sayfadaki sabit yazılar
-  var H = {"Bu oyun bir web tarayıcısında çalışır. Şu an dosya önizlemesi açık ve oyunu başlatamıyor.":"This game runs in a web browser. You are looking at a file preview, which cannot start the game.","Dosyayı":"Open the file in","ya da":"or","ile aç, veya oyunun bağlantısını kullan.":", or use the link to the game.","↻ En iyi deneyim için cihazını yatay çevir":"↻ Turn your device sideways for the best experience","SÜPER":"SUPER","ZIPLA":"JUMP","SÜPÜR":"KICK","ATEŞ":"FIRE","SES":"SFX","MÜZ":"MUS","REHBER":"GUIDE","Ses efektleri":"Sound effects","Ses efektleri (M)":"Sound effects (M)","Müzik":"Music","Müzik (N)":"Music (N)","BÖLÜM":"LEVEL","SONSUZ":"ENDLESS","GÜNLÜK PARKUR":"DAILY RUN","EĞİTİM":"TUTORIAL","Önceki karakter":"Previous character","Sonraki karakter":"Next character","Ustalık rozetleri":"Mastery badges","// SİNYAL KAYBI":"// SIGNAL LOST","DÜŞTÜN!":"YOU FELL!","★ YENİ REKOR ★":"★ NEW RECORD ★","AYNI PARKUR":"SAME COURSE","YENİ PARKUR":"NEW COURSE","MENÜ":"MENU","// HEDEFE ERİŞİLDİ":"// GOAL REACHED","TAMAM!":"COMPLETE!","TEKRAR OYNA":"PLAY AGAIN","// İLK UÇUŞ":"// FIRST FLIGHT","HOŞ GELDİN":"WELCOME","Kontrolleri kısa derslerle öğrenmek ister misin? Bu soru bir daha sorulmaz; EĞİTİM menüde her zaman açık.":"Want to learn the controls in a few short lessons? We only ask once; TUTORIAL is always there in the menu.","HIZLI EĞİTİM":"QUICK TUTORIAL","DOĞRUDAN KOŞ":"JUST RUN","// SİSTEM BEKLEMEDE":"// SYSTEM ON HOLD","MOLA":"PAUSED","Devam: P / Esc • Baştan: R • Ana menü: Q":"Resume: P / Esc • Restart: R • Main menu: Q","MÜZİK":"MUSIC","CRT EFEKTİ":"CRT EFFECT","SARSINTI":"SHAKE","GRAFİK":"GRAPHICS","OTO ATEŞ":"AUTO FIRE","DOKUNMATİK":"TOUCH SIZE","YARDIM MODU":"ASSIST MODE","KANCA":"HOOK","FLAŞ AZALTMA":"REDUCE FLASH","Veri duvarı %30 yavaş; duvara ilk 2 temas kurtarır. Bu modda rekor yazılmaz.":"The data wall is 30% slower and your first 2 touches are forgiven. Records are not saved in this mode.","ZIPLA: havada zıpla tutun, ipteyken zıpla fırla. OTO: yalnızca zıpla, gerisi kendiliğinden.":"JUMP: jump in mid-air to grab, jump again on the rope to fling. AUTO: just jump, the rest is automatic.","Tam ekran parlamalar sönük ve yavaş, yanıp sönmeler yavaş, sarsıntı yarıya.":"Full-screen flashes are dimmer and slower, blinking is slower, shake is halved.","YARDIM: duvar yavaş, 2 kez kurtarır, rekor yazılmaz · FLAŞ AZALTMA: parlama ve yanıp sönme azalır":"ASSIST: slower wall, 2 saves, no records · REDUCE FLASH: less flashing and blinking","TOHUM":"SEED","TOHUM KODU":"SEED CODE","OYNA":"PLAY","DEVAM":"RESUME","BAŞTAN BAŞLA":"START OVER","ANA MENÜ":"MAIN MENU","// SİBER-ATÖLYE":"// CYBER WORKSHOP","VERİ PARÇACIĞI":"DATA SHARDS","// KROMALAR":"// CHROMAS","// DASH İZİ BİÇİMİ":"// DASH TRAIL STYLE","// PASİF SİBER-MODÜLLER":"// PASSIVE CYBER MODULES","GERİ":"BACK","// SAHA EL KİTABI":"// FIELD MANUAL","ROBOT ARŞİVİ":"ROBOT ARCHIVE"};
+  var H = {"Bu oyun bir web tarayıcısında çalışır. Şu an dosya önizlemesi açık ve oyunu başlatamıyor.":"This game runs in a web browser. You are looking at a file preview, which cannot start the game.","Dosyayı":"Open the file in","ya da":"or","ile aç, veya oyunun bağlantısını kullan.":", or use the link to the game.","↻ En iyi deneyim için cihazını yatay çevir":"↻ Turn your device sideways for the best experience","SÜPER":"SUPER","ZIPLA":"JUMP","SÜPÜR":"KICK","ATEŞ":"FIRE","SES":"SFX","MÜZ":"MUS","REHBER":"GUIDE","Ses efektleri":"Sound effects","Ses efektleri (M)":"Sound effects (M)","Müzik":"Music","Müzik (N)":"Music (N)","BÖLÜM":"LEVEL","SONSUZ":"ENDLESS","GÜNLÜK PARKUR":"DAILY RUN","EĞİTİM":"TUTORIAL","Önceki karakter":"Previous character","Sonraki karakter":"Next character","Ustalık rozetleri":"Mastery badges","// SİNYAL KAYBI":"// SIGNAL LOST","DÜŞTÜN!":"YOU FELL!","★ YENİ REKOR ★":"★ NEW RECORD ★","AYNI PARKUR":"SAME COURSE","YENİ PARKUR":"NEW COURSE","MENÜ":"MENU","// HEDEFE ERİŞİLDİ":"// GOAL REACHED","TAMAM!":"COMPLETE!","TEKRAR OYNA":"PLAY AGAIN","// İLK UÇUŞ":"// FIRST FLIGHT","HOŞ GELDİN":"WELCOME","Kontrolleri kısa derslerle öğrenmek ister misin? Bu soru bir daha sorulmaz; EĞİTİM menüde her zaman açık.":"Want to learn the controls in a few short lessons? We only ask once; TUTORIAL is always there in the menu.","HIZLI EĞİTİM":"QUICK TUTORIAL","DOĞRUDAN KOŞ":"JUST RUN","// SİSTEM BEKLEMEDE":"// SYSTEM ON HOLD","MOLA":"PAUSED","Devam: P / Esc • Baştan: R (basılı tut) • Ana menü: Q":"Resume: P / Esc • Restart: hold R • Main menu: Q","MÜZİK":"MUSIC","CRT EFEKTİ":"CRT EFFECT","SARSINTI":"SHAKE","GRAFİK":"GRAPHICS","OTO ATEŞ":"AUTO FIRE","DOKUNMATİK":"TOUCH SIZE","YARDIM MODU":"ASSIST MODE","KANCA":"HOOK","FLAŞ AZALTMA":"REDUCE FLASH","Veri duvarı %30 yavaş; duvara ilk 2 temas kurtarır. Bu modda rekor yazılmaz.":"The data wall is 30% slower and your first 2 touches are forgiven. Records are not saved in this mode.","ZIPLA: havada zıpla tutun, ipteyken zıpla fırla. OTO: yalnızca zıpla, gerisi kendiliğinden.":"JUMP: jump in mid-air to grab, jump again on the rope to fling. AUTO: just jump, the rest is automatic.","Tam ekran parlamalar sönük ve yavaş, yanıp sönmeler yavaş, sarsıntı yarıya.":"Full-screen flashes are dimmer and slower, blinking is slower, shake is halved.","YARDIM: duvar yavaş, 2 kez kurtarır, rekor yazılmaz · FLAŞ AZALTMA: parlama ve yanıp sönme azalır":"ASSIST: slower wall, 2 saves, no records · REDUCE FLASH: less flashing and blinking","TOHUM":"SEED","TOHUM KODU":"SEED CODE","OYNA":"PLAY","DEVAM":"RESUME","BAŞTAN BAŞLA":"START OVER","ANA MENÜ":"MAIN MENU","// SİBER-ATÖLYE":"// CYBER WORKSHOP","VERİ PARÇACIĞI":"DATA SHARDS","// KROMALAR":"// CHROMAS","// DASH İZİ BİÇİMİ":"// DASH TRAIL STYLE","// PASİF SİBER-MODÜLLER":"// PASSIVE CYBER MODULES","GERİ":"BACK","// SAHA EL KİTABI":"// FIELD MANUAL","ROBOT ARŞİVİ":"ROBOT ARCHIVE"};
   var w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT), n, t;
   while ((n = w.nextNode())) { t = n.nodeValue.trim(); if (Object.prototype.hasOwnProperty.call(H, t)) n.nodeValue = n.nodeValue.replace(t, function () { return H[t]; }); }
   document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(function (e) { ['title', 'aria-label', 'placeholder'].forEach(function (a) { var v = e.getAttribute(a); if (v && Object.prototype.hasOwnProperty.call(H, v)) e.setAttribute(a, H[v]); }); });
@@ -7531,6 +7531,7 @@ function v10Post(dt) { // her fizik adımından sonra (oyun içinde)
   updateZones(dt);
 }
 function v10Frame(dtReal) { // her karede
+  resetHoldStep(dtReal || 0);
   pollPad();
   syncTouchUi();
   perfWatch(dtReal);
@@ -7640,9 +7641,36 @@ function firstPick(k) {
 // V31: tohum araçları — aynı bölümü yeniden oyna / yeni tohumla üret / kodu girilen bölümü oyna
 function retryRun() { HAND.resume = HAND.on; restartSame(); } // ölüm ekranı: elle tasarlanmış bölümde son kontrol noktasından
 function restartSame() { if (!daily) forcedSeed = levelSeed; startGame(); }
+// R / G basılı tutma: yanlışlıkla tek dokunuş koşuyu ve kontrol noktasını silmesin. Mola düğmeleri tek tıkla çalışır.
+const HOLD_RESET = 0.6;
+let resetHold = null; // { k: 'R' | 'G', t }
+const holdLabel = (k) => (k === 'R' ? (SR_EN ? 'START OVER' : 'BAŞTAN BAŞLA') : (SR_EN ? 'NEW COURSE' : 'YENİ PARKUR'));
+function resetHoldStart(k) { if (!resetHold) resetHold = { k, t: 0 }; }
+function resetHoldEnd(k, quiet) {
+  if (!resetHold || (k && resetHold.k !== k)) return;
+  const h = resetHold; resetHold = null; paintHold(h.k, 0);
+  if (!quiet && state === 'play') popText((SR_EN ? `HOLD ${h.k}: ` : `${h.k} TUŞUNU BASILI TUT: `) + holdLabel(h.k), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 });
+}
+function paintHold(k, f) { const b = k === 'R' ? ui.quitBtn : $('newLvlBtn'); if (b) b.style.boxShadow = f > 0 ? `inset ${Math.round(b.offsetWidth * f)}px 0 0 rgba(251,191,36,.45)` : ''; }
+function resetHoldStep(dt) { // her karede, gerçek süreyle (molada da işler)
+  if (!resetHold) return;
+  if (state !== 'play' && state !== 'paused') { resetHoldEnd(null, true); return; }
+  resetHold.t += dt;
+  if (state === 'paused') paintHold(resetHold.k, Math.min(1, resetHold.t / HOLD_RESET));
+  if (resetHold.t < HOLD_RESET) return;
+  const k = resetHold.k; resetHoldEnd(k, true);
+  if (k === 'R') restartSame(); else newLevel();
+}
+function drawResetHold() { // koşarken: oyuncunun üstünde dolan çubuk
+  if (!resetHold || state !== 'play' || resetHold.t < 0.08) return;
+  const t = holdLabel(resetHold.k), w = t.length * 6 + 22, x = R(clamp(p.x - cam.x - w / 2, 6, VW - w - 6)), y = R(clamp(p.y - cam.y - p.h - 52, 48 + HUD_TOP, VH - 60));
+  pixPanel(x, y, w, 32, '#FBBF24'); ptext(t, x + w / 2, y + 9, { color: '#fff', align: 'center' });
+  ctx.fillStyle = '#3b3357'; ctx.fillRect(x + 8, y + 22, w - 16, 4);
+  ctx.fillStyle = '#FBBF24'; ctx.fillRect(x + 8, y + 22, R((w - 16) * Math.min(1, resetHold.t / HOLD_RESET)), 4);
+}
 function newLevel() {
   if (daily) { popText((SR_EN?'THE DAILY RUN HAS A FIXED SEED':'GÜNLÜK PARKURDA TOHUM SABİT'), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
-  if (mode === 'stage') { popText((SR_EN?'LEVELS HAVE A FIXED COURSE • R: RESTART':'BÖLÜM PARKURU SABİT • R: BAŞTAN'), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
+  if (mode === 'stage') { popText((SR_EN?'LEVELS HAVE A FIXED COURSE • HOLD R: RESTART':'BÖLÜM PARKURU SABİT • R BASILI: BAŞTAN'), { size: 14, color: '#FBBF24', y: VH * 0.4, life: 1.4 }); return; }
   startGame(); popText((SR_EN?`NEW COURSE • SEED ${seedCode(levelSeed)}`:`YENİ PARKUR • TOHUM ${seedCode(levelSeed)}`), { size: 14, color: '#FBBF24', y: VH * 0.32 + 62, life: 2 });
 }
 function playSeed(code) {
@@ -7899,7 +7927,7 @@ function drawTrailVariant(g, style, pts, rgb) {
   return true;
 }
 function setPaused(on) {
-  if (on && state === 'play') { state = 'paused'; showOnly(ui.pause); document.querySelector('.seedbox').classList.toggle('hidden', mode === 'stage'); $('pauseHelp').textContent = (SR_EN?'Resume: P / Esc • Restart: R':'Devam: P / Esc • Baştan: R') + (mode === 'stage' || daily ? '' : (SR_EN?' • New course: G':' • Yeni parkur: G')) + (SR_EN?' • Main menu: Q':' • Ana menü: Q'); const st = $('seedTxt'); if (st) st.textContent = seedCode(levelSeed) + (daily ? (SR_EN?' (DAILY)':' (GÜNLÜK)') : ''); }
+  if (on && state === 'play') { state = 'paused'; showOnly(ui.pause); document.querySelector('.seedbox').classList.toggle('hidden', mode === 'stage'); $('pauseHelp').textContent = (SR_EN?'Resume: P / Esc • Restart: hold R':'Devam: P / Esc • Baştan: R (basılı tut)') + (mode === 'stage' || daily ? '' : (SR_EN?' • New course: hold G':' • Yeni parkur: G (basılı tut)')) + (SR_EN?' • Main menu: Q':' • Ana menü: Q'); const st = $('seedTxt'); if (st) st.textContent = seedCode(levelSeed) + (daily ? (SR_EN?' (DAILY)':' (GÜNLÜK)') : ''); }
   else if (!on && state === 'paused') { state = 'play'; showOnly(null); }
 }
 
@@ -7955,8 +7983,8 @@ window.addEventListener('keydown', (e) => {
   else if (c === 'KeyM') toggleSound();
   else if (c === 'KeyN') toggleMusic();
   else if (c === 'KeyP' || c === 'Escape') setPaused(state === 'play');
-  else if (c === 'KeyR' && (state === 'play' || state === 'paused')) restartSame(); // V31: aynı tohum
-  else if (c === 'KeyG' && (state === 'play' || state === 'paused')) newLevel();       // V31: yeni tohum
+  else if (c === 'KeyR' && (state === 'play' || state === 'paused')) { if (!e.repeat) resetHoldStart('R'); } // V31: aynı tohum
+  else if (c === 'KeyG' && (state === 'play' || state === 'paused')) { if (!e.repeat) { if (daily || mode === 'stage') newLevel(); else resetHoldStart('G'); } } // V31: yeni tohum (sabit parkurda yalnız bilgi yazısı)
   else if (c === 'KeyQ' && state === 'paused') goMenu(); // V24: moladayken Q → ana menü
   else if (state === 'menu' && c === 'Digit1') { if (menuPanel === 'first') firstPick(1); else startStage(); }
   else if (state === 'menu' && c === 'Digit2') { if (menuPanel === 'first') firstPick(2); else startGame('endless'); }
@@ -7969,8 +7997,9 @@ window.addEventListener('keyup', (e) => {
   else if (c === 'ArrowRight' || c === 'KeyD') keys.right = false;
   else if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW' || c === 'KeyZ') keys.jumpHeld = false;
   else if (c === 'KeyB' || c === 'KeyK') keys.fire = false;
+  else if (c === 'KeyR' || c === 'KeyG') resetHoldEnd(c[3]);
 });
-window.addEventListener('blur', () => { keys.left = keys.right = keys.jumpHeld = keys.fire = false; touchFire = false; pointers.clear(); setPaused(true); });
+window.addEventListener('blur', () => { resetHoldEnd(null, true); keys.left = keys.right = keys.jumpHeld = keys.fire = false; touchFire = false; pointers.clear(); setPaused(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPaused(true); persist(); } Sfx.gizle(document.hidden); });
 
 function handleConfirm() {if(nxOpen)return;
@@ -8901,8 +8930,8 @@ function stomp(e) {
   }
 }
 
+const HURT_HOP = 200; // havada vurulunca yukarı sekme hızı (≈8 px): oyuncuya tepki verecek zaman kalır
 function hurt(e) {
-
 
   if (p.sup) return;
   runBadge.hit = true; // TK-24: HASARSIZ rozeti (kalkan emse de isabet sayılır)
@@ -8921,7 +8950,8 @@ function hurt(e) {
   const s = p.x < e.x ? -1 : 1;
   p.vx = s * Math.max(240, Math.abs(p.vx) * 0.5);
   if (p.grounded) { p.vy = -380; p.grounded = false; p.plat = null; }
-  else p.vy = Math.max(p.vy, 340); // aşağı savrulur
+  else if (nRun.arena && nRun.fighting && !nRun.done) p.vy = Math.max(p.vy, 340); // boss alanı: aşağı savrulur, altında zemin var
+  else { p.vy = Math.min(p.vy, -HURT_HOP); p.airJumps = 1; } // havada vuruş can götürür, koşuyu değil: küçük sekme + çift zıplama hakkı geri gelir
   p.coyote = 0; p.rot = 0; p.sx = 1.3; p.sy = 0.75;
   breakCombo();
   popText('OUCH!', { world: true, x: p.x, y: p.y - p.h - 16, size: 20, color: '#F43F5E', life: 0.8, vy: -60 });
@@ -14370,6 +14400,7 @@ function render() {
     drawZoneHud();
     drawSuperScreen();
     drawTexts();
+    drawResetHold();
     if (state !== 'menu') {
       if (HUDK > 1) { drawSwipeHint(); nxFront(); drawHudLayer(); } // TK-17: HUD ayrı tamponda, present'te HUDK katı basılır
       else { drawHUD(); nxFront(); }
@@ -15194,7 +15225,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['LANDING MARKER','While you fall, the turquoise arrow under your feet shows the platform you are lined up with right now. A double yellow arrow means landing there earns you Flow. The marker does not account for hazards or your sideways speed.'],
   ['CONTROLS', isTouch
     ? 'Left thumb: press the left side of the screen; you run toward whichever half of the ◀ ▶ pad you are on (slide your finger to change direction). Right thumb: tap the right side to jump; a short tap is low, holding is high. Tap again in mid-air to double jump. Flick your jump finger right / left to dash that way. AUTO (also in the pause menu) jumps by itself at the edge of a platform.'
-    : '→ ← / D A run • SPACE / ↑ / W / Z jump (short press = low, hold = high; press again in mid-air = double jump) • J Auto-Jump • M sound • N music • P pause • R restart.'],
+    : '→ ← / D A run • SPACE / ↑ / W / Z jump (short press = low, hold = high; press again in mid-air = double jump) • J Auto-Jump • M sound • N music • P pause • hold R to restart.'],
   ['FORKS & TERRAIN', `The course runs over hills and valleys. At the yellow <i>FORK</i> sign the route splits in two. The <i>UPPER PATH</i> (narrow platforms with a dashed gold line) has long gaps that need running jumps, double jumps or a dash; it skips platforms, so it builds combos, and it gives plenty of shards plus an Overcharge Orb at the end. If you fall, you land on the lower path. The <i>LOWER PATH</i> is wide with short gaps, but it is slower and more enemies gather there. The two meet again at the next checkpoint (or at a swing chasm).`],
   ['STOMP', `In mid-air, ${isTouch ? 'press STOMP or swipe your jump finger down' : 'press ↓ / S (gamepad: ↓)'} → you hang for a moment, then slam straight down. It instantly cancels a dash, a hook swing, or the flight after a hook or a jump, so if you are going too far you can drop right onto the platform you want. The landing makes a shockwave: 3 damage to nearby enemies, cracked platforms collapse at once, and spring platforms launch you x1.35 higher. With no platform below, you slam into the void!`],
   ['HOOK SWING', `Some gaps cannot be jumped: these are <i>Swing Chasms</i>. Jump off the end of the launch platform. When you come into range of the hook point, its ring and reel turn bright green and a green line stretches from you to the hook → ${isTouch ? 'press JUMP again in mid-air to grab the hook. On the rope, a dotted arc shows where you will go; press JUMP once more while the arc is <i>green</i> to fling yourself across. A strong swing throws you farther, and pressing while you swing forward throws you higher. If it is too hard, choose HOOK: AUTO on the pause screen and all you have to do is jump' : 'press V / F (gamepad: RB). Pump with ← → while you swing, then press JUMP to fling yourself with extra force (F lets go without it)'}. Later you will meet chains with two hooks: catch the second one in mid-air. Hooks never break your combo, but if you miss you fall into the void.`],
@@ -15220,12 +15251,12 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ROUTES & GOLD CHIPS', '<i>Layered pass</i> (LAYERS sign): three parallel lanes. The bottom lane is wide and safe but has enemies; the middle is balanced; the top is narrow and fast, with a <i>Gold Chip</i> at the end. Switch lanes by jumping, dropping through a cracked platform or using a side hook. <i>Open field</i> (OPEN FIELD sign): platforms scattered over three rows; there is always a way through, but you choose your own line. A Gold Chip waits in the hardest corner. A Gold Chip gives a big score, 10 shards and FLOW +2; at the end of the level you see how many you collected.'],
   ['NEW ENEMIES', '<i>Shock Miner</i>: runs when it sees you and drops 3 mines behind it. A mine arms after 0.6 s, warns you with a red ring when you get close, then explodes. KICK a mine to send it rolling (it blows up whatever it hits, and chains give +FLOW), stomp it safely, or shoot it. <i>Ceiling Lurker</i>: hangs under upper platforms; when you pass below, its eye turns red and it drops on you. Parry the drop (its cable snaps), hit it while it swings, or pogo it on the ground. <i>Data Thief</i>: appears at FLOW x8 and above, grabs shards and runs; it does not attack, but bumping into it steals FLOW time. Catch it with a single dash: you get twice the shards it stole, FLOW +3 and super +10.'],
   ['SEEDS & ENDLESS THEMES', 'In endless mode every course is built from a <i>seed code</i>; the same code always gives the same course. You can see the code on the pause screen: <i>R</i> restarts the same course, <i>G</i> builds a new one from a new seed, and you can type a code in the box and press PLAY to go to that course (share the code of one you like). The generator checks that every jump can be made with a single jump and spreads the difficulty on a budget: a breather platform follows a hard section, and enemies do not pile up on hard terrain. Each endless sector has a theme (ACROBATICS, COLLAPSE, SPEED LINE, MACHINE, HUNTING GROUND) with its own patterns: zigzag islands, collapse run, drop ramp, hunting island.'],
-  ['CONTROLS & SETTINGS', 'Keyboard: → ← / D A run, SPACE / ↑ / W / Z jump (again in mid-air: double jump), X dash, C kick (gamepad: LT), V / F hook, B / K fire, T auto fire, ↓ / S stomp in mid-air, SHIFT / E super in mid-air, J auto-jump, M sound, N music, P / Esc pause, R restart. <i>Gamepad:</i> left stick / d-pad run, A jump, X / LB dash, Y / LT kick, RB hook, ↓ stomp, B fire, RT super, Start pause. The pause screen has settings for music, sound, CRT, shake, graphics, Auto-Jump and touch button size.'],
+  ['CONTROLS & SETTINGS', 'Keyboard: → ← / D A run, SPACE / ↑ / W / Z jump (again in mid-air: double jump), X dash, C kick (gamepad: LT), V / F hook, B / K fire, T auto fire, ↓ / S stomp in mid-air, SHIFT / E super in mid-air, J auto-jump, M sound, N music, P / Esc pause, hold R to restart. <i>Gamepad:</i> left stick / d-pad run, A jump, X / LB dash, Y / LT kick, RB hook, ↓ stomp, B fire, RT super, Start pause. The pause screen has settings for music, sound, CRT, shake, graphics, Auto-Jump and touch button size.'],
 ] : [
   ['İNİŞ İŞARETİ','Düşerken ayaklarının altındaki turkuaz ok, o an hizalandığın platformu gösterir. Çift sarı ok, buraya inersen Akış kazanacağını belirtir. İşaret tehlikeleri ve yatay hızını hesaba katmaz.'],
   ['KONTROLLER', isTouch
     ? 'Sol başparmak: ekranın sol tarafına bas, ◀ ▶ pedinin hangi yarısındaysan o yöne koşarsın (parmağı kaydırarak yön değiştir). Sağ başparmak: ekranın sağına dokun → zıpla; kısa dokun = alçak, basılı tut = yüksek. Havadayken tekrar dokun → çift zıpla. Zıplama parmağıyla hızla sağa / sola kaydır → o yöne dash. AUTO (mola menüsünden de açılır) platformun ucunda kendiliğinden zıplar.'
-    : '→ ← / D A koş • SPACE / ↑ / W / Z zıpla (kısa bas = alçak, basılı tut = yüksek; havada tekrar bas = çift zıpla) • J Auto-Jump • M ses • N müzik • P mola • R yeniden başla.'],
+    : '→ ← / D A koş • SPACE / ↑ / W / Z zıpla (kısa bas = alçak, basılı tut = yüksek; havada tekrar bas = çift zıpla) • J Auto-Jump • M ses • N müzik • P mola • R basılı tut: yeniden başla.'],
   ['YOL AYRIMI & ARAZİ', `Parkur artık tepe ve vadilerden geçer. Sarı <i>YOL AYRIMI</i> tabelasında rota ikiye ayrılır: <i>ÜST YOL</i> (altın kesik çizgili dar platformlar) uzun boşluklarla koşarak zıplama, çift zıplama ya da dash ister; platform atlattığı için kombo yapar, bol parçacık ve sonunda Aşırı Şarj Küresi verir. Düşersen alt yola inersin. <i>ALT YOL</i> geniş ve kısa aralıklıdır ama yavaştır ve düşmanlar orada yoğunlaşır. İki yol bir sonraki kontrol noktasında (ya da sarkaç uçurumunda) birleşir.`],
   ['STOMP (YERE ÇAKILMA)', `Havadayken ${isTouch ? 'STOMP düğmesi ya da zıplama parmağıyla aşağı kaydır' : '↓ / S (gamepad: ↓)'} → olduğun yerde kısa duraksa ve dümdüz aşağı çakıl. Dash'i, kanca salınımını, kancadan ya da zıplamadan sonraki uçuşu anında keser — fazla uzağa gidiyorsan tam istediğin platforma yapış. İnişte şok dalgası: yakındaki düşmanlara 3 hasar, kırılan platform hemen çöker, yaylı platform x1.35 daha yükseğe fırlatır. Altında platform yoksa boşluğa çakılırsın!`],
   ['KANCA SARKACI', `Bazı uçurumlar zıplayarak geçilemez: bunlar <i>Sarkaç Uçurumu</i>. Fırlatma platformunun ucundan zıpla; kanca noktasının menziline girince halka ve makara parlak yeşile döner, karakterden kancaya yeşil bir çizgi uzanır → ${isTouch ? 'havadayken tekrar ZIPLA: kancaya tutunursun. İpteyken noktalı yay nereye gideceğini gösterir; yay <i>yeşilken</i> bir daha ZIPLA, karşıya fırla. Güçlü salınım daha uzağa, öne savrulmuşken basmak daha yukarı atar. Zorlanırsan mola ekranında KANCA: OTO seç, yalnızca zıplaman yeter' : 'V / F (gamepad: RB) tuşuna bas. Salınırken ← → ile pompala, ZIPLA ile ek itkiyle fırla (F ile itkisiz bırakırsın)'}. İleride iki kancalı zincirler gelir: havada ikinci kancayı yakala. Kanca kombo bozmaz; kaçırırsan boşluğa düşersin.`],
@@ -15254,7 +15285,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ROTALAR & ALTIN ÇİP', '<i>Katmanlı geçit</i> (KATMANLAR tabelası): üç paralel şerit. Alt şerit geniş ve güvenli ama düşmanlı; orta dengeli; üst dar ve hızlı, sonunda <i>Altın Çip</i>. Şeritler arasında zıplayarak, kırılan platformdan düşerek ya da yan kancayla geçersin. <i>Açık alan</i> (AÇIK ALAN tabelası): üç sıraya dağılmış platformlar; garanti bir yol vardır ama kendi çizgini seçersin. En zor köşede Altın Çip bekler. Altın Çip: büyük puan, 10 parçacık, AKIŞ +2; bölüm sonunda kaç tanesini topladığın yazar.'],
   ['YENİ DÜŞMANLAR', '<i>Şok Mayıncısı</i>: seni görünce kaçarken arkasına 3 mayın bırakır; mayın 0.6 sn sonra kurulur, yaklaşınca kırmızı halkayla uyarıp patlar. SÜPÜR ile mayını tekmele (yuvarlanıp çarptığını patlatır, zincirleme +AKIŞ), çakılarak güvenle patlat ya da vur. <i>Tavan Pusucusu</i>: üst platformların altında asılı bekler; altından geçerken gözü kırmızıya döner ve tepene düşer. Düşüşü karşıla (kablo kopar), sallanırken vur ya da yerdeyken pogo yap. <i>Veri Hırsızı</i>: AKIŞ x8 ve üstünde çıkar, parçacıkları kapıp kaçar; saldırmaz ama çarparsan AKIŞ süresinden çalar. Atılmayla tek vuruşta yakala: çaldıklarının 2 katı parçacık, AKIŞ +3, süper +10.'],
   ['TOHUM & SONSUZ TEMALAR', 'Sonsuz modda her parkur bir <i>tohum kodundan</i> üretilir; aynı kod her zaman aynı parkuru verir. Molada kod görünür: <i>R</i> aynı parkuru yeniden başlatır, <i>G</i> yeni tohumla yeni parkur üretir, kutuya bir kod yazıp OYNA ile o parkura gidebilirsin (beğendiğin parkurun kodunu paylaş). Üretici her zıplamanın tek zıplamayla ulaşılabilir olduğunu denetler ve zorluğu bütçeyle dağıtır: zor bir bölümün ardından nefes platformu gelir, düşmanlar zor parkura yığılmaz. Sonsuz modda her sektörün bir teması var (AKROBASİ, ÇÖKÜŞ, HIZ HATTI, MAKİNE, AV SAHASI) ve yeni motifler çıkar: zikzak adacıklar, çöküş koşusu, iniş rampası, av adası.'],
-  ['KONTROL & AYARLAR', 'Klavye: → ← / D A koş, SPACE / ↑ / W / Z zıpla (havada tekrar: çift zıpla), X atılma, C süpür (gamepad: LT), V / F kanca, B / K ateş, T oto ateş, havada ↓ / S stomp, havada SHIFT / E süper, J auto-jump, M ses, N müzik, P / Esc mola, R yeniden başla. <i>Gamepad:</i> sol çubuk / yön tuşları koş, A zıpla, X / LB dash, Y / LT sweep kick, RB kanca, ↓ stomp, B ateş, RT süper, Start mola. Molada müzik, ses, CRT, sarsıntı, grafik, Auto-Jump ve dokunmatik düğme boyutu ayarları.'],
+  ['KONTROL & AYARLAR', 'Klavye: → ← / D A koş, SPACE / ↑ / W / Z zıpla (havada tekrar: çift zıpla), X atılma, C süpür (gamepad: LT), V / F kanca, B / K ateş, T oto ateş, havada ↓ / S stomp, havada SHIFT / E süper, J auto-jump, M ses, N müzik, P / Esc mola, R basılı tut: yeniden başla. <i>Gamepad:</i> sol çubuk / yön tuşları koş, A zıpla, X / LB dash, Y / LT sweep kick, RB kanca, ↓ stomp, B ateş, RT süper, Start mola. Molada müzik, ses, CRT, sarsıntı, grafik, Auto-Jump ve dokunmatik düğme boyutu ayarları.'],
 ]).map((r) => `<p><b>${r[0]}</b>${r[1]}</p>`).join('');
 
 function closePanel() { showOnly(ui.start); refreshBest(); Sfx.click(); }
