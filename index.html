@@ -1892,12 +1892,16 @@ const persist = () => { try { localStorage.setItem('skyrush_r1_save', JSON.strin
 const THEME_LIST = [
   { id: 'cyan', name: 'NEON COMET', cost: 0, desc: (SR_EN?'Original design · turquoise comet scarf':'Ana tasarım · turkuaz kuyruklu yıldız atkısı'), scarf: [56, 189, 248], ramp: [[56, 189, 248], [251, 191, 36], [248, 250, 252]], hair: null },
 ];
+/* HANGAR FİYATLARI — ölçülen kazanca göre: iyi oyuncu dakikada ≈250 parçacık; 25 bölümün ilk geçişi toplam ≈14.600.
+   Hangarın tamamı 65.500 ≈ 4-5 saat düzgün oyun. Kroma fiyatları: LILA_CHROMA / KUR_CHROMA / STAR_CHROMA */
+const MOD_COST = [500, 2000, 5000];
+const fmtShard = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, SR_EN ? ',' : '.'); // 12000 → 12.000
 const MOD_LIST = [
-  { id: 'shield', name: (SR_EN?'STARTING SHIELD':'BAŞLANGIÇ KALKANI'), cost: [50, 130, 260],
+  { id: 'shield', name: (SR_EN?'STARTING SHIELD':'BAŞLANGIÇ KALKANI'), cost: MOD_COST,
     desc: [(SR_EN?'Start with 1 Cyber Shield':'Oyuna 1 Siber-Kalkan ile başla'), (SR_EN?'Start with 2 shields (capacity 2)':'Oyuna 2 kalkanla başla (kapasite 2)'), (SR_EN?'Start with 3 shields (capacity 3)':'Oyuna 3 kalkanla başla (kapasite 3)')] },
-  { id: 'charge', name: (SR_EN?'FAST CHARGE':'HIZLI ŞARJ'), cost: [50, 130, 260],
+  { id: 'charge', name: (SR_EN?'FAST CHARGE':'HIZLI ŞARJ'), cost: MOD_COST,
     desc: [(SR_EN?'Super Mode charges with 80 shards instead of 90':'Süper Mod 90 yerine 80 parçacıkla şarj olur'), (SR_EN?'Super Mode charges with 70 shards':'Süper Mod 70 parçacıkla şarj olur'), (SR_EN?'70 shards + 20% longer super flight':'70 parçacık + süper uçuş süresi +%20')] },
-  { id: 'magnet', name: (SR_EN?'CORE MAGNET':'ÇEKİRDEK MIKNATISI'), cost: [50, 130, 260],
+  { id: 'magnet', name: (SR_EN?'CORE MAGNET':'ÇEKİRDEK MIKNATISI'), cost: MOD_COST,
     desc: [(SR_EN?'Pulls in nearby Data Shards (short range) • Super costs +15 shards':'Yakındaki Veri Parçacıklarını çeker (kısa menzil) • Süper +15 parçacık ister'), (SR_EN?'Medium magnet range • Super costs +30 shards':'Mıknatıs menzili orta • Süper +30 parçacık ister'), (SR_EN?'Wide magnet range • Super costs +45 shards':'Mıknatıs menzili geniş • Süper +45 parçacık ister')] },
 ];
 const theme = () => {
@@ -15143,23 +15147,23 @@ function openGuide() { showOnly(ui.guide); Sfx.click(); }
 
 const LILA_CHROMA = [
   { name: 'LILA', desc: (SR_EN?'Original look':'Temel görünüm'), cost: 0,   sw: ['#c084fc', '#f472b6', '#fde68a'] },
-  { name: 'MISO', desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 250, sw: ['#38bdf8', '#22d3ee', '#e0f2fe'] },
-  { name: 'POF',  desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 400, sw: ['#fb923c', '#fbbf24', '#fff7ed'] },
+  { name: 'MISO', desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 2500, sw: ['#38bdf8', '#22d3ee', '#e0f2fe'] },
+  { name: 'POF',  desc: (SR_EN?'Lila chroma':'Lila kroması'),  cost: 4000, sw: ['#fb923c', '#fbbf24', '#fff7ed'] },
   {name:'KUMO',desc:(SR_EN?'ALTERNATE':'ALTERNATİF'),cost:0,sw:['#25457b','#98edff','#ff665f']},
 ];
 const KUR_CHROMA = [
   { name: 'NEON',      desc: 'Cyber Ronin',     cost: 0,   sw: ['#f50378', '#11edff', '#e0faff'] },
-  { name: (SR_EN?'CRIMSON EMBER':'KIZIL KOR'), desc: (SR_EN?'Crimson scarf, golden light':'Kızıl atkı, altın ışık'), cost: 300, sw: ['#ef0c28', '#ffd23c', '#fff4c8'] },
-  { name: (SR_EN?'ACID':'ASİT'),      desc: (SR_EN?'Purple scarf, acid light':'Mor atkı, asit ışık'), cost: 500, sw: ['#9932ff', '#b3ff23', '#f0ffd0'] },
-  {name:'LUNAR MECHA',desc:(SR_EN?'Crescent helm, ceramic armor':'Hilal miğfer, seramik zırh'),cost:1000,sw:['#c7c4ff','#38f5ff','#ff447d']},
+  { name: (SR_EN?'CRIMSON EMBER':'KIZIL KOR'), desc: (SR_EN?'Crimson scarf, golden light':'Kızıl atkı, altın ışık'), cost: 3500, sw: ['#ef0c28', '#ffd23c', '#fff4c8'] },
+  { name: (SR_EN?'ACID':'ASİT'),      desc: (SR_EN?'Purple scarf, acid light':'Mor atkı, asit ışık'), cost: 6000, sw: ['#9932ff', '#b3ff23', '#f0ffd0'] },
+  {name:'LUNAR MECHA',desc:(SR_EN?'Crescent helm, ceramic armor':'Hilal miğfer, seramik zırh'),cost:15000,sw:['#c7c4ff','#38f5ff','#ff447d']},
 ];
 const STAR_CHROMA = [
   { name: 'NEON COMET',      desc: (SR_EN?'Original design':'Ana tasarım'),           cost: 0 },
-  { name: (SR_EN?'SOLAR FLARE':'GÜNEŞ PATLAMASI'), desc: (SR_EN?'Flame cape':'Alev pelerin'), cost: 1000 },
+  { name: (SR_EN?'SOLAR FLARE':'GÜNEŞ PATLAMASI'), desc: (SR_EN?'Flame cape':'Alev pelerin'), cost: 12000 },
 ];
 const swGrad = (c) => `background:linear-gradient(90deg,${c[0]},${c[1]},${c[2]})`;
 function renderHangar() {
-  ui.hangarBal.textContent = '◆ ' + save.shards;
+  ui.hangarBal.textContent = '◆ ' + fmtShard(save.shards);
   const grp = charGroup(charIdx), ct = $('chromaTitle');
   if (ct) ct.textContent = (SR_EN?'// CHROMAS — ':'// KROMALAR — ') + (grp === 1 ? 'LILA' : grp === 4 ? 'KURENAI' : 'LITTLE STAR');
   ui.themeGrid.classList.toggle('lunar',grp===4);
@@ -15167,7 +15171,7 @@ function renderHangar() {
   if(grp===5){
     ui.themeGrid.innerHTML=STAR_CHROMA.map((c,k)=>{
      const own=chromaOwned('star',k),sel=k===save.sskin;
-     return `<div class="hcard glass${sel?' sel':''}${!own&&save.shards<c.cost?' poor':''}" data-chroma="${k}"><div class="sw" style="${swGrad(starHex(k))}"></div><canvas class="hico" width="34" height="34"${own?'':' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${sel?(SR_EN?'SELECTED':'SEÇİLİ'):own?(SR_EN?'SELECT':'SEÇ'):'◆ '+c.cost}</i></div>`}).join('');
+     return `<div class="hcard glass${sel?' sel':''}${!own&&save.shards<c.cost?' poor':''}" data-chroma="${k}"><div class="sw" style="${swGrad(starHex(k))}"></div><canvas class="hico" width="34" height="34"${own?'':' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${sel?(SR_EN?'SELECTED':'SEÇİLİ'):own?(SR_EN?'SELECT':'SEÇ'):'◆ '+fmtShard(c.cost)}</i></div>`}).join('');
     const [a,b]=ui.themeGrid.querySelectorAll('canvas'),img=charImgOf(starKey('p_idle0',0));
     if(img)a.getContext('2d').drawImage(img,19,13,34,34,0,0,34,34);
     const paint=()=>b.getContext('2d').drawImage(starPortrait,0,0);
@@ -15178,7 +15182,7 @@ function renderHangar() {
     const list = grp === 1 ? LILA_CHROMA : KUR_CHROMA, cur = grp === 1 ? save.lskin : save.kskin, gk = grp === 1 ? 'lila' : 'kur';
     ui.themeGrid.innerHTML = list.map((c, k) => {
       const own = chromaOwned(gk, k), sel = k === cur;
-      const lab = sel ? (SR_EN?'SELECTED':'SEÇİLİ') : own ? (SR_EN?'SELECT':'SEÇ') : '◆ ' + c.cost;
+      const lab = sel ? (SR_EN?'SELECTED':'SEÇİLİ') : own ? (SR_EN?'SELECT':'SEÇ') : '◆ ' + fmtShard(c.cost);
       const cls = 'hcard glass' + (sel ? ' sel' : '') + (!own && save.shards < c.cost ? ' poor' : '');
       return `<div class="${cls}" data-chroma="${k}"><div class="sw" style="${swGrad(c.sw)}"></div><canvas class="hico" width="34" height="34"${own ? '' : ' style="opacity:.55"'}></canvas><b>${c.name}</b><span>${c.desc}</span><i>${lab}</i></div>`;
     }).join('');
@@ -15197,7 +15201,7 @@ function renderHangar() {
     const pips = [0, 1, 2].map((k) => `<u class="${k < lv ? 'on' : ''}"></u>`).join('');
     const txt = max ? m.desc[2] : (SR_EN?`Lv ${lv + 1}: ${m.desc[lv]}`:`Sv ${lv + 1}: ${m.desc[lv]}`);
     return `<div class="mrow glass"><div class="mi"><b>${m.name}</b><span class="pips">${pips}</span><span>${txt}</span></div>` +
-      `<button class="hbtn ${max ? 'off' : save.shards >= cost ? 'on' : ''}" data-mod="${m.id}">${max ? (SR_EN?'MAX':'MAKS') : '◆ ' + cost}</button></div>`;
+      `<button class="hbtn ${max ? 'off' : save.shards >= cost ? 'on' : ''}" data-mod="${m.id}">${max ? (SR_EN?'MAX':'MAKS') : '◆ ' + fmtShard(cost)}</button></div>`;
   }).join('');
   drawHangarPreview();
 }
@@ -15384,7 +15388,7 @@ function drawTechIcons() {
 function refreshBest() {
   $('endBest').textContent=best.endlessFloor?(SR_EN?'BEST ':'REKOR ')+best.endlessFloor:'';
   $('endlessBtn').title=best.endlessFloor>0?(SR_EN?`ENDLESS: PLATFORM ${best.endlessFloor} • ${best.endlessScore || 0}`:`SONSUZ: PLATFORM ${best.endlessFloor} • ${best.endlessScore || 0}`):'';
-  if (ui.shardMenu) ui.shardMenu.textContent = '◆ ' + save.shards;
+  if (ui.shardMenu) ui.shardMenu.textContent = '◆ ' + fmtShard(save.shards);
   refreshLevelUi();
 }
 makeGrain();
