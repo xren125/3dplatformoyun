@@ -1853,7 +1853,7 @@ const save = {
   mods: { shield: 0, charge: 0, magnet: 0 },   // pasif siber-modül seviyeleri (0-3)
   opt: { music: true, sfx: true, crt: true, shake: 0, gfx: 0, gfxSet: false, bigTouch: false, autoFire: !!isTouch, assist: false, flash: false, hook: isTouch ? 3 : 2 }, // shake: 0 normal, 1 düşük, 2 kapalı · TK-20: assist YARDIM MODU, flash FLAŞ AZALTMA (eski kayıtta yok → kapalı)
   stats: { v: 1, deaths: {}, deathsByBiome: {}, deathsByZone: {}, runs: 0, wins: 0, floorAtDeathSum: 0 }, // TK-04: yerel ölüm istatistiği (yalnız bu cihazda)
-  level: 1, lvSel: 1, lv25: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
+  level: 1, lvSel: 1, lv25: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, chipBest: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
   // TK-16: swipeTaught — kaydırma hareketi kullanıldı
   // TK-14: tutDone eğitim bitti, firstChoice ilk açılış seçimi (1 eğitim, 2 doğrudan)
   // TK-12: rhinoTaught — gergedan kuralı öğretildi
@@ -1893,6 +1893,9 @@ try {
     // numaraları (6+) yeni bölümleri kendiliğinden açmasın.
     if (eski25) { save.level = Math.min(save.level, 5); if (save.clr >= 5) { save.clr = 5; save.level = save.lvSel = 6; } save.lvSel = Math.min(save.lvSel, save.level); }
     if (s.badges && typeof s.badges === 'object') for (const k in s.badges) { const lv = Math.floor(+k), m = s.badges[k] | 0; if (lv >= 1 && lv <= 999 && m > 0) save.badges[lv] = m & 7; } // TK-24
+    // bölüm başına en iyi çip sayısı; TAM ARŞİV rozeti (4) üç çipin de toplandığını kanıtlar, daha önce silinmiş kayıt ondan geri gelir
+    if (s.chipBest && typeof s.chipBest === 'object') for (const k in s.chipBest) { const lv = Math.floor(+k), n = Math.min(3, s.chipBest[k] | 0); if (lv >= 1 && lv < 100 && n > 0) save.chipBest[lv] = n; }
+    for (const k in save.badges) if (+k < 100 && save.badges[k] & 4) save.chipBest[k] = 3;
     if (['line', 'pixel', 'star', 'glitch'].includes(s.trail)) save.trail = s.trail;
     if (s.swipeTaught && typeof s.swipeTaught === 'object') for (const k of ['down', 'right']) save.swipeTaught[k] = s.swipeTaught[k] ? 1 : 0; // TK-16
     if (s.daily && typeof s.daily.d === 'string') save.daily = { d: s.daily.d, best: Math.max(0, s.daily.best | 0), paid: !!s.daily.paid };
@@ -7730,7 +7733,7 @@ function winGame() {
     (SR_EN?`<div><b>${score}</b><span>SCORE</span></div>`:`<div><b>${score}</b><span>SKOR</span></div>`) +
     (SR_EN?`<div><b>x${combo.bestMult}</b><span>BEST FLOW</span></div>`:`<div><b>x${combo.bestMult}</b><span>EN YÜKSEK AKIŞ</span></div>`) +
     (chipsTotal > 0 && !tutorialOn ? (SR_EN?`<div><b>${chipsGot}/${chipsTotal}</b><span>GOLD CHIPS</span></div>`:`<div><b>${chipsGot}/${chipsTotal}</b><span>ALTIN ÇİP</span></div>`) : '');
-  if (!tutorialOn && !runAssist && mode === 'stage') { save.chipBest = save.chipBest || {}; save.chipBest[stageLevel] = Math.max(save.chipBest[stageLevel] | 0, chipsGot); persist(); }
+  if (!tutorialOn && !runAssist && mode === 'stage') { save.chipBest[stageLevel] = Math.max(save.chipBest[stageLevel] | 0, chipsGot); persist(); }
   ui.winRec.classList.toggle('hidden', !(rec || timeRec));
   awardBadges(); // TK-24
   if (runAssist && !tutorialOn) popText((SR_EN?'ASSIST MODE • RECORD NOT SAVED':'YARDIM MODU • REKOR YAZILMADI'), { size: 13, color: '#4ade80', y: VH * 0.64, life: 2.4 }); // TK-20
@@ -7744,7 +7747,7 @@ function winGame() {
   // sonraki seviyenin kilidi açılır ve seçilir (son bölümde bitiş ekranı)
   if (finale) { // son bölüm: toplam süre ve çipler, sonra Sonsuz mod
     let tm = 0, all = true, chips = 0;
-    for (let n = 1; n <= LAST_LEVEL; n++) { const q = best.levels[n]; if (q && q.time) tm += q.time; else all = false; chips += (save.chipBest && save.chipBest[n]) | 0; }
+    for (let n = 1; n <= LAST_LEVEL; n++) { const q = best.levels[n]; if (q && q.time) tm += q.time; else all = false; chips += save.chipBest[n] | 0; }
     ui.winStats.innerHTML += (all ? (SR_EN?`<div><b>${fmtTime(tm)}</b><span>${LAST_LEVEL} LEVELS TOTAL</span></div>`:`<div><b>${fmtTime(tm)}</b><span>${LAST_LEVEL} BÖLÜM TOPLAM</span></div>`) : '') + (SR_EN?`<div><b>${chips}/${LAST_LEVEL * 3}</b><span>ALL CHIPS</span></div>`:`<div><b>${chips}/${LAST_LEVEL * 3}</b><span>TÜM ÇİPLER</span></div>`);
     ui.againBtn.textContent = (SR_EN?'PLAY ENDLESS MODE':'SONSUZ MODA GEÇ');
   } else {
@@ -10270,10 +10273,23 @@ const HOOK = { keepOut: 30, grabR: 175, ropeMin: 95, ropeMax: 165, pump: 900, fl
 const anchors = [];
 let hookQ = 0, slowMo = 0;
 
+// Fırlatma platformu en az ne kadar geniş olmalı: önceki platformlardan (alt ya da üst yol) en yüksek AKIŞ hızında, kenarın
+// ucunda tam basışla zıplayan oyuncu yine bu platforma insin. Uçurumda çift zıplama kapalı olduğu için üstünden aşan kurtulamaz.
+let RAMP_JP = null;
+function rampMinW(x, y) {
+  const sf = 1 + FLOW_SPD[FLOW_SPD.length - 1], P = RAMP_JP || (RAMP_JP = jumpProfile(sf)), edge = BASE_MAX_SPEED * sf * C.coyoteTime + 20;
+  let w = 320; // el yapımı bölümlerdeki alt sınır
+  for (const q of plats) {
+    const ex = q.x + q.w + (q.mv && q.mv.ax === 0 ? q.mv.amp : 0), up = q.mv && q.mv.ax === 1 ? q.mv.amp : 0;
+    if (!q.hidden && ex > x - 500 && ex < x + 120) w = Math.max(w, ex + P.reach(q.y - up - y) + edge - x);
+  }
+  return Math.min(w, 660);
+}
 // Uçurum bloğu: fırlatma platformu → (tek ya da çift) kanca noktası → iniş platformu
 function chPendulum(i) {
   { const need = Y_TOP + gyo() + 210; if (gen.y < need) gen.alt = (gen.alt || 0) - (need - gen.y); } // V34: rota yüksekteyse platformu aşağı itme, bant yukarı kaysın
-  const a = pathPlat(i, gapFor(i, 0), rand(150, 180), clamp(nextY(20, 30), Y_TOP + gyo() + 210, Y_BOT + gyo()), { safe: true });
+  const ag = gapFor(i, 0), aw = rand(0, 30), ay = clamp(nextY(20, 30), Y_TOP + gyo() + 210, Y_BOT + gyo());
+  const a = pathPlat(i, ag, rampMinW(gen.x + ag, ay) + aw, ay, { safe: true });
   const chain = (cycleOf(i) > 0 || biomeOf(i) >= 3) && Math.random() < 0.6;
   const gap = chain ? rand(890, 950) : rand(630, 670);
   const ex = a.x + a.w;
