@@ -3228,16 +3228,29 @@ const bossInfo=()=>({name:bossName(),chapter:nxChapter(),color:nxColor[nxChapter
 const BX_W=480,BX_MID=240,BX_GY=-31;
 const BX_PL=[[44,-67],[205,-105],[366,-67]]; // buildFinalArena platformları (x, y); genişlik 96
 const bxT=(tr,en)=>SR_EN?en:tr;
-// Vuruş başına [zırhtan düşen, zırhlıyken can, KIRILDI iken can]
+// Vuruş başına [zırhtan düşen, zırhlıyken can, KIRILDI iken can]; KIRILDI iken ateşin gücü bossa göre: BX_DEF.ates
 const BX_DMG={ATES:[1,0,1],SOK:[1,0,1],DASH:[2,1,2],SUPUR:[2,1,2],STOMP:[3,1,3],YANSIT:[3,1,2],SUPER:[99,3,5]};
 const BX_PARRY=6,BX_BREAK=2.8;
-// can / zırh: faz başına. hiz: hazırlık ve ara süre çarpanı. deste: [saldırı, tekrar]; fazın ilk turu yazılan sırayla gelir.
+const BX_GAP=[172,333]; // platformların arasındaki açık aralıklar: KIRILDI boss buraya düşer, üstüne çakılınabilir
+// BOSS ÜSTÜNDE ZİNCİR YOK: tutan çakılmadan sonra yere ya da platforma basmadan yenisi çıkmaz (p.bxLock);
+// havadayken bossun kafasına ikinci kez düşen (p.bxTop) alçak bir sekmeyle yana savrulur, orada asılı kalamaz.
+function bxToss(e,hard){
+ const L=BX.rx<70,Rr=BX.rx>BX_W-70,dx=p.x-e.x,s=L?1:Rr?-1:Math.abs(dx)>6?Math.sign(dx):BX.rx<BX_MID?1:-1; // dar kenara değil, açık tarafa
+ if(!hard){p.vx=s*150;p.vy*=.65;return} // tutan çakılma: açık tarafa, göstergenin arkasına kaçmayacak yükseklikte
+ p.vy=-430;p.vx=s*300;p.wjLock=.3;p.airJumps=0;p.face=s;
+}
+const bxFree=()=>{p.bxLock=false;p.bxTop=0};
+const BX_REP=3; // sn: bu kadar beklenince hamle tazelenir
+// Aynı yakın hamle art arda gelirse 1 zayıflar (çakılma 3 → 2). Başka hamle, yansıtma, karşılama ya da kısa bir ara gücü geri getirir.
+function bxRepeat(K){const b=BX;if(K==='DASH'||K==='SUPUR'||K==='STOMP'){b.repN=b.repK===K&&b.t-b.repAt<BX_REP?1:0;b.repK=K;b.repAt=b.t}else if(K==='YANSIT'){b.repK='';b.repN=0}else return 0;
+ if(b.brk<=0&&!b.tools.includes(K))b.tools.push(K);return b.repN}
+// can / zırh: faz başına. ates: KIRILDI iken 1 can için gereken mermi; 1 olan (ilk iki) bosslar alıştırmadır, can ödülü çeşit şartı aramaz. hiz: hazırlık ve ara süre çarpanı. deste: [saldırı, tekrar]; fazın ilk turu yazılan sırayla gelir.
 const BX_DEF=[
- {fly:0,can:[6,8],zirh:[5,6],hiz:[1,.86],deste:[[['kuyruk',1],['hucum',1],['suru',4]],[['tac',2],['hucum',2],['kuyruk',2],['suru',6]]]},
- {fly:0,can:[8,10],zirh:[6,7],hiz:[1,.88],deste:[[['kor',3],['isi',0],['nefes',0]],[['patlama',1],['nefes',1],['kor',5],['isi',1]]]},
- {fly:1,can:[10,14],zirh:[8,9],hiz:[1,.88],deste:[[['tarama',3],['yelpaze',1],['perde',2]],[['halka',2],['perde',3],['tarama',5],['yelpaze',2]]]},
- {fly:1,can:[16,20],zirh:[11,13],hiz:[1,.88],deste:[[['dalis',1],['yildirim',2],['ruzgar',2]],[['firtina',3],['dalis',2],['yildirim',3],['ruzgar',3]]]},
- {fly:1,can:[14,16,18],zirh:[12,14,16],hiz:[1,.9,.82],deste:[[['hukum',2],['kirik',1],['yelpaze',1]],[['perde',2],['hukum',3],['isi',0],['kirik',2]],[['cekim',1],['hukum',4],['yildirim',3],['halka',2],['kirik',2]]]},
+ {fly:0,ates:1,can:[11,15],zirh:[6,7],hiz:[1,.86],deste:[[['kuyruk',1],['hucum',1],['suru',4]],[['tac',2],['hucum',2],['kuyruk',2],['suru',6]]]},
+ {fly:0,ates:1,can:[13,17],zirh:[6,8],hiz:[1,.88],deste:[[['kor',3],['isi',0],['nefes',0]],[['patlama',1],['nefes',1],['kor',5],['isi',1]]]},
+ {fly:1,ates:2,can:[15,19],zirh:[7,9],hiz:[1,.88],deste:[[['tarama',3],['yelpaze',1],['perde',2]],[['halka',2],['perde',3],['tarama',5],['yelpaze',2]]]},
+ {fly:1,ates:2,can:[17,22],zirh:[9,11],hiz:[1,.88],deste:[[['dalis',1],['yildirim',2],['ruzgar',2]],[['firtina',3],['dalis',2],['yildirim',3],['ruzgar',3]]]},
+ {fly:1,ates:2,can:[14,17,20],zirh:[10,11,13],hiz:[1,.9,.82],deste:[[['hukum',2],['kirik',1],['yelpaze',1]],[['perde',2],['hukum',3],['isi',0],['kirik',2]],[['cekim',1],['hukum',4],['yildirim',3],['halka',2],['kirik',2]]]},
 ];
 const BX_OWN={kuyruk:0,hucum:0,suru:0,tac:0,kor:1,isi:1,nefes:1,patlama:1,tarama:2,yelpaze:2,perde:2,halka:2,dalis:3,yildirim:3,ruzgar:3,firtina:3,hukum:4,kirik:4,cekim:4};
 const BX={on:false,haz:[],arm:0,armMax:1,brk:0,inv:0,body:false,pry:false,ph:0};
@@ -3251,7 +3264,7 @@ function bxStart(n,e){
  const d=BX_DEF[n];
  Object.assign(BX,{on:true,n,d,e,ph:0,sp:d.hiz[0],arm:d.zirh[0],armMax:d.zirh[0],armFx:0,brk:0,inv:0,t:0,gen:null,wait:.35,tw:null,
   px:350,py:-330,rx:350,ry:-330,bob:0,haz:[],body:false,pry:false,tell:0,tellD:1,tellPry:false,msg:null,lab:'',bag:[],last:'',
-  chain:0,chainT:-9,stT:-9,camp:0,rot:0,sx:1,sy:1,alpha:1,face:0,trail:[],wind:null,path:null,lane:null,parN:0,brkN:0,warnT:0,sideN:0});
+  chain:0,chainT:-9,stT:-9,repK:'',repN:0,repAt:-9,repT:-9,tools:[],gift:-1,atesN:0,camp:0,rot:0,sx:1,sy:1,alpha:1,face:0,trail:[],wind:null,path:null,lane:null,parN:0,brkN:0,warnT:0,sideN:0});
  bxMoveTo(350,d.fly?-100:BX_GY,.5,'in');BX.landed=false;
 }
 /* ---------- Boss hareketi ---------- */
@@ -3493,17 +3506,19 @@ function bxIntro(dt){const b=BX;if(!b.on)return;b.t+=dt;const had=!!b.tw;bxMotio
 /* ---------- Zırh, KIRILDI, faz ---------- */
 function bxBreak(){
  const b=BX,e=b.e;b.gen=null;b.wait=.25;bxClear();b.brk=BX_BREAK;b.brkN++;b.arm=0;b.chain=0;b.alpha=1;b.face=0;b.msg={t:bxT('KIRILDI! ŞİMDİ VUR','BROKEN! HIT IT NOW'),pry:2};
- bxMoveTo(clamp(b.px,60,BX_W-60),BX_GY,.26,'in');refillAmmo();score+=150;
+ const gx=Math.abs(b.px-BX_GAP[0])<Math.abs(b.px-BX_GAP[1])?0:1;bxMoveTo(BX_GAP[gx],BX_GY,.26,'in');refillAmmo();
+ if((b.d.ates<2||b.tools.length>1)&&b.gift!==b.ph&&p.hp<C.maxHp){b.gift=b.ph;const q=BX_PL[gx?0:2];pickups.push({type:'heart',x:nRun.left+q[0]+48,y:nRun.base+q[1]-34,ph:0}); // farklı hamlelerle kırana, faz başına bir can
+  popText(b.tools.length>1?bxT('ÇEŞİTLİLİK: +1 CAN','VARIETY: +1 HEART'):bxT('+1 CAN','+1 HEART'),{world:true,x:clamp(nRun.left+q[0]+48,cam.x+80,cam.x+VW-190),y:nRun.base+q[1]-58,vy:-12,size:12,life:1.5,color:'#7cf39a'})}score+=150;
  popText(bxT('ZIRH KIRILDI!','ARMOR BROKEN!'),{world:true,x:clamp(e.x,cam.x+110,cam.x+VW-200),y:Math.max(e.y-82,nRun.base-128),vy:-16,size:18,life:1.1,color:'#ffe16b'});
  for(let i=0;i<20;i++)spawn({type:'debris',x:e.x+rand(-24,24),y:e.y+rand(-24,20),vx:rand(-280,280),vy:rand(-400,-60),life:rand(.6,1.1),s:rand(3,8),c:i%3?'#9fb4d8':'#dfe9ff',g:1300,drag:.4,vr:rand(-12,12),rot:rand(0,6)});
  ring(e.x,e.y,8,80,'#dfe9ff',.4);freeze(.09);addShake(8);buzz([30,20,50]);Sfx.genDown()
 }
 function bxRearm(){ // toparlanma: zırh dolar, yakındaki oyuncuyu uyarılı bir şokla uzaklaştırır
- const b=BX;b.brk=0;b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.wait=.75;b.gen=null;b.lab=bxT('TOPARLANMA ŞOKU','RECOVERY SHOCK');b.msg={t:bxT('TOPARLANIYOR: UZAKLAŞ','RECOVERING: BACK OFF'),pry:0};
+ const b=BX;b.brk=0;b.tools=[];b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.wait=.75;b.gen=null;b.lab=bxT('TOPARLANMA ŞOKU','RECOVERY SHOCK');b.msg={t:bxT('TOPARLANIYOR: UZAKLAŞ','RECOVERING: BACK OFF'),pry:0};
  bxBlast(b.rx,b.ry,104,.6,{follow:1});Sfx.barrier()
 }
 function bxPhaseUp(){
- const b=BX,e=b.e;bxClear();b.gen=null;b.brk=0;b.ph++;b.sp=b.d.hiz[b.ph];b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.bag=[];b.inv=1.7;b.wait=1.6;b.alpha=1;b.face=0;b.chain=0;
+ const b=BX,e=b.e;bxClear();b.gen=null;b.brk=0;b.tools=[];b.ph++;b.sp=b.d.hiz[b.ph];b.arm=b.armMax=b.d.zirh[b.ph];b.armFx=1;b.bag=[];b.inv=1.7;b.wait=1.6;b.alpha=1;b.face=0;b.chain=0;
  nRun.phase2=true;nRun.p2Count=(nRun.p2Count||0)+1;nRun.phaseFxT=BOSS_P2_FX;b.msg={t:bxT('YENİ SALDIRILAR GELİYOR','NEW ATTACKS INCOMING'),pry:0};
  bxMoveTo(BX_MID,b.d.fly?-66:BX_GY,.7);
  ring(e.x,e.y,10,150,nxColor[b.n],.5);addShake(8);freeze(.08);buzz([40,30,60]);Sfx.bossIntro();
@@ -3512,7 +3527,7 @@ function bxPhaseUp(){
  if(b.n>=3&&!p.superReady){p.superReady=true;popText(bxT('SÜPER HAZIR','SUPER READY'),{world:true,x:p.x,y:p.y-p.h-20,size:15,life:1.2,color:'#ffd23a'})}
 }
 function bxParried(e){ // KARŞILAMA: gövde saldırısı kesilir, zırh çok düşer
- const b=BX,s=Math.sign(e.x-p.x)||1;TUT.stats.parry++;b.parN++;b.gen=null;b.body=b.pry=false;b.trail.length=0;b.lane=b.path=null;b.face=0;b.wait=1.15;e.flash=1;e.cv=.6;
+ const b=BX,s=Math.sign(e.x-p.x)||1;TUT.stats.parry++;b.parN++;b.repK='';b.repN=0;if(!b.tools.includes('KARSI'))b.tools.push('KARSI');b.gen=null;b.body=b.pry=false;b.trail.length=0;b.lane=b.path=null;b.face=0;b.wait=1.15;e.flash=1;e.cv=.6;
  b.arm=Math.max(0,b.arm-BX_PARRY);b.armFx=1;p.invuln=Math.max(p.invuln,.5);p.dashCd=0;score+=100;b.msg={t:bxT('KARŞILADIN! ŞİMDİ VUR','PARRIED! HIT IT NOW'),pry:2};
  bxMoveTo(clamp(b.px+s*46,40,BX_W-40),BX_GY,.24,'out');addFlow(2,bxT('KARŞILAMA','PARRY'));
  ring(e.x,e.y,6,64,'#22D3EE',.35);ring(p.x,p.y-p.h*.5,3,34,'#ffffff',.25);for(let k=0;k<18;k++)spark(e.x-s*24,e.y,rand(-300,300),rand(-260,140),k%2?'#22D3EE':'#ffffff');
@@ -3522,17 +3537,19 @@ function bxParried(e){ // KARŞILAMA: gövde saldırısı kesilir, zırh çok d�
 function guardHit(e,kind,amount){
  if(e.dead||nRun.done||e!==nRun.guard)return
  if(kind==='SUPER'){if(e.lastSuper===p.sup)return;e.lastSuper=p.sup}
+ if(kind==='STOMP'){p.bxLock=true;p.bxTop=1} // boss o an dokunulmaz olsa da kilitlenir
  const b=BX,K=kind===(SR_EN?'FIRE':'ATEŞ')?'ATES':BX_DMG[kind]?kind:'SUPUR',D=BX_DMG[K],soft=K==='ATES'||K==='SOK',broken=b.brk>0
  if(K==='ATES'||K==='YANSIT')shots.hit++
  if(b.inv>0||boss.introT>0){for(let i=0;i<4;i++)spark(e.x,e.y,rand(-140,140),rand(-140,60),'#dfe9ff');if(!(b.warnT>b.t)){b.warnT=b.t+.3;Sfx.block()}return}
  const lab={ATES:kind,SOK:bxT('ŞOK','SHOCK'),DASH:'DASH',SUPUR:bxT('SÜPÜR','KICK'),STOMP:'STOMP',YANSIT:bxT('YANSITMA','REFLECT'),SUPER:bxT('SÜPER','SUPER')}[K]
- const h0=e.hp,fl=bxFloor(),dmg=broken?D[2]:D[1];
- if(!broken){b.arm=Math.max(0,b.arm-D[0]);b.armFx=1}
+ const rep=bxRepeat(K),h0=e.hp,fl=bxFloor(),dmg=!broken?D[1]:K==='ATES'?(b.atesN++%b.d.ates?0:1):Math.max(1,D[2]-rep),azd=Math.max(1,D[0]-rep);
+ if(!broken){b.arm=Math.max(0,b.arm-azd);b.armFx=1}
  e.hp=Math.max(fl,e.hp-dmg);const real=h0-e.hp;e.flash=real?1:Math.max(e.flash,.45);if(!soft)e.cv=.25
- const col=!broken?'#b9cbe8':soft?'#78eaff':'#ffd775'
- if(real||!soft){addShake(soft?1.5:4);freeze(soft?.02:.05);buzz(18);Sfx.enemyHit();ring(e.x,e.y,6,37,col,.22)}else if(!(b.warnT>b.t)){b.warnT=b.t+.16;Sfx.block()}
+ const col=rep?'#9aa3b8':!broken?'#b9cbe8':soft?'#78eaff':'#ffd775'
+ if(rep&&b.t-b.repT>3.5){b.repT=b.t;popText(bxT('AYNI HAMLE ZAYIFLAR: DEĞİŞTİR','REPEATS GET WEAKER: SWITCH IT UP'),{world:true,x:clamp(e.x,cam.x+130,cam.x+VW-230),y:Math.max(e.y-66,nRun.base-150),vy:-14,size:12,life:1.2,color:'#ffc75e'})}
+ if(real||!soft||broken){addShake(soft?1.5:4);freeze(soft?.02:.05);buzz(18);Sfx.enemyHit();ring(e.x,e.y,6,37,col,.22)}else if(!(b.warnT>b.t)){b.warnT=b.t+.16;Sfx.block()}
  for(let i=0;i<(soft?6:14);i++)spark(e.x,e.y,rand(-235,235),rand(-240,140),i%2?col:'#fff')
- if(broken||real)popText(lab+'  -'+(real||dmg),{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col});
+ if(broken&&!real&&!dmg);else if(broken||real)popText(lab+'  -'+(real||dmg),{world:true,x:e.x,y:e.y-40,vy:-36,size:14,life:.52,color:col});
  else popText(bxT('ZIRH -','ARMOR -')+D[0],{world:true,x:e.x+rand(-10,10),y:e.y-34,vy:-30,size:11,life:.35,color:'#9fb4d8'});
  score+=real*25
  if(K==='STOMP'){b.stT=b.t;p.sy=1.3;p.sx=.77;Sfx.stomp();buzz(25)
@@ -8407,7 +8424,7 @@ const TBTN = (() => {
     hud();
   } };
   function touch() {
-    const play = state === 'play', dir = inputDir(), jump = jumpHeldNow(), dashOff = play && !dashReady(), kickOff = play && !kickReady(), stompOff = play && (p.grounded || !!p.stomp), ammo = p.ammo | 0;
+    const play = state === 'play', dir = inputDir(), jump = jumpHeldNow(), dashOff = play && !dashReady(), kickOff = play && !kickReady(), stompOff = play && (p.grounded || !!p.stomp || !!p.bxLock), ammo = p.ammo | 0;
     const jv = $('jumpVis'), lab = jv.textContent, hk = jv.classList.contains('kanca'), fl = lab === (EN ? 'FLING' : 'FIRLA'), hook = lab === (EN ? 'HOOK' : 'KANCA');
     round('jumpVis', `${lab}${hk}${jump}`, hk ? PAL.green : PAL.ice, fl ? 'fling' : hook ? 'hook' : 'jump', lab, { on: jump });
     const prog = (off, cd, all) => { if (!off) return null; const f = 1 - clamp((cd || 0) / all, 0, 1); return Math.floor(f * 24) / 24; };
@@ -8433,7 +8450,7 @@ function syncTouchUi() { if (isTouch) syncTouchDom(); TBTN.sync(); }
 function syncTouchDom() {
   const d = inputDir(), j = jumpHeldNow();
   const hk = state === 'play' && (!!p.hook || (canHook() && !!anchorInRange()));
-  const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp);
+  const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp || !!p.bxLock);
   const am = p.ammo | 0, af = !!save.opt.autoFire;
   const hkLab = hkOn() && (p.hook ? hkJump() || !p.hook.a.duel : hkTapIsHook()) ? (p.hook ? (SR_EN?'FLING':'FIRLA') : (SR_EN?'HOOK':'KANCA')) : (SR_EN?'JUMP':'ZIPLA'), hkLit = hkLab === (SR_EN?'HOOK':'KANCA') || (hkLab === (SR_EN?'FLING':'FIRLA') && (!hkJump() || !!p.hook.a.duel || p.hook.a.kind === 'secret' || hkShot().ok));
   const key = `${hkLab}|${hkLit}|${p.hook ? p.hook.a.kind : ''}|${d}|${j}|${hk}|${dc}|${kc}|${sc}|${am}|${af}`;
@@ -8687,7 +8704,7 @@ function stepPlayer(dt) {
 
   // --- Tek yönlü platformlar ---
   if (p.grounded) {
-    p.vy = 0; p.y = p.plat.y; p.airJumps = 1; p.djWarn = false; p.wallJumps = 0; p.wjLock = 0;
+    p.vy = 0; p.y = p.plat.y; p.airJumps = 1; p.djWarn = false; p.wallJumps = 0; p.wjLock = 0; bxFree();
     p.runPhase += Math.abs(p.vx) * dt * 0.06;
     if (!footOverlap(p.plat) || p.plat.broken) { p.grounded = false; p.plat = null; p.coyote = C.coyoteTime; }
   } else if (p.vy >= 0) {
@@ -8707,7 +8724,7 @@ function stepPlayer(dt) {
     if (p.stomp) { // V28: çakılma düşmana vurunca 2 hasar + POGO sekmesi
       if (!p.stomp.hit.has(e)) {
         p.stomp.hit.add(e); strikeEnemy(e, STOMP.dmg, 'STOMP', '#FBBF24', Math.sign(e.x - p.x) || 1);
-        if (prevY <= top + 16) { p.stomp = null; if (!e.launched) pogo(); p.invuln = Math.max(p.invuln, 0.2); }
+        if (prevY <= top + 16) { p.stomp = null; if (!e.launched) pogo(); if (p.bxLock && e.type === 'guardian') bxToss(e, false); p.invuln = Math.max(p.invuln, 0.2); }
       }
       continue;
     }
@@ -8753,7 +8770,7 @@ function ledgeCatch(prevX, dt) {
 }
 
 function land(pl) {
-  p.ledge = null;
+  p.ledge = null; bxFree();
 
  const impact = p.vy, wasStomp = !!p.stomp;
   p.grounded = true; p.plat = pl; p.y = pl.y; p.vy = 0; p.coyote = 0; p.rot = 0; p.noSpin = false; p.airDashed = false; p.hold = -1; p.ballistic = false;
@@ -8908,7 +8925,7 @@ function pogo(mult = 1) {
   p.wallJumps = 0; p.wallRuns = 0; p.wr = null;
 }
 function stomp(e) {
-  if(e.type==='guardian'){pogo();p.sy=1.2;p.sx=.84;p.invuln=Math.max(p.invuln,.34);Sfx.jump(0,1);for(let i=0;i<6;i++)dust(p.x+rand(-10,10),p.y,rand(-90,90),rand(-40,10),.3);return} // yalnız sekme: hasar için STOMP gerekir
+  if(e.type==='guardian'){if(p.bxTop)bxToss(e,true);else pogo();p.bxTop=1;p.sy=1.2;p.sx=.84;p.invuln=Math.max(p.invuln,.34);Sfx.jump(0,1);for(let i=0;i<6;i++)dust(p.x+rand(-10,10),p.y,rand(-90,90),rand(-40,10),.3);return} // yalnız sekme: hasar için STOMP gerekir
   if (e.type === 'brute') { // V22: üstüne basmak da yalnızca arkadan sayılır; her durumda sekersin
     rhinoDamage(e, p.x, 'STOMP', '#FBBF24');
     if (!e.launched) pogo(); p.invuln = Math.max(p.invuln, 0.3);
@@ -10832,6 +10849,10 @@ function drawHookScreen() {
 const STOMP = { hang: 0.07, speed: 1750, steer: 110, radius: 92, dmg: 2, score: 60, springBonus: 1.35 };
 function startStomp() {
   if (state !== 'play' || p.grounded || p.sup || p.stomp || p.stun > 0) return false;
+  if (p.bxLock && nRun.fighting) { // bosstan sekerken: önce yere ya da platforma bas
+    if (!(p.bxHint > elapsed)) { p.bxHint = elapsed + 1.2; popText((SR_EN?'TOUCH THE GROUND FIRST':'ÖNCE YERE BAS'), { world: true, x: p.x, y: p.y - p.h - 14, size: 12, color: '#ffc75e', life: 0.7, vy: -30 }); Sfx.block(); }
+    return false;
+  }
   if (p.hook) { p.hook = null; p.hookCool = 0.3; }  // kancayı bırak (fırlatma yok)
   if (p.dash) p.dash = null;                         // dash'i yarıda kes
   p.kick = null; p.hold = -1; p.rot = 0; slowMo = 0;
@@ -15239,7 +15260,8 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
   ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
   ['BOSS FIGHTS', 'A boss waits at the end of every fifth level: <i>5 Rat King</i>, <i>10 Main Furnace</i>, <i>15 Overseer</i>, <i>20 Storm Dragon</i> and <i>25 Hollow Crown</i>. Beat it on the last platform to unlock the next level. The other levels end at the finish platform. If you die to a boss, you continue from the boss gate.'],
-  ['BOSS: ARMOR', 'A boss wears <i>armor</i> (the steel bar). While it holds, bullets do no damage and other hits do 1. Fire and slam shockwaves remove 1 armor, dash and sweep 2, stomp and a reflected bullet 3, <i>parry</i> 6, SUPER all of it. When it breaks the boss is <i>BROKEN</i> for 2.8 seconds, your ammo refills and hits count in full: fire 1, dash or sweep 2, stomp 3, SUPER 5.'],
+  ['BOSS: ARMOR', 'A boss wears <i>armor</i> (the steel bar). While it holds, bullets do no damage and other hits do 1. Fire and slam shockwaves remove 1 armor, dash and sweep 2, stomp and a reflected bullet 3, <i>parry</i> 6, SUPER all of it. When it breaks the boss is <i>BROKEN</i> for 2.8 seconds, drops into the gap between the platforms, your ammo refills and hits count in full: dash or sweep 2, stomp 3, SUPER 5, a bullet 1 (from the third boss on, two bullets 1).'],
+  ['BOSS: MIX YOUR MOVES', 'After a stomp lands on the boss you must touch the ground or a platform before the next one: dash or sweep while you bounce. Repeating a dash, sweep or stomp makes it 1 weaker (stomp 2 instead of 3). Another move, a reflected bullet, a parry or a 3-second pause restores it. Break the armor with at least two different moves while you are missing health and, once per phase, <i>a heart</i> drops on a side platform; against the first two bosses any move will do.'],
   ['BOSS: PATTERNS', '<i>Yellow</i> warns, a <i>red edge</i> hurts, <i>cyan</i> can be answered: dash into a charging boss right before contact to parry it, dash into cyan shots to send them back. The white line on the health bar is the next phase: new attacks arrive and a heart drops on the middle platform.'],
   ['LEVELS', 'There are 25 levels in five groups of five, and each group ends with a boss. <i>1–5</i> teach the basics: hook, elevators and breaking floors, lasers and speed, wind (you fall slowly inside an updraft, so glide across). <i>6–10 Industrial Line</i>: wall jumps, step flow, hook chains, enemy packs. <i>11–15 Laser Security Grid</i>: laser shafts, running without brakes, moving hooks. <i>16–20 Sky Bridges</i>: flinging from hook into wind, flying swarms, climbing hook chains. <i>21–25 Citadel</i>: crumbling towers, unbroken flow, the hunt. Enemies react faster in every new level. Pick a level with SELECT LEVEL in the menu. Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
   ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
@@ -15270,7 +15292,8 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ÇİFT ZIPLAMA', `Havadayken zıplama komutuna ${isTouch ? '(havadayken ekranın sağına tekrar dokun)' : '(SPACE / ↑ / W / Z, gamepad A)'} bir kez daha bas → öne takla atarak ikinci kez zıpla. Kısa bas = alçak, basılı tut = yüksek. Havada bir hakkın var; yere inince ya da kancaya tutununca yenilenir. Dash'i keser, ters yöne basıyorsan havada yön çevirirsin. Sarkaç uçurumunun üstünde çalışmaz: orada kanca zorunlu. Süper SHIFT / E (dokunmatik: SÜPER düğmesi) ile açılır; SPACE yalnızca zıplar.`],
   ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Çekirdek Mıknatısı takılıyken her seviyesi için +15 parçacık gerekir. Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
   ['BÖLÜM SONU SAVAŞLARI', 'Her beşinci bölümün sonunda bir boss bekler: <i>5 Fare Kral</i>, <i>10 Ana Fırın</i>, <i>15 Gözetmen</i>, <i>20 Fırtına Ejderhası</i> ve <i>25 Boş Taç</i>. Sonraki bölümü açmak için onu son platformda yen. Diğer bölümler bitiş platformunda tamamlanır. Bossta ölürsen boss kapısından devam edersin.'],
-  ['BOSS: ZIRH', 'Bossun <i>zırhı</i> vardır (çelik renkli çubuk). Zırh dururken mermi cana işlemez, diğer vuruşlar 1 hasar verir. Ateş ve çakılma dalgası zırhtan 1, atılma ve süpürme 2, STOMP ve yansıtılan mermi 3, <i>karşılama</i> 6, SÜPER hepsini götürür. Zırh bitince boss 2,8 saniye <i>KIRILDI</i> durumuna düşer, cephanen dolar ve vuruşlar tam işler: ateş 1, atılma ve süpürme 2, STOMP 3, SÜPER 5.'],
+  ['BOSS: ZIRH', 'Bossun <i>zırhı</i> vardır (çelik renkli çubuk). Zırh dururken mermi cana işlemez, diğer vuruşlar 1 hasar verir. Ateş ve çakılma dalgası zırhtan 1, atılma ve süpürme 2, STOMP ve yansıtılan mermi 3, <i>karşılama</i> 6, SÜPER hepsini götürür. Zırh bitince boss 2,8 saniye <i>KIRILDI</i> durumuna düşer, platformların arasındaki boşluğa iner, cephanen dolar ve vuruşlar tam işler: atılma ve süpürme 2, STOMP 3, SÜPER 5, mermi 1 (üçüncü bosstan başlayarak iki mermi 1).'],
+  ['BOSS: HAMLE DEĞİŞTİR', 'Bossa tutan bir STOMP\'tan sonra yere ya da platforma basmadan yenisi çıkmaz: sekerken atıl ya da süpür. Atılma, süpürme ya da STOMP\'u art arda tekrarlarsan 1 zayıflar (STOMP 3 yerine 2). Başka hamle yapınca, mermi yansıtınca, karşılayınca ya da 3 saniye bekleyince gücü geri gelir. Canın eksikken zırhı en az iki farklı hamleyle kırarsan, her fazda bir kez yan platforma <i>bir can</i> düşer; ilk iki bossta tek hamle de yeter.'],
   ['BOSS: SALDIRILAR', '<i>Sarı</i> uyarır, <i>kırmızı kenar</i> can yakar, <i>camgöbeği</i> karşılık verilebilir demektir: üstüne koşan bossa değmeden hemen önce atılırsan karşılarsın, camgöbeği mermiye atılırsan geri döner. Can çubuğundaki beyaz çizgi yeni fazdır: yeni saldırılar gelir, orta platforma bir can düşer.'],
   // TK-08: sektör tanımları ölçülen üretime göre (60 tohum × seviye 1–4): hareketli platform bölüm modunda neredeyse
   // hiç çıkmıyor; cam, piston ve rüzgâr boşluğu tohumların ancak %2–13'ünde. TK-10: Lazer Güvenlik Ağı'nda lazer
