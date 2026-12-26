@@ -1843,6 +1843,8 @@ function resize() {
 /* =====================================================================
    Kalıcı kayıt (localStorage): veri parçacıkları, temalar, modüller, ayarlar
    ===================================================================== */
+/* KAZANÇ: yeni her ustalık rozeti ve her bölümün ilk geçişi bir kez öder. Fiyatlar MOD_COST ve *_CHROMA listelerinde. */
+const BADGE_PAY = 150, firstPay = (lv) => lv % 5 ? 300 : 450; // boss bölümü 450
 const save = {
   shards: 0,                                   // Veri Parçacığı bakiyesi (para birimi)
   theme: 'cyan', owned: { cyan: true },        // görünüm & atkı temaları
@@ -1853,7 +1855,7 @@ const save = {
   mods: { shield: 0, charge: 0, magnet: 0 },   // pasif siber-modül seviyeleri (0-3)
   opt: { music: true, sfx: true, crt: true, shake: 0, gfx: 0, gfxSet: false, bigTouch: false, autoFire: !!isTouch, assist: false, flash: false, hook: isTouch ? 3 : 2 }, // shake: 0 normal, 1 düşük, 2 kapalı · TK-20: assist YARDIM MODU, flash FLAŞ AZALTMA (eski kayıtta yok → kapalı)
   stats: { v: 1, deaths: {}, deathsByBiome: {}, deathsByZone: {}, runs: 0, wins: 0, floorAtDeathSum: 0 }, // TK-04: yerel ölüm istatistiği (yalnız bu cihazda)
-  level: 1, lvSel: 1, lv25: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, chipBest: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
+  level: 1, lvSel: 1, lv25: 1, eko: 1, gift: null, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, chipBest: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
   // TK-16: swipeTaught — kaydırma hareketi kullanıldı
   // TK-14: tutDone eğitim bitti, firstChoice ilk açılış seçimi (1 eğitim, 2 doğrudan)
   // TK-12: rhinoTaught — gergedan kuralı öğretildi
@@ -1896,6 +1898,12 @@ try {
     // bölüm başına en iyi çip sayısı; TAM ARŞİV rozeti (4) üç çipin de toplandığını kanıtlar, daha önce silinmiş kayıt ondan geri gelir
     if (s.chipBest && typeof s.chipBest === 'object') for (const k in s.chipBest) { const lv = Math.floor(+k), n = Math.min(3, s.chipBest[k] | 0); if (lv >= 1 && lv < 100 && n > 0) save.chipBest[lv] = n; }
     for (const k in save.badges) if (+k < 100 && save.badges[k] & 4) save.chipBest[k] = 3;
+    if (!s.eko) { // kazanç artışından önceki kayıt: alınmış rozetler ve ilk 5 bölümün ödül farkı (eskisi 60 x bölüm) bir kez ödenir
+      let n = 0, v = 0;
+      for (const k in save.badges) if (+k <= 25) for (let m = save.badges[k]; m; m >>= 1) n += m & 1;
+      for (let lv = 1; lv <= Math.min(5, save.clr); lv++) v += firstPay(lv) - 60 * lv;
+      v += n * BADGE_PAY; save.shards += v; if (v) save.gift = { n, v };
+    } else if (s.gift && s.gift.v > 0) save.gift = { n: s.gift.n | 0, v: s.gift.v | 0 };
     if (['line', 'pixel', 'star', 'glitch'].includes(s.trail)) save.trail = s.trail;
     if (s.swipeTaught && typeof s.swipeTaught === 'object') for (const k of ['down', 'right']) save.swipeTaught[k] = s.swipeTaught[k] ? 1 : 0; // TK-16
     if (s.daily && typeof s.daily.d === 'string') save.daily = { d: s.daily.d, best: Math.max(0, s.daily.best | 0), paid: !!s.daily.paid };
@@ -1917,8 +1925,8 @@ const persist = () => { try { localStorage.setItem('skyrush_r1_save', JSON.strin
 const THEME_LIST = [
   { id: 'cyan', name: 'NEON COMET', cost: 0, desc: (SR_EN?'Original design · turquoise comet scarf':'Ana tasarım · turkuaz kuyruklu yıldız atkısı'), scarf: [56, 189, 248], ramp: [[56, 189, 248], [251, 191, 36], [248, 250, 252]], hair: null },
 ];
-/* HANGAR FİYATLARI — ölçülen kazanca göre: iyi oyuncu dakikada ≈250 parçacık; 25 bölümün ilk geçişi toplam ≈14.600.
-   Hangarın tamamı 107.500 ≈ 7-8 saat düzgün oyun; her karakterin son kostümü en pahalısıdır. Kroma fiyatları: LILA_CHROMA / KUR_CHROMA / STAR_CHROMA */
+/* HANGAR FİYATLARI — ölçülen kazanca göre: iyi oyuncu dakikada ≈250 parçacık; 25 bölümün ilk geçişi 8.250,
+   rozetler 11.250, yerden toplanan ≈3.300 (bot ölçümü). Hangarın tamamı 107.500 ≈ 7-8 saat düzgün oyun; her karakterin son kostümü en pahalısıdır. Kroma fiyatları: LILA_CHROMA / KUR_CHROMA / STAR_CHROMA */
 const MOD_COST = [500, 2000, 5000];
 const fmtShard = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, SR_EN ? ',' : '.'); // 12000 → 12.000
 const MOD_LIST = [
@@ -7264,10 +7272,10 @@ function gainShards(n, coreN) { // sonsuz modda 60. kattan sonra parçacık değ
   if (n > 0 && state === 'play') gainCore(coreN != null ? coreN : n); // süper şarjı: ham parçacık sayısı
   return k;
 }
-function firstClear() { // her seviyenin ilk tamamlanışı: 60 x seviye, 5. bölümden sonra 300 (boss bölümü 450)
+function firstClear() { // her bölümün ilk tamamlanışı: 300, boss bölümü 450
   if (mode !== 'stage' || stageLevel <= (save.clr | 0)) return;
   save.clr = stageLevel;
-  const b = stageLevel <= 5 ? 60 * stageLevel : bossLevel() ? 450 : 300;
+  const b = firstPay(stageLevel);
   runShards += b; save.shards += b;
   popText((SR_EN?`FIRST CLEAR ◆ +${b}`:`İLK TAMAMLAMA ◆ +${b}`), { size: 16, color: '#FBBF24', y: VH * 0.64, life: 2.4 });
 }
@@ -7815,11 +7823,12 @@ function awardBadges() {
   const old = save.badges[stageLevel] | 0;
   save.badges[stageLevel] = old | got; runBadge.got = got; runBadge.fresh = got & ~old;
   if (!save.badges[stageLevel]) delete save.badges[stageLevel];
+  for (const b of BADGES) if (runBadge.fresh & b.bit) { runShards += BADGE_PAY; save.shards += BADGE_PAY; } // her rozet bir kez öder
   persist();
   const after = badgeCount(), unlocked = TRAILS.filter((t) => t.need > before && t.need <= after);
   if (!row) return;
   const have = save.badges[stageLevel] | 0;
-  row.innerHTML = BADGES.map((b) => `<span class="${have & b.bit ? 'on' : ''}${runBadge.fresh & b.bit ? ' new' : ''}"><canvas width="18" height="18"></canvas>${b.name}${runBadge.fresh & b.bit ? (SR_EN?' • NEW':' • YENİ') : ''}</span>`).join('')
+  row.innerHTML = BADGES.map((b) => `<span class="${have & b.bit ? 'on' : ''}${runBadge.fresh & b.bit ? ' new' : ''}"><canvas width="18" height="18"></canvas>${b.name}${runBadge.fresh & b.bit ? ` ◆ +${BADGE_PAY}` : ''}</span>`).join('')
     + unlocked.map((t) => (SR_EN?`<span class="on new">NEW DASH TRAIL: ${t.name}</span>`:`<span class="on new">YENİ DASH İZİ: ${t.name}</span>`)).join('');
   row.dataset.have = have;
   paintResultBadges();
@@ -15265,6 +15274,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['BOSS: PATTERNS', '<i>Yellow</i> warns, a <i>red edge</i> hurts, <i>cyan</i> can be answered: dash into a charging boss right before contact to parry it, dash into cyan shots to send them back. The white line on the health bar is the next phase: new attacks arrive and a heart drops on the middle platform.'],
   ['LEVELS', 'There are 25 levels in five groups of five, and each group ends with a boss. <i>1–5</i> teach the basics: hook, elevators and breaking floors, lasers and speed, wind (you fall slowly inside an updraft, so glide across). <i>6–10 Industrial Line</i>: wall jumps, step flow, hook chains, enemy packs. <i>11–15 Laser Security Grid</i>: laser shafts, running without brakes, moving hooks. <i>16–20 Sky Bridges</i>: flinging from hook into wind, flying swarms, climbing hook chains. <i>21–25 Citadel</i>: crumbling towers, unbroken flow, the hunt. Enemies react faster in every new level. Pick a level with SELECT LEVEL in the menu. Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
   ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
+  ['BADGES & REWARDS', `Every level in Level mode has three badges: <i>NO DAMAGE</i> (never get hit, boss included), <i>FLOW MASTER</i> (pass at least half of the platforms at x8 flow or higher), <i>FULL ARCHIVE</i> (collect all three Gold Chips). Each new badge pays ◆ ${BADGE_PAY} once. Clearing a level for the first time pays ◆ ${firstPay(1)}, a boss level ◆ ${firstPay(5)}. The SELECT LEVEL screen shows the rewards you have not taken yet. Assist mode does not award badges.`],
   ['DAILY RUN', 'The same course for everyone, every day (generated from a seed). It follows endless rules and keeps its own daily best. Your first run of the day pays 1 shard per 4 platforms (up to 60).'],
   ['VERTICAL SECTIONS', 'In some sectors the course stops running sideways. The <i>climbing shaft</i> comes in two kinds. In the wide shaft, zigzag steps are too high for a single jump: jump, then DOUBLE JUMP at the top (here the double jump has full power whatever your speed). The narrow shaft, with gold-notched walls, has no steps: lean on a wall and press JUMP to bounce to the other one (you slide slowly while leaning). Leave at the top right. The <i>well</i>: its floors only break with STOMP; smash your way down and leave at the bottom right. In these sections the camera is fixed, the wall stops and your combo does not break.'],
   ['SECRET ROOMS', 'If you see a golden glow under a cracked platform, break it with STOMP: a bonus room full of shards opens below, and the spring in the corner takes you back up. Above some platforms a secret hook hangs at the top edge of the screen: grab it and swing to launch yourself onto the faint hidden path above.'],
@@ -15300,6 +15310,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   // tohumların %88–100'ünde (seviye başına 1,6–3,1). TK-11: Yüksek İrtifa'nın her sektöründe iki akımlı rüzgâr köprüsü.
   ['BÖLÜMLER', 'Beşerli beş grupta 25 bölüm var, her grup bir bossla biter. <i>1–5</i> temelleri öğretir: kanca, asansör ve kırılan zemin, lazer ve hız, rüzgâr (hava akımında yavaş düşersin, süzülerek geç). <i>6–10 Sanayi Hattı</i>: duvar zıplaması, basamak akışı, kanca zinciri, düşman sürüsü. <i>11–15 Lazer Güvenlik Ağı</i>: lazerli baca, frensiz koşu, kayan kancalar. <i>16–20 Yüksek İrtifa Köprüleri</i>: kancadan rüzgâra fırlayış, uçan sürü, yükselen kanca zinciri. <i>21–25 Hisar</i>: kırılan kuleler, kesintisiz akış, av. Düşmanlar her yeni bölümde daha çabuk tepki verir. Bölümü menüdeki BÖLÜM SEÇ düğmesinden seç. KONTROL tabelalı platforma basınca kaydedilir, ölünce oradan devam edersin; çiplerin korunur, süre işlemeye devam eder. Her bölümde 3 Altın Çip saklı.'],
   ['HIZ KAPILARI', '<i>Hız kapısı</i> (kontrol noktasının hemen ardında, havada): x3+ komboyla içinden geç → kombo süresi dolar, +10 parçacık, kalkan yenilenir, +250 puan.'],
+  ['ROZETLER & ÖDÜLLER', `Bölüm modunda her bölümün üç rozeti var: <i>HASARSIZ</i> (boss dahil hiç darbe alma), <i>AKIŞ USTASI</i> (platformların en az yarısını x8 ve üstü akışla geç), <i>TAM ARŞİV</i> (üç Altın Çipi topla). Her yeni rozet bir kez ◆ ${BADGE_PAY} verir. Bir bölümü ilk kez bitirmek ◆ ${firstPay(1)}, boss bölümünü bitirmek ◆ ${firstPay(5)} kazandırır. Alınmamış ödülleri BÖLÜM SEÇ ekranında görürsün. Yardım modunda rozet yazılmaz.`],
   ['GÜNLÜK PARKUR', 'Her gün herkes için aynı parkur (tohumlu üretim). Sonsuz kurallarıyla oynanır, günün rekoru ayrı tutulur. Günün ilk turu 4 platformda 1 parçacık ödül verir (en çok 60).'],
   ['DİKEY BÖLÜMLER', 'Bazı sektörlerde parkur yatay akışı bırakır. <i>Tırmanış bacası</i> iki türlüdür: geniş bacada sağ-sol zikzak basamaklar tek zıplamayla ulaşılamayacak kadar yüksektir: zıpla, tepede ÇİFT ZIPLA (bu bacada çift zıplama hızdan bağımsız tam güçtür); dar, altın çentikli duvarlı bacada basamak yoktur, duvara yaslan ve ZIPLA ile karşı duvara sekerek yüksel (duvara yaslanınca yavaş kayarsın). Üstten sağa çık. <i>Kuyu</i>: zeminler yalnızca STOMP ile kırılır, delerek aşağı in, dipten sağa çık. Bu bölümlerde kamera sabitlenir, duvar akışı durur ve kombon kırılmaz.'],
   ['GİZLİ CEPLER', 'Altında altın parıltı beliren kırılan platformu STOMP ile kır: altta parçacık dolu bir bonus odası açılır, köşedeki yayla geri çıkarsın. Bazı platformların üstünde, ekranın üst kenarında gizli bir kanca durur: tutunup salınırsan yukarıdaki soluk, gizli yola fırlarsın.'],
@@ -15437,7 +15448,15 @@ function askBuy(name, cost, ico, done) { // done: onaylanınca çalışır
   $('buyAsk').classList.remove('hidden'); try { $('buyBox').focus({ preventScroll: true }); } catch (e) {}
   Sfx.click();
 }
-function closeBuy() { buyReq = null; $('buyAsk').classList.add('hidden'); }
+function showGift() { // geriye dönük ödeme yapıldıysa menüde bir kez haber ver
+  const q = save.gift; if (!q || state !== 'menu') return;
+  save.gift = null; persist();
+  askBuy(SR_EN ? 'BADGES NOW PAY' : 'ROZETLER ARTIK KAZANDIRIYOR', 0, null, () => {});
+  $('buyText').innerHTML = SR_EN ? `Added for what you already earned: <i>◆ ${fmtShard(q.v)}</i>` : `Önceden kazandıkların için <i>◆ ${fmtShard(q.v)}</i> eklendi.`;
+  $('buyLeft').textContent = (q.n ? (SR_EN ? `${q.n} badge${q.n > 1 ? 's' : ''} • ` : `${q.n} rozet • `) : '') + (SR_EN ? `◆ ${BADGE_PAY} for each new badge` : `Her yeni rozet ◆ ${BADGE_PAY}`);
+  $('buyYes').textContent = SR_EN ? 'OK' : 'TAMAM'; $('buyNo').classList.add('hidden'); $('buyYes').style.gridColumn = '1 / -1';
+}
+function closeBuy() { $('buyNo').classList.remove('hidden'); $('buyYes').style.gridColumn = ''; buyReq = null; $('buyAsk').classList.add('hidden'); }
 function confirmBuy() {
   const q = buyReq; if (!q) return; closeBuy();
   if (save.shards < q.cost) { Sfx.deny(); return; }
@@ -15552,9 +15571,11 @@ function drawLevels() {
     g.clearRect(0, 0, 35, 9); for (let k = 0; k < 3; k++) drawBadgeIcon(g, k * 13, 0, BADGES[k].key, !!(m & BADGES[k].bit), 1);
   });
   const L = best.levels[lv], bs = Math.ceil(lv / 5) * 5, I = $('lvInfo'), t = document.createElement('b');
+  const kalan = BADGES.filter((q) => !((save.badges[lv] | 0) & q.bit)).length * BADGE_PAY + (lv > (save.clr | 0) ? firstPay(lv) : 0); // bu bölümde alınmamış ödül
   t.textContent = `${lv}. ${HAND_NAMES[lv - 1]}`;
   I.replaceChildren(t, `  •  ${stageGoal(lv)} PLATFORM${SR_EN ? 'S' : ''}` + (L && L.time ? (SR_EN?'  •  BEST ':'  •  EN İYİ ') + fmtTime(L.time) : ''), document.createElement('br'),
-    bossLevel(lv) ? 'BOSS: ' + bossName(lv) : (SR_EN?`REGION BOSS: ${bossName(bs)} (LEVEL ${bs})`:`BÖLGE BOSSU: ${bossName(bs)} (BÖLÜM ${bs})`));
+    bossLevel(lv) ? 'BOSS: ' + bossName(lv) : (SR_EN?`REGION BOSS: ${bossName(bs)} (LEVEL ${bs})`:`BÖLGE BOSSU: ${bossName(bs)} (BÖLÜM ${bs})`),
+    kalan ? (SR_EN?`  •  REWARDS LEFT ◆ ${kalan}`:`  •  KALAN ÖDÜL ◆ ${kalan}`) : (SR_EN?'  •  ALL REWARDS TAKEN':'  •  ÖDÜLLER TAMAM'));
 }
 function pickLevel(n) {
   if (n < 1 || n > maxLevel()) return;
@@ -15847,6 +15868,7 @@ try { if (document.fonts) { document.fonts.load('700 20px "Pixelify Sans"'); doc
 window.addEventListener('resize', resize);
 resize();
 resetGame();
+showGift();
 requestAnimationFrame(frameLoop);
 
 // Konsoldan ince ayar için: SKY_RUSH.CONFIG.gravity = 2200 vb.
