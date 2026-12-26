@@ -594,7 +594,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .btn.alt:hover { background: linear-gradient(180deg, rgba(251,191,36,.26), rgba(251,191,36,.08)) !important; color: #fff !important; }
   .btn.alt .mini { color: #FCD34D !important; }
   .overlay { background: linear-gradient(180deg, rgba(17,19,28,.42) 0%, rgba(24,27,40,.84) 60%, rgba(17,19,28,.92) 100%); }
-  #pauseScreen, #overScreen, #winScreen, #hangarScreen, #guideScreen, #firstScreen { background: rgba(17,19,28,.9) !important; }
+  #pauseScreen, #overScreen, #winScreen, #hangarScreen, #levelScreen, #guideScreen, #firstScreen { background: rgba(17,19,28,.9) !important; }
   #firstScreen .sub { white-space: normal; max-width: 30em; line-height: 1.5; } /* TK-14 */
   #firstScreen .btn { min-height: 44px; min-width: 12em; margin-top: .6em; } /* TK-14: dokunmatikte en az 44 px */
   #winScreen { background: linear-gradient(180deg, rgba(17,19,28,.78) 0%, rgba(17,19,28,.62) 55%, rgba(17,19,28,.25) 100%) !important; } /* V23: zafer dansı arkada görünür */
@@ -776,6 +776,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #frame:has(.overlay:not(#startScreen,.hidden)) #crt{opacity:.15}
 #hangarScreen .hprev{margin:.2em 0}
 #guideBody{font-size:clamp(16px,.88em,24px);max-height:60%;flex-shrink:1}
+/* Bölüm seçme ızgarası: her satır bir bölge, son sütun boss */
+#lvGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4em;width:100%;max-width:40em;margin:.5em 0 .3em}
+#frame #levelScreen #lvGrid button{position:relative;height:3em;padding:.15em .25em;font:1.05em/1 var(--mono);cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em}
+#lvGrid button b{font-weight:400}
+#lvGrid button small{font-size:max(11px,.56em);line-height:1.05;color:#d4c9ef;max-width:100%}
+#lvGrid button canvas{position:absolute;right:4px;top:4px;width:35px;height:9px;image-rendering:pixelated}
+#frame #levelScreen #lvGrid .boss{background:#4a1b45;border-color:#ff7ab0}
+#lvGrid .boss small{color:#ffb0d0}
+#frame #levelScreen #lvGrid .on{background:#ffd166;color:#291537;border-color:#fff4ad;box-shadow:inset 0 3px #fff6b9,inset 0 -4px #f58a24}
+#lvGrid .on small{color:#4a2412}
+#lvGrid .on canvas{background:#291537;box-shadow:0 0 0 2px #291537}
+#frame #levelScreen #lvGrid button:disabled{opacity:.45;cursor:default;filter:none}
+#lvInfo{font:max(13px,.8em)/1.35 var(--mono);min-height:2.7em;color:#faf5ff;text-align:center}
+#lvInfo b{font-weight:400;color:#ffd166}
+#levelScreen .row2{margin-top:.3em}
+@media(max-height:540px) and (orientation:landscape){
+ #frame #levelScreen.overlay{display:grid;grid-template-columns:1fr auto;grid-template-rows:44px auto;gap:6px 14px;align-content:safe center;padding-inline:max(12px,calc((100% - 700px)/2))}
+ #levelScreen #lvTitle{display:none}
+ #levelScreen #lvInfo{grid-area:1/1;text-align:left;align-self:center;min-height:0}
+ #levelScreen .row2{grid-area:1/2;margin:0;display:flex;gap:8px}
+ #levelScreen .row2 button{margin:0;padding:4px 14px;min-width:88px}
+ #levelScreen #lvGrid{grid-area:2/1/3/3;margin:0;gap:6px;max-width:none}
+ #frame #levelScreen #lvGrid button{height:44px;min-height:44px;gap:2px}
+}
+@media (max-aspect-ratio: 4/5){
+ body:has(#levelScreen:not(.hidden)) #rotateHint{display:none}
+ #frame:has(#levelScreen:not(.hidden)){width:100vw!important;height:min(100dvh,210vw)!important}
+ #frame #levelScreen.overlay{font-size:16px;padding:10px}
+ #frame #levelScreen #lvGrid button{height:66px;padding:12px 2px 2px}
+}
 #nv{background:#100822f5}
 #nv header{position:sticky;top:0;background:#24123f;z-index:1}
 #pauseScreen .opts{grid-template-columns:repeat(3,1fr);max-width:32em;margin:.6em 0}
@@ -976,6 +1006,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="hsec">// PASİF SİBER-MODÜLLER</div>
     <div class="hlist" id="modList"></div>
     <button class="btn ghost" id="hangarBack">GERİ</button>
+  </div>
+
+  <div class="overlay hidden" id="levelScreen">
+    <div class="title small" id="lvTitle"></div>
+    <div id="lvGrid"></div>
+    <div id="lvInfo" aria-live="polite"></div>
+    <div class="row2"><button class="btn" id="lvPlay"></button><button class="btn ghost" id="lvBack"></button></div>
   </div>
 
   <div class="overlay hidden" id="guideScreen">
@@ -1722,7 +1759,7 @@ const ui = {
   overStats: $('overStats'), winStats: $('winStats'), overRec: $('overRec'), winRec: $('winRec'),
   bestStart: $('bestStart'), legacyBest: $('legacyBest'), howto: $('howto'), safe: $('safe'), crt: $('crt'),
   musicBtn: $('musicBtn'), optMusic: $('optMusic'), optSfx: $('optSfx'), optCrt: $('optCrt'), optShake: $('optShake'), optGfx: $('optGfx'), overInfo: $('overInfo'), winInfo: $('winInfo'),
-  hangar: $('hangarScreen'), guide: $('guideScreen'), hangarBtn: $('hangarBtn'), guideBtn: $('guideBtn'), hangarBack: $('hangarBack'), guideBack: $('guideBack'),
+  hangar: $('hangarScreen'), guide: $('guideScreen'), level: $('levelScreen'), hangarBtn: $('hangarBtn'), guideBtn: $('guideBtn'), hangarBack: $('hangarBack'), guideBack: $('guideBack'),
   hangarBal: $('hangarBal'), themeGrid: $('themeGrid'), modList: $('modList'), hangarPrev: $('hangarPrev'), guideBody: $('guideBody'),
   shardMenu: $('shardMenu'), overShards: $('overShards'), winShards: $('winShards'), overTitle: $('overTitle'),
 };
@@ -1794,7 +1831,7 @@ const save = {
   mods: { shield: 0, charge: 0, magnet: 0 },   // pasif siber-modül seviyeleri (0-3)
   opt: { music: true, sfx: true, crt: true, shake: 0, gfx: 0, gfxSet: false, bigTouch: false, autoFire: !!isTouch, assist: false, flash: false, hook: isTouch ? 3 : 2 }, // shake: 0 normal, 1 düşük, 2 kapalı · TK-20: assist YARDIM MODU, flash FLAŞ AZALTMA (eski kayıtta yok → kapalı)
   stats: { v: 1, deaths: {}, deathsByBiome: {}, deathsByZone: {}, runs: 0, wins: 0, floorAtDeathSum: 0 }, // TK-04: yerel ölüm istatistiği (yalnız bu cihazda)
-  level: 1, lvSel: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
+  level: 1, lvSel: 1, lv25: 1, clr: 0, runs: 0, tut: 0, rhinoTaught: 0, tutDone: 0, firstChoice: 0, swipeTaught: { down: 0, right: 0 }, bossSeen: 0, badges: {}, trail: 'line', daily: null, // TK-18: bossSeen — görülen bossların bit maskesi (bölüm 0–4)
   // TK-16: swipeTaught — kaydırma hareketi kullanıldı
   // TK-14: tutDone eğitim bitti, firstChoice ilk açılış seçimi (1 eğitim, 2 doğrudan)
   // TK-12: rhinoTaught — gergedan kuralı öğretildi
@@ -1828,7 +1865,11 @@ try {
     save.opt.shake = clamp(save.opt.shake | 0, 0, 2); save.opt.hook = !isTouch ? 2 : save.opt.hook === 1 ? 1 : 3;
     if (Number.isFinite(s.level)) save.level = clamp(Math.floor(s.level), 1, 999);
     if (Number.isFinite(s.lvSel)) save.lvSel = clamp(Math.floor(s.lvSel), 1, save.level);
+    const eski25 = !s.lv25; // 25 bölüme geçiş (aşağıda, clr okunduktan sonra)
     for (const k of ['clr', 'runs', 'tut', 'rhinoTaught', 'tutDone', 'firstChoice', 'bossSeen']) if (Number.isFinite(s[k])) save[k] = Math.max(0, Math.floor(s[k]));
+    // 5 bölümlük sürümden gelen kayıt: açık bölümler korunur, 5. bölümü bitirmiş oyuncuya 6 açılır. Çok eski rastgele bölüm
+    // numaraları (6+) yeni bölümleri kendiliğinden açmasın.
+    if (eski25) { save.level = Math.min(save.level, 5); if (save.clr >= 5) { save.clr = 5; save.level = save.lvSel = 6; } save.lvSel = Math.min(save.lvSel, save.level); }
     if (s.badges && typeof s.badges === 'object') for (const k in s.badges) { const lv = Math.floor(+k), m = s.badges[k] | 0; if (lv >= 1 && lv <= 999 && m > 0) save.badges[lv] = m & 7; } // TK-24
     if (['line', 'pixel', 'star', 'glitch'].includes(s.trail)) save.trail = s.trail;
     if (s.swipeTaught && typeof s.swipeTaught === 'object') for (const k of ['down', 'right']) save.swipeTaught[k] = s.swipeTaught[k] ? 1 : 0; // TK-16
@@ -1895,7 +1936,7 @@ let runAssist = false, assistSaves = 0; // runAssist: koşu boyunca bir an bile 
 const SHAKE_NAME = ['NORMAL', (SR_EN?'LOW':'DÜŞÜK'), (SR_EN?'OFF':'KAPALI')];
 // Mobil dokunsal geri bildirim (destekleyen tarayıcılarda)
 const buzz = (pat) => { if (!isTouch) return; try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) {} };
-let menuPanel = ''; // açık menü paneli: '' | 'hangar' | 'guide'
+let menuPanel = ''; // açık menü paneli: '' | 'hangar' | 'guide' | 'level'
 
 /* =====================================================================
    Prosedürel ses (Web Audio API)
@@ -2336,7 +2377,8 @@ const nxColor=['#60ddff','#ffad5d','#68efa0','#c5a4ff','#ff91e2'];
 const nxBox=$('nv'),nxPanel=$('nvPanel')
 let nxOpen=false,nRun={}
 const stageRun=()=>mode==='stage'&&!tutorialOn
-const nxChapter=(lv=stageLevel)=>(lv-1)%5
+const nxChapter=(lv=stageLevel)=>Math.floor((lv-1)/5)%5      // bölge = boss: 1-5 → 0, 6-10 → 1 … (görünümle aynı bölünme)
+const bossLevel=(lv=stageLevel)=>lv%5===0                    // boss yalnız her 5. bölümün sonunda: 5 / 10 / 15 / 20 / 25
 const bossName=(lv=stageLevel)=>neonNames[8+nxChapter(lv)].toLocaleUpperCase(SR_LOC)
 function nxClose(){nxBox.hidden=true;nxOpen=false}
 nxBox.addEventListener('pointerdown',e=>e.stopPropagation())
@@ -2354,7 +2396,7 @@ function nxReset(){
  nRun={bots:[],trace:[],done:false,fighting:false,arena:false}
 }
 function buildFinalArena(){
- if(!stageRun()||!goalPlat)return
+ if(!stageRun()||!goalPlat||!bossLevel())return // bosssuz bölüm: hedef platforma basınca biter
  const pl=goalPlat
  nRun.arena=true;nRun.left=pl.x+30;nRun.base=pl.y
  for(let j=0;j<3;j++)mkPlat(pl.floor,pl.x+74+j*161,96,pl.y-(j===1?105:67),{upper:true,safe:true,duel:true})
@@ -2374,7 +2416,7 @@ function nxMsg(s,col='#ffe582'){popText(s,{size:14,y:VH*.35,life:.88,color:col})
 
 function nxHit(x){if(!p.sup&&p.invuln<=0&&!p.dash&&state==='play')hurt({type:'turret',x,y:p.y})}
 function nxTick(dt){
- if(!nRun.arena)return
+ if(!nRun.arena&&!(nRun.bots&&nRun.bots.length))return // robotlar bosssuz bölümde de çalışır
  if(nRun.done){
   if(nRun.winAt&&elapsed>=nRun.winAt){
    boss.st='none';nRun.winAt=0
@@ -2388,7 +2430,7 @@ function nxTick(dt){
   nRun.sample=elapsed+.08;nRun.trace.push([p.x,p.y]);if(nRun.trace.length>10)nRun.trace.shift()
  }
 
- if(nRun.fighting||(p.x>=goalPlat.x&&p.y<=goalPlat.y+1)||(p.grounded&&(p.plat===goalPlat||p.plat?.duel))){
+ if(nRun.arena&&(nRun.fighting||(p.x>=goalPlat.x&&p.y<=goalPlat.y+1)||(p.grounded&&(p.plat===goalPlat||p.plat?.duel)))){
   if(!nRun.fighting)enterDuel()
   const guard=nRun.guard
   if(nRun.phaseFxT>0)nRun.phaseFxT=Math.max(0,nRun.phaseFxT-dt)
@@ -3014,7 +3056,7 @@ function nxSky(){const t=time;
  g.restore()
 }
 function nxFront(){
- if(!nRun.arena)return;ctx.save()
+ if(!nRun.arena&&!(nRun.light>elapsed))return;ctx.save()
 
  if(nRun.light>elapsed){const shade=ctx.createRadialGradient(p.x-cam.x,p.y-cam.y-24,90,p.x-cam.x,p.y-cam.y-24,300);shade.addColorStop(0,'#080a1800');shade.addColorStop(1,'#080a1855');ctx.fillStyle=shade;ctx.fillRect(0,0,VW,VH)}
  if(nRun.fighting&&!nRun.done&&HUDK===1)drawDuel() // TK-17: HUDK > 1 iken HUD katmanında
@@ -3833,14 +3875,25 @@ function floorAtX(x) {
   return path[k].floor;
 }
 
-/* ---------- Seviyeler: elle tasarlanmış 5 bölüm (HAND_FLOORS) ---------- */
-const HAND_FLOORS = [50, 55, 60, 65, 70]; // elle tasarlanmış bölümlerin uzunluğu
+/* ---------- Seviyeler: elle tasarlanmış 25 bölüm, 5 bölge (HAND_FLOORS) ---------- */
+const HAND_FLOORS = [50, 55, 60, 65, 70,  60, 60, 65, 65, 70,  65, 65, 70, 70, 75,  70, 70, 75, 75, 80,  75, 75, 80, 80, 90]; // elle tasarlanmış bölümlerin uzunluğu
+const HAND_NAMES = (SR_EN
+  ? ['HOOK', 'FREIGHT LIFT', 'STOP OR SPEED UP', 'UPDRAFT', 'CITY EXAM',
+     'WALL TO WALL', 'STAIR RHYTHM', 'HOOK CHAIN', 'THE PACK', 'FURNACE LINE',
+     'LASER SHAFT', 'NO BRAKES', 'DRIFTING HOOKS', 'SIEGE', 'EYE OF THE GRID',
+     'FLING INTO WIND', 'UP AND DOWN', 'FLYING PACK', 'HOOK STAIRWAY', 'DRAGON ROAD',
+     'CRUMBLING TOWER', 'UNBROKEN FLOW', 'THE HUNT', 'NEVER LAND', 'HOLLOW CROWN']
+  : ['KANCA', 'YÜK ASANSÖRÜ', 'DUR YA DA HIZLAN', 'HAVA AKIMI', 'ŞEHİR SINAVI',
+     'DUVARDAN DUVARA', 'BASAMAK RİTMİ', 'KANCA ZİNCİRİ', 'SÜRÜ', 'FIRIN HATTI',
+     'LAZERLİ BACA', 'FREN YOK', 'KAYAN KANCALAR', 'KUŞATMA', 'AĞIN GÖZÜ',
+     'KANCADAN AKIMA', 'YUKARI VE AŞAĞI', 'UÇAN SÜRÜ', 'KANCA MERDİVENİ', 'EJDERHA YOLU',
+     'KIRILAN KULE', 'KESİNTİSİZ AKIŞ', 'AV', 'YERE İNME', 'BOŞ TAÇ']);
 const LAST_LEVEL = HAND_FLOORS.length; // oyunun son bölümü: Bölüm modunda rastgele bölüm yok
 const maxLevel = () => clamp(save.level | 0, 1, LAST_LEVEL);
 let handLv = 0; // elle tasarlanmış bölümdeysek numarası (buildLevel ayarlar)
 const STAGE_FLOORS = [50, 65, 80, 100];
 let stageLevel = 1;
-const stageGoal = (lv) => HAND_FLOORS[lv - 1] || STAGE_FLOORS[Math.min(lv, STAGE_FLOORS.length) - 1]; // 1-5 elle tasarım
+const stageGoal = (lv) => HAND_FLOORS[lv - 1] || STAGE_FLOORS[Math.min(lv, STAGE_FLOORS.length) - 1]; // 1-25 elle tasarım
 /* TK-09: rekor şeması v2 — bölüm rekoru seviye başına: best.levels[n] = { score, time, floor }.
    Sonsuz: best.endlessFloor / endlessScore (değişmedi). Günlük: save.daily (best'e girmez).
    Göç (v1 → v2): v1'in global bölüm değerleri (floor, score, time) hangi seviyede kırıldığı bilinmediğinden
@@ -3895,6 +3948,7 @@ const lookOfLevel = (lv) => Math.floor((lv - 1) / LOOK_STEP) % 5;
 function biomeOf(i) {
   const s = segOf(i);
   if (mode === 'endless') return s % 5;
+  if (handLv > 5) return Math.floor((handLv - 1) / 5) % 5; // 6-25: bölüm kendi bölgesinde geçer (görünüm ve boss ile aynı)
   if (handLv > 1) return handLv - 1; // elle tasarım: 2-5. bölümler tek bölgede geçer
   const S = Math.max(1, Math.ceil(C.goalFloor / 10));
   return Math.min(4, Math.floor(s * 5 / S));
@@ -4142,7 +4196,7 @@ function chArena(i) {
   return 2;
 }
 function arenaSpawn(z) {
-  const d = difficulty(p.highest), pl = z.plat, late = cycleOf(p.highest) > 0;
+  const d = enemyD(), pl = z.plat, late = cycleOf(p.highest) > 0;
   const n = 3 + Math.round(d * 2) + (late ? 1 : 0);
   for (let k = 0; k < n; k++) {
     const type = k === 0 ? 'brute' : k % 3 === 2 ? 'flyer' : 'walker'; // V25: her arenada bir gergedan
@@ -5068,10 +5122,10 @@ let levelSeed = 0, forcedSeed = null;
 const seedCode = (n) => (n >>> 0).toString(36).toUpperCase();
 const parseSeed = (t) => { const v = parseInt(String(t || '').trim().replace(/[^0-9a-z]/gi, ''), 36); return Number.isFinite(v) && v >= 0 ? v >>> 0 : null; };
 /* =====================================================================
-   ELLE TASARLANMIŞ BÖLÜMLER (1-5) — Bölüm modunda rastgele üretim yok. Sonsuz ve Günlük rastgele üretilir.
-   Her bölümün tek ana fikri var ve beş adımda işlenir: ÖĞRET → DENE → DEĞİŞTİR → BİRLEŞTİR → SINAV → BOSS
-     1 KANCA (Fare Kral) · 2 PİSTON ve KIRILAN ZEMİN (Ana Fırın) · 3 LAZER ve HIZ (Gözetmen)
-     4 RÜZGÂR (Fırtına Ejderhası) · 5 HEPSİ (Boş Taç)
+   ELLE TASARLANMIŞ BÖLÜMLER (1-25) — Bölüm modunda rastgele üretim yok. Sonsuz ve Günlük rastgele üretilir.
+   Her bölümün tek ana fikri var ve beş adımda işlenir: ÖĞRET → DENE → DEĞİŞTİR → BİRLEŞTİR → SINAV → BİTİŞ
+     1 KANCA · 2 PİSTON ve KIRILAN ZEMİN · 3 LAZER ve HIZ · 4 RÜZGÂR · 5 HEPSİ · 6-25: bkz. hand6 üstündeki liste
+   Boss yalnız her 5. bölümün sonunda (bossLevel): 5 Fare Kral · 10 Ana Fırın · 15 Gözetmen · 20 Fırtına Ejderhası · 25 Boş Taç
    Düzenlemek için (kitaplık: handKit):
      P(boşluk, genişlik, yükseklik farkı, seçenek)  ana rotaya platform (yükseklik: - yukarı, + aşağı)
      U(platform, dx, genişlik, dy, seçenek)         ana rota dışına ek platform (dx: platformun sol ucundan)
@@ -5085,13 +5139,21 @@ const parseSeed = (t) => { const v = parseInt(String(t || '').trim().replace(/[^
      WELL(kat) / SHAFT(basamak)                     kuyu (4 platform) / tırmanış bacası (4 platform)
      ARENA() / GERGEDAN(boşluk, dy)                    düşman arenası / gergedan platformu
      FOE(tür, platform, yer 0-1, dy, elit)          walker | turret | flyer | miner | diver | lurker | bot:0-7
-     CP(boşluk, dy) / FINISH()                      kontrol noktası / boss kapısı + son düzlük + boss alanı
+     STEPS(n, gen, dy, seç)                         akış basamakları: bir zıplamada 2-3 tanesi aşılır
+     WALL(yükseklik, {w, crumble, laser})           duvar zıplaması bacası, 2 platform
+     P(CHAIN(n, {rise, mv}), …) / P(SKY(akım), …)   n'li kanca zinciri / kancadan hava akımına fırlama
+     LURK(platform, yer, gen) / PACK(platform, [..]) tavan pusucusu / sürü ('walker+shield' = elit)
+     FORK('kanca'|'cift'|'cam'|'basamak')           yol ayrımı, 5 platform; çip üst yolun sonunda
+     CP(boşluk, dy) / FINISH()                      kontrol noktası / son kapı + son düzlük + hedef (5'in katlarında boss alanı)
    Ölçü: tam hızda tek zıplama 315 px ileri, 169 px yukarı; dururken 113 px yukarı.
    Kanca noktası uçurumun başından en çok 250 px ileride, 172 px yukarıda olsun: daha uzağı sağ üstteki panelin arkasında kalıyor.
    Uçurumdan önceki platform en az 320 px olsun: kısa olursa tam hızla zıplayan oyuncu üstünden aşıyor.
    ===================================================================== */
-const HAND_SEEDS = ['KANCA1', 'DEMIR2', 'LAZER3', 'RUZGR4', 'HISAR5'].map(parseSeed);
-const HAND_GAP = [0, 8, 50, 62, 76], HAND_NARROW = [1, 1, 0.9, 0.84, 0.76]; // bölüm başına zorluk
+const HAND_SEEDS = ['KANCA1', 'DEMIR2', 'LAZER3', 'RUZGR4', 'HISAR5', 'DUVAR6', 'RITIM7', 'ZNCIR8', 'SURUU9', 'FIRN10', 'BACA11', 'FREN12', 'KAYN13', 'KUSA14', 'GOZU15',
+  'RZGR16', 'KUYU17', 'UCAN18', 'MERD19', 'EJDR20', 'KULE21', 'AKIS22', 'AVVV23', 'INME24', 'TACC25'].map(parseSeed);
+// bölüm başına zorluk: boşluk payı ve platform daralması. Her bölge bir öncekinin sonundan biraz kolay başlar, sonra onu geçer.
+const HAND_GAP = [0, 8, 50, 62, 76,  56, 62, 68, 74, 80,  66, 72, 78, 84, 88,  74, 80, 84, 88, 92,  82, 86, 90, 94, 98];
+const HAND_NARROW = [1, 1, 0.9, 0.84, 0.76,  0.88, 0.86, 0.84, 0.8, 0.76,  0.84, 0.82, 0.78, 0.76, 0.74,  0.8, 0.78, 0.76, 0.74, 0.72,  0.76, 0.74, 0.72, 0.7, 0.68];
 const HAND = { on: false, cps: [], door: 0, cp: null, foes: [], resume: false };
 function buildHand(lv) {
   resetWorld2(); resetWorld3();
@@ -5099,7 +5161,8 @@ function buildHand(lv) {
   const g = addPlat({ floor: 0, x: -320, w: 860, y: 0, full: true, ground: true, pulse: 0, kind: 'normal' });
   path.push(g); gen.x = g.x + g.w; gen.y = 0; gen.prev = g;
   if (lv === 1) signs.push({ x: 250, y: -44, type: 0 }, { x: 470, y: -44, type: 1 });
-  [hand1, hand2, hand3, hand4, hand5][lv - 1](handKit());
+  [hand1, hand2, hand3, hand4, hand5, hand6, hand7, hand8, hand9, hand10, hand11, hand12, hand13, hand14, hand15,
+    hand16, hand17, hand18, hand19, hand20, hand21, hand22, hand23, hand24, hand25][lv - 1](handKit());
 }
 function handKit() {
   let f = 1;
@@ -5190,7 +5253,54 @@ if (!bare) mkPlat(up.floor, up.x - 60, up.w + 40, pis.y + 80 + 40, { kind: 'spri
     P(80, 220, -10); goalPlat = pathPlat(f, 80, 890, gen.y, { full: true, goal: true });
     if (f !== C.goalFloor) console.error('Elle bölüm: platform sayısı ' + f + ', hedef ' + C.goalFloor);
   };
-  return { P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, LASER, GLASS, WIND, GERGEDAN, WELL, SHAFT, ARENA, CHASE, CHIP, FINISH, setF: (n) => { f = n; }, getF: () => f };
+  // ---- 6-25. bölümlerin parçaları ----
+  // BASAMAK: n küçük platform, araları 44 px (daralmaz büyümez): tek zıplama 1, çift zıplama 2-3 basamak atlar → AKIŞ
+  const STEPS = (n, w, dy, o) => { let a = gen.prev; for (let k = 0; k < n; k++) { const b = P(44, w || 96, dy, typeof o === 'function' ? o(k) : o); if (k % 2) { ARC(a, b, 5, 80); a = b; } } return gen.prev; };
+  // DUVAR BACASI: dar baca, basamak yok; iki duvar arasında sekerek çıkılır (h: yükseklik, sekme başına ~120 px). 2 platform sayılır.
+  //   o.w çıkış platformu genişliği · o.crumble taban kırılır (durma, hemen çık) · o.laser tabanda lazer
+  const WALL = (h, o) => {
+    o = o || {};
+    const W = V13.shaftWJ, sv = runLook, S = 110, b0 = P(84 + G + S, W, 0, { vsec: true, sectorV: sv, kind: o.crumble ? 'crumble' : 'normal' }), X = b0.x, y0 = b0.y, n = Math.max(3, Math.round(h / 125));
+    mkPlat(b0.floor, X - S, S, y0, { safe: true }); // sahanlık: duvara dışarıdan çarpan boşluğa değil buraya düşer
+    for (let k = 1; k <= n; k++) addShard(X + W / 2 + (k % 2 ? -26 : 26), y0 - h * k / (n + 1), k === n ? 5 : 1);
+    const ex = P(-60, 60 + (o.w || 240), -h, { vsec: true, sectorV: sv });
+    vwalls.push({ sectorV: sv, x: X, top: ex.y - 500, bot: y0 - 60, dir: -1, on: true, kind: 'wj', wj: true }, { sectorV: sv, x: X + W, top: ex.y + 1, bot: y0 + 300, dir: 1, on: true, kind: 'wj', wj: true }); // sağ duvar çıkışa kadar: altından geçilip düşülmez
+    zones.push({ sectorV: sv, type: 'shaft', wj: true, x0: X - 6, x1: X + W + 6, top: ex.y - 80, bot: y0 + 60, cx: X + W / 2 });
+    if (o.laser != null) LASER(b0, 0.5, o.laser, 150);
+    if (o.sign) SIGN(b0, W / 2, o.sign); else signs.push({ x: X + W / 2, y: y0 - 44, base: y0, type: 3 });
+    return ex;
+  };
+  // KANCA ZİNCİRİ: n nokta, araları 255 px. o.rise: her nokta bu kadar yükselir (iniş dy = -rise*(n-1)) · o.mv: noktalar gezer
+  const CHAIN = (n, o) => { o = o || {}; const pts = []; for (let k = 0; k < n; k++) pts.push([245 + 255 * k, -172 + (k ? 7 : 0) - (o.rise || 0) * k]); return SWING(245 + 255 * (n - 1) + (o.tail || 290), pts, false, o.mv); };
+  // KANCADAN AKIMA: ortada platform yok; fırla, akımın içine düş, süzül
+  const SKY = (w) => {
+    const a = gen.prev, ex = a.x + a.w, dx = 470, gap = dx + w + 26;
+    anchors.push({ floor: a.floor, x: ex + 245, y: a.y - 172, cx0: ex, cx1: ex + dx, sky: { x: ex + dx + 20, w: w - 60, y: a.y - 215, sky: true } }); // hedef yüksek: akıma tepeden girilir
+    drafts.push({ x: ex + dx, w, y0: a.y + 220, y1: a.y - 330 });
+    for (let k = 0; k < 7; k++) addShard(lerp(ex + 330, ex + gap - 40, k / 6), a.y - 190 + k * 20, k === 3 ? 5 : 1);
+    return gap;
+  };
+  // TAVAN PUSUCUSU: pl üstünde bir üst platform ve altında asılı pusucu; üstten geçen görmez, alttan geçen hızlı olmalı
+  const LURK = (pl, fx, w) => { const u = U(pl, pl.w * fx - (w || 130) / 2, w || 130, -158); encounters.push({ pl: u, type: 'lurker', fx: 0.5, low: pl, done: false }); return u; };
+  // SÜRÜ: aynı platforma birkaç düşman; geniş platform ister
+  const PACK = (pl, list) => { list.forEach((t, k) => { const [ty, el] = t.split('+'); FOE(ty, pl, list.length < 2 ? 0.7 : lerp(0.5, 0.92, k / (list.length - 1)), ty === 'flyer' ? -120 - 20 * (k % 2) : 0, el); }); return pl; };
+  // YOL AYRIMI (5 platform): altta geniş ve düşmanlı yol, üstte hızlı ve ödüllü yol. up: 'kanca' | 'cift' | 'cam' | 'basamak'
+  const FORK = (up) => {
+    const s = P(80, 230, -10); signs.push({ x: s.x + s.w - 42, y: s.y - 44, base: s.y, type: 2 });
+    const x0 = s.x + s.w, L = [P(76, 220, 40), P(70, 220, 0), P(70, 220, 0), P(70, 220, -10)], uy = s.y - 118, us = [], fl = (x) => { let q = L[0]; for (const l of L) if (l.x <= x) q = l; return q.floor; };
+    for (const l of L) l.lowRoute = true;
+    const add = (x, w, o) => { const u = mkPlat(fl(x), x, w, uy, Object.assign({ upper: true, safe: true }, o || {})); us.push(u); return u; };
+    if (up === 'kanca' || up === 'cift') {
+      const n = up === 'cift' ? 2 : 1, a = add(x0 + 84, 150);
+      for (let k = 0; k < n; k++) anchors.push({ floor: fl(a.x + a.w + 205 + 255 * k), x: a.x + a.w + 205 + 255 * k, y: uy - 150, kind: 'switch' });
+      add(a.x + a.w + 400 + 255 * (n - 1), n > 1 ? 260 : 400);
+    } else if (up === 'cam') { let a = add(x0 + 90, 380); GLASS(a, 0.72); a = add(a.x + a.w + 100, 380); GLASS(a, 0.6); }
+    else { let x = x0 + 84; for (let k = 0; k < 7; k++) { const a = add(x, 92, k % 2 ? { kind: 'crumble' } : null); x = a.x + a.w + 52; } for (let k = 0; k + 2 < us.length; k += 2) ARC(us[k], us[k + 2], 5, 70); add(x, 200); }
+    const u = us[us.length - 1]; addChip(u.x + u.w - 50, u.y - 50);
+    forks.push({ x0, x1: Math.max(gen.x, u.x + u.w) + 70, top: uy, bot: L[0].y, ups: us });
+    return { L, us, u };
+  };
+  return { STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, LASER, GLASS, WIND, GERGEDAN, WELL, SHAFT, ARENA, CHASE, CHIP, FINISH, setF: (n) => { f = n; }, getF: () => f };
 }
 function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
   let a, b;
@@ -5252,14 +5362,14 @@ function hand1({ P, U, SIGN, FOE, item, CP, SWING }) { // KANCA
   P(SWING(560, [[245, -172]], false, 26), 240, 0);                            // kanca noktası yavaşça sağa sola gider
   CP(70, 10);
 
-  // --- 5) SINAV (41-50): öğrenilen her şey, sonra nefes ve boss ---------------------------------------------
+  // --- 5) SINAV (41-50): öğrenilen her şey, sonra nefes ve hedef ---------------------------------------------
   a = P(84, 170, -30); FOE('walker', a, 0.7);
   P(84, 124, -40); a = P(84, 330, 0);
   b = P(SWING(790, [[245, -172], [500, -165]]), 230, 0);                      // çift sarkaç: tek yeni şey, ikinciye uzanmak
   U(b, 70, 90, -146); addChip(b.x + 115, b.y - 200);                          // ALTIN ÇİP 3
   a = P(76, 130, -20, { kind: 'crumble' }); b = P(80, 210, -10); FOE('turret', b, 0.8);
   a = P(84, 140, -30); FOE('flyer', a, 0.5, -130);
-  b = CP(80, 20); HAND.door = b.floor; item('heart', b.x + 190, b.y - 62);                         // boss kapısı
+  b = CP(80, 20); HAND.door = b.floor; item('heart', b.x + 190, b.y - 62);                         // son kapı
   P(80, 200, -10);
   goalPlat = pathPlat(C.goalFloor, 80, 890, gen.y, { full: true, goal: true });
 }
@@ -5299,7 +5409,7 @@ function hand2({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, GERGE
   PISTON(240, 3); PISTON(230, 0);                                    // 46-49: çift piston
   P(70, 118, 40, { kind: 'crumble' }); a = P(66, 320, 20); CHIP(a); FOE('miner', a, 0.45); // 50-51 · ALTIN ÇİP 3
   P(74, 160, 10);
-  FINISH();                                                          // 53 boss kapısı · 55 ANA FIRIN
+  FINISH();                                                          // 53 son kapı · 55 hedef
 }
 function hand3({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, GLASS, GERGEDAN, CHASE, CHIP, FINISH }) { // LAZER (bekle) ve CAM (hızlan)
   let a, b;
@@ -5345,7 +5455,7 @@ function hand3({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, GLASS,
   b = P(SWING(570, [[250, -172]], false, 26), 380, 0); LASER(b, 0.78, 1.2);        // 52-53
   a = P(80, 400, -10); GLASS(a, 0.7); a = P(80, 250, 0); CHIP(a); FOE('bot:7', a, 0.75); // 54-55 · ALTIN ÇİP 3
   a = P(80, 280, -10); LASER(a, 0.55, 0.5); P(74, 140, -30, { kind: 'crumble' });
-  FINISH();                                                          // 58 boss kapısı · 60 GÖZETMEN
+  FINISH();                                                          // 58 son kapı · 60 hedef
 }
 function hand4({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, WIND, GERGEDAN, SHAFT, CHIP, FINISH }) { // RÜZGÂR
   let a, b;
@@ -5388,7 +5498,7 @@ function hand4({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, WIND, 
   a = P(66, 320, 20); CHIP(a); FOE('miner', a, 0.45);                // 59 ALTIN ÇİP 3
   a = P(80, 280, -10); LASER(a, 0.55, 0.6); a = P(80, 240, 0); FOE('diver', a, 0.5);
   P(76, 170, 0);
-  FINISH();                                                          // 63 boss kapısı · 65 FIRTINA EJDERHASI
+  FINISH();                                                          // 63 son kapı · 65 hedef
 }
 function hand5({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, LASER, GLASS, WIND, GERGEDAN, WELL, SHAFT, ARENA, CHASE, CHIP, FINISH }) { // HEPSİ
   let a, b;
@@ -5437,7 +5547,680 @@ function hand5({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, LASER
   P(68, 220, 10); PISTON(330, 2);                                    // 63-65: 2. bölüm
   a = P(WIND(520), 420, 0); GLASS(a, 0.75); CHIP(a, -150);           // 66: 4. bölüm + 3. bölüm · ALTIN ÇİP 3
   P(80, 170, 0);
-  FINISH();                                                          // 68 boss kapısı · 70 BOŞ TAÇ
+  FINISH();                                                          // 68 boss kapısı · 70 FARE KRAL
+}
+/* ---------- 6-25. BÖLÜMLER ----------
+   Her bölümün tek ana fikri var; önce güvenli yerde öğretilir, sonra önceki bölümlerin parçalarıyla birleşir.
+   Bölge 2 (6-10)  Sanayi : duvar zıplaması, basamak akışı, kanca zinciri, sürü → ANA FIRIN
+   Bölge 3 (11-15) Lazer  : lazerli baca, frensiz koşu, kayan kancalar, kuşatma → GÖZETMEN
+   Bölge 4 (16-20) Gök    : kancadan rüzgâra, dikey akış, uçan sürü, yükselen zincir → FIRTINA EJDERHASI
+   Bölge 5 (21-25) Hisar  : kırılan kule, kesintisiz akış, av, yere inmeden uçuş → BOŞ TAÇ */
+const TEK = (k) => (k % 2 ? { kind: 'crumble' } : null), KIR = () => ({ kind: 'crumble' }); // STEPS seçicileri: biri kırılır / hepsi kırılır
+const KANCA1 = [[245, -172]];
+function hand6({ P, SIGN, FOE, item, CP, SWING, ARC, STEPS, WALL, PACK, FORK, CHIP, FINISH }) { // DUVAR ZIPLAMASI
+  let a, b;
+  // --- ÖĞRET (1-10): kısa bacalar; düşen tabana iner, ölmez ---
+  a = P(60, 210, -20); b = P(74, 170, -20); ARC(a, b);
+  WALL(300, { w: 260, sign: (SR_EN?'WALL: JUMP':'DUVAR: ZIPLA') });  // 3-4: iki üç sekme yeter
+  P(74, 170, 20); a = P(76, 260, 20); FOE('walker', a, 0.7);
+  WALL(430, { w: 250 });                                             // 7-8
+  a = P(80, 220, 30); item('heart', a.x + 120, a.y - 62);
+  CP(80, 0);
+  // --- DENE (11-20): daha yüksek, arada düşman ---
+  P(80, 180, -10); WALL(560, { w: 240 });                            // 12-13
+  a = P(76, 240, 20); FOE('flyer', a, 0.6, -120); P(70, 124, 30, { kind: 'crumble' });
+  a = P(74, 240, 0); CHIP(a); FOE('bot:1', a, 0.75);                 // 16 ALTIN ÇİP 1
+  WALL(430, { w: 240 }); P(76, 200, 30);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): baca çıkışından ikinci bacaya, sonra basamaktan aşağı ---
+  P(80, 200, 20); WALL(430, { w: 160 }); WALL(430, { w: 260 });      // 22-25: çift baca
+  STEPS(3, 100, 46); a = P(74, 320, 30); FOE('miner', a, 0.45);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-40): kanca → baca → kanca ---
+  P(80, 330, -10); P(SWING(560, KANCA1), 260, 0); WALL(560, { w: 330 }); P(SWING(570, KANCA1), 240, 0); // 31-35
+  a = P(80, 240, 30); item('heart', a.x + 130, a.y - 62);
+  a = P(76, 220, 20); FOE('turret', a, 0.8); P(70, 124, 30, { kind: 'crumble' });
+  a = P(74, 240, 20); CHIP(a);                                       // 39 ALTIN ÇİP 2
+  CP(80, 0);
+  // --- İKİ YOL (41-50) ---
+  { const { L } = FORK('kanca'); FOE('walker', L[1], 0.6); FOE('turret', L[3], 0.75); } // 41-45 · ALTIN ÇİP 3 üst yolda
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62);
+  WALL(560, { w: 240 }); a = P(80, 260, 30); FOE('walker', a, 0.7, 0, 'shield');
+  CP(80, 0);
+  // --- SINAV (51-60) ---
+  P(80, 330, -10); P(SWING(570, [[250, -172]]), 200, 0, { kind: 'crumble' });
+  WALL(430, { w: 180 }); WALL(560, { w: 260 });                      // 53-56
+  a = P(80, 230, 40); FOE('turret', a, 0.8);
+  FINISH();
+}
+function hand7({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, PACK, GLASS, CHIP, FINISH }) { // AKIŞ: basamakları ikişer üçer aş
+  let a;
+  // --- ÖĞRET (1-10): küçük basamak dizisi; altın yay iki basamağı birden gösterir ---
+  a = P(60, 230, -20); SIGN(a, 170, (SR_EN?'SKIP STEPS':'İKİŞER ATLA'));
+  STEPS(4, 100, -16); P(74, 230, 20); STEPS(3, 100, 14);             // 2-5, 7-9
+  CP(80, 10);
+  // --- DENE (11-20) ---
+  P(80, 180, -10); STEPS(5, 96, -14);                                // 12-16: bir çift zıplama üç basamak
+  a = P(74, 240, 30); CHIP(a); FOE('walker', a, 0.7);                // 17 ALTIN ÇİP 1
+  P(70, 180, 10); a = P(76, 240, 0); FOE('flyer', a, 0.6, -120);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): aşağı inen ve kırılan basamaklar: duran düşer ---
+  P(80, 200, -30); STEPS(6, 100, 18, TEK);                           // 22-27
+  a = P(74, 260, -10); item('heart', a.x + 60, a.y - 62); CHIP(a);   // 28 ALTIN ÇİP 2
+  a = P(76, 300, 0); FOE('bot:2', a, 0.7);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50): basamak → baca → basamak; sarkaç → basamak ---
+  P(80, 180, -10); STEPS(3, 96, -14); WALL(430, { w: 200 }); STEPS(3, 96, 16); // 31-39
+  CP(80, 0);
+  P(80, 330, 0); P(SWING(570, KANCA1), 220, 0); STEPS(4, 96, -12, KIR); // 41-46
+  a = P(74, 320, 20); PACK(a, ['walker', 'flyer']); CHIP(a);         // 47 ALTIN ÇİP 3
+  P(76, 180, -10); a = P(76, 240, 0); FOE('turret', a, 0.8);
+  CP(80, 0);
+  // --- SINAV (51-60): tek nefeste yedi basamak ---
+  P(80, 180, -10); STEPS(6, 92, -14, TEK);                           // 52-57
+  FINISH();
+}
+function hand8({ P, SIGN, FOE, item, CP, SWING, NET, STEPS, WALL, CHAIN, PACK, FORK, CHIP, FINISH }) { // KANCA ZİNCİRİ
+  let a;
+  // --- ÖĞRET (1-10): iki kanca art arda, altı kapalı ---
+  P(60, 210, -20); P(76, 330, 0); P(SWING(540, KANCA1), 300, 0); P(74, 170, -20);
+  a = P(80, 340, 0); SIGN(a, 260, (SR_EN?'CATCH TWO':'İKİSİNİ TUT')); NET(a, 760, 92); P(CHAIN(2), 280, 0); // 5-6
+  a = P(74, 240, 0); FOE('walker', a, 0.7); P(70, 130, -20); P(74, 200, 0);
+  CP(80, 0);
+  // --- DENE (11-20): altı boş, sonra ilk üçlü ---
+  P(80, 180, -10); P(80, 340, 0); P(CHAIN(2), 260, 0);
+  a = P(80, 220, 20); FOE('flyer', a, 0.6, -120); P(72, 124, -20, { kind: 'crumble' });
+  P(74, 340, 0); P(CHAIN(3), 300, 0);                                // 16-17: üçlü zincir
+  a = P(80, 230, 10); CHIP(a); item('heart', a.x + 40, a.y - 62);    // 18 ALTIN ÇİP 1
+  a = P(76, 260, 0); FOE('walker', a, 0.7, 0, 'shield');
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): zincir yukarı tırmanır ---
+  P(80, 340, -10); P(CHAIN(3, { rise: 34 }), 300, -68); P(74, 170, 20);
+  WALL(430, { w: 340 }); P(CHAIN(2), 240, 0);                        // 24-26: bacadan zincire
+  P(72, 124, 20, { kind: 'crumble' }); a = P(74, 240, 10); FOE('turret', a, 0.8); P(76, 180, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('cift'); FOE('walker', L[1], 0.6); FOE('miner', L[2], 0.5); FOE('turret', L[3], 0.75); } // 31-35 · ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62);
+  P(80, 340, 0); P(CHAIN(3, { mv: 22 }), 300, 0); a = P(76, 240, 10); FOE('diver', a, 0.5); // 37-39
+  CP(80, 0);
+  P(80, 180, -10); STEPS(3, 96, -14); P(74, 340, 0); P(CHAIN(3), 220, 0, { kind: 'crumble' }); P(70, 200, 10);
+  a = P(78, 320, 0); PACK(a, ['walker', 'flyer']); a = P(76, 240, 0); CHIP(a); // 49 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- SINAV (51-65): yere iki kez değ, gerisi havada ---
+  P(80, 340, -10); P(CHAIN(2), 330, 0); P(CHAIN(2), 330, 0); P(CHAIN(3), 280, 0); // 51-54
+  a = P(80, 230, 0); item('heart', a.x + 130, a.y - 62);
+  WALL(430, { w: 240 }); P(76, 180, 30); a = P(76, 240, 20); FOE('flyer', a, 0.5, -120, 'twin');
+  CP(80, 0);
+  P(80, 340, -10); P(CHAIN(4), 320, 0);                              // 62: dörtlü
+  FINISH();
+}
+function hand9({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, LURK, PACK, FORK, GERGEDAN, ARENA, CHIP, FINISH }) { // SÜRÜ: düşman artık yalnız gelmez
+  let a;
+  // --- ÖĞRET (1-10): önce bir, sonra iki, sonra tavandan ---
+  P(60, 210, -20); a = P(76, 300, 0); FOE('walker', a, 0.7); a = P(76, 360, 0); PACK(a, ['walker', 'walker']);
+  P(74, 160, -20); a = P(76, 330, 0); LURK(a, 0.6); SIGN(a, 50, (SR_EN?'LOOK UP':'YUKARI BAK')); // 5: ilk tavan pusucusu
+  P(74, 170, 10); a = P(76, 360, 0); PACK(a, ['walker', 'flyer']);
+  P(72, 150, -20); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62);
+  CP(80, 0);
+  // --- DENE (11-20): ilk arena ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); // 12
+  a = P(84, 220, -10); item('heart', a.x + 110, a.y - 62); STEPS(3, 100, -14);
+  a = P(74, 380, 10); PACK(a, ['walker+shield', 'flyer']); CHIP(a);  // 17 ALTIN ÇİP 1
+  a = P(76, 260, 0); FOE('turret', a, 0.8); P(74, 170, 0);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): pusucunun altından geçerken önünde köpek var ---
+  P(80, 180, -10); a = P(80, 420, 0); LURK(a, 0.38); FOE('walker', a, 0.85); P(74, 130, -20, { kind: 'crumble' });
+  a = P(76, 320, 10); FOE('miner', a, 0.45); a = WALL(430, { w: 300 }); FOE('walker', a, 0.8); // 25-26: bacanın tepesinde bekleyen
+  GERGEDAN(84, 0); a = P(84, 220, 0); item('orb', a.x + 110, a.y - 70); P(76, 170, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('basamak'); FOE('walker', L[0], 0.6); FOE('walker', L[1], 0.7, 0, 'shield'); FOE('flyer', L[2], 0.6, -90); FOE('turret', L[3], 0.75); } // 31-35 · ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62);
+  a = P(80, 380, 0); PACK(a, ['walker', 'walker+shield', 'flyer']); P(74, 330, -10);
+  a = P(SWING(570, KANCA1), 300, 0); FOE('diver', a, 0.6);
+  CP(80, 0);
+  P(80, 180, -10); a = P(76, 240, 0); FOE('bot:6', a, 0.7); a = P(76, 330, 0); LURK(a, 0.6); P(72, 124, -20, { kind: 'crumble' });
+  a = P(74, 340, 10); PACK(a, ['turret+armor', 'flyer']); GERGEDAN(84, 0);
+  a = P(84, 230, -10); item('shield', a.x + 120, a.y - 62); STEPS(2, 100, -10);
+  CP(80, 0);
+  // --- SINAV (51-65) ---
+  P(80, 230, -10); ARENA(); a = P(84, 220, -10); item('heart', a.x + 110, a.y - 62);
+  a = P(80, 380, 0); PACK(a, ['walker+shield', 'walker', 'flyer+twin']); P(74, 130, -20);
+  a = P(76, 330, 0); LURK(a, 0.6); a = P(76, 240, 10); CHIP(a);      // 57 ALTIN ÇİP 3
+  P(72, 124, -10, { kind: 'crumble' }); a = P(76, 260, 0); FOE('diver', a, 0.5);
+  CP(80, 0);
+  a = P(80, 380, -10); PACK(a, ['walker', 'walker', 'flyer']); P(76, 180, 0);
+  FINISH();
+}
+function hand10({ P, FOE, item, CP, STEPS, WALL, CHAIN, LURK, PACK, FORK, PISTON, MOVE, WELL, ARENA, CHASE, CHIP, FINISH }) { // FIRIN HATTI: bölge 2 sınavı
+  let a, b;
+  // --- BANT (1-10) ---
+  P(60, 210, -20); PISTON(230); STEPS(3, 100, 14, TEK); a = P(74, 320, 10); PACK(a, ['walker', 'flyer']);
+  MOVE(70, 130, 0, 40, 1.3); P(74, 180, 0);
+  CP(80, 0);
+  // --- ASANSÖR → ZİNCİR → BACA (11-20) ---
+  P(80, 220, -10); PISTON(340, 1); P(CHAIN(2), 300, 0); WALL(430, { w: 240 }); // 12-16
+  a = P(76, 240, 30); CHIP(a); FOE('turret', a, 0.8);                // 17 ALTIN ÇİP 1
+  P(70, 124, 20, { kind: 'crumble' }); P(72, 180, 10);
+  CP(80, 0);
+  // --- ALT KAT (21-30): çakıl, sonra kaç ---
+  P(80, 240, -10); WELL(5); a = P(80, 210, 0); P(74, 124, -20, { kind: 'crumble' }); P(66, 124, -20, { kind: 'crumble' });
+  b = P(74, 280, 10); CHASE(a, b);                                   // 25-28
+  a = P(80, 230, 0); item('heart', a.x + 130, a.y - 62);
+  CP(80, 0);
+  // --- DÖKÜMHANE (31-40) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); P(84, 340, -10); P(CHAIN(3), 300, 0); // 31-34
+  a = P(80, 240, 0); FOE('turret', a, 0.8, 0, 'armor'); PISTON(230, 2); MOVE(70, 126, 0, 46, 1.4);
+  a = P(74, 240, 10); FOE('bot:7', a, 0.7);
+  CP(80, 0);
+  // --- İKİ YOL (41-50) ---
+  { const { L } = FORK('kanca'); FOE('walker', L[0], 0.6); FOE('miner', L[2], 0.5); FOE('walker', L[3], 0.6, 0, 'shield'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62); WALL(560, { w: 240 }); a = P(76, 330, 30); LURK(a, 0.6);
+  CP(80, 0);
+  // --- KAÇIŞ (51-60): beş kırılan basamak, arkada dalga ---
+  P(80, 180, -10); a = P(76, 210, 0); STEPS(5, 96, -12, KIR); b = P(74, 260, 10); CHASE(a, b); // 52-58
+  a = P(80, 260, 0); CHIP(a); FOE('walker', a, 0.75, 0, 'shield');   // 59 ALTIN ÇİP 3
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SON SINAV (61-70) ---
+  P(80, 340, -10); P(CHAIN(3), 260, 0); PISTON(220, 1); WALL(430, { w: 240 }); P(76, 200, 30); // 61-67: asansör beklenen platform kırılmaz
+  FINISH();                                                          // 68 boss kapısı · 70 ANA FIRIN
+}
+function hand11({ P, SIGN, FOE, item, CP, STEPS, WALL, CHAIN, LURK, PACK, FORK, MOVE, LASER, GLASS, GERGEDAN, CHIP, FINISH }) { // LAZERLİ BACA
+  let a;
+  // --- ÖĞRET (1-10): lazer önce bacanın çıkışında, sonra tabanında ---
+  P(60, 210, -20); a = P(76, 320, 0); LASER(a, 0.6); P(74, 170, -20);
+  a = WALL(430, { w: 300 }); LASER(a, 0.72, 0.4); P(76, 170, 30);    // 4-5
+  a = P(76, 420, 10); GLASS(a, 0.72); WALL(430, { w: 240, laser: 0.3, sign: (SR_EN?'WAIT, CLIMB':'BEKLE, ÇIK') }); // 8-9
+  CP(80, 20);
+  // --- DENE (11-20): bacadan hızla çık, camı kır ---
+  P(80, 180, 20); a = WALL(560, { w: 440 }); GLASS(a, 0.78);         // 12-13
+  a = P(80, 280, 30); LASER(a, 0.55, 0.4); P(74, 126, 20, { kind: 'crumble' });
+  a = P(74, 280, 0); LASER(a, 0.55, 1.6, 128); CHIP(a, -146);        // 16 ALTIN ÇİP 1
+  a = P(80, 240, 0); FOE('turret', a, 0.8); P(74, 170, 0); a = P(76, 240, 0); FOE('flyer', a, 0.6, -120);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): zincir → lazer → iki baca ---
+  P(80, 340, -10); a = P(CHAIN(2), 360, 0); LASER(a, 0.8, 1);
+  WALL(560, { w: 260, laser: 1.2 }); WALL(430, { w: 240 });          // 23-26
+  a = P(76, 240, 40); item('heart', a.x + 130, a.y - 62); STEPS(2, 100, 24);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('cam'); LASER(L[0], 0.55, 0); FOE('walker', L[1], 0.6); LASER(L[2], 0.5, 1.7); FOE('turret', L[3], 0.75); } // 31-35 · ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62);
+  GERGEDAN(84, 0); a = P(84, 280, -10); LASER(a, 0.55, 0.8); a = P(80, 240, 0); FOE('bot:2', a, 0.7);
+  CP(80, 0);
+  P(80, 180, -10); a = P(80, 460, 0); LASER(a, 0.34, 0); LASER(a, 0.76, 1.7);
+  WALL(680, { w: 300, laser: 0.5 });                                 // 43-44: uzun baca
+  a = P(76, 330, 40); LURK(a, 0.6); P(74, 124, 0, { kind: 'crumble' }); MOVE(70, 124, 0, 44, 1.4);
+  a = P(74, 420, 10); GLASS(a, 0.7); CHIP(a, -150); P(80, 180, 0);   // 48 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- SINAV (51-65) ---
+  P(80, 340, -10); a = P(CHAIN(3), 380, 0); LASER(a, 0.8, 0.5); P(76, 126, -20, { kind: 'crumble' });
+  a = P(74, 340, 0); PACK(a, ['turret+armor', 'flyer']);
+  WALL(560, { w: 170 }); WALL(430, { w: 260, laser: 0 }); P(76, 200, 40); // 55-59
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  a = P(80, 460, -10); LASER(a, 0.34, 0.6); GLASS(a, 0.82); P(80, 180, 0);
+  FINISH();
+}
+function hand12({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, CHAIN, PACK, FORK, LASER, GLASS, CHASE, CHIP, FINISH }) { // FREN YOK: hızını koru
+  let a, b;
+  // --- ÖĞRET (1-10): cam hız ister, basamak hızı korur ---
+  P(60, 210, -20); a = P(74, 420, 0); GLASS(a, 0.72); SIGN(a, 60, (SR_EN?'DO NOT STOP':'HİÇ DURMA')); STEPS(3, 100, -12);
+  a = P(74, 400, 10); GLASS(a, 0.62); P(74, 130, -10, { kind: 'crumble' }); P(70, 130, -10, { kind: 'crumble' }); P(74, 200, 10);
+  CP(80, 0);
+  // --- DENE (11-20): aynısı, arkada dalga ---
+  a = P(80, 220, -10); P(74, 150, -14); b = P(74, 380, 10); GLASS(b, 0.65); STEPS(3, 100, -10); b = P(74, 300, 20); CHASE(a, b); // 11-17
+  a = P(80, 240, 0); CHIP(a); item('heart', a.x + 40, a.y - 62);     // 18 ALTIN ÇİP 1
+  a = P(76, 260, 0); FOE('walker', a, 0.7);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): kancadan inişte cam ---
+  P(80, 340, -10); a = P(SWING(570, KANCA1), 420, 0); GLASS(a, 0.8); STEPS(5, 96, -12, TEK); // 21-27
+  a = P(74, 400, 20); GLASS(a, 0.7); FOE('flyer', a, 0.95, -120); P(76, 180, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('cam'); FOE('walker', L[0], 0.6); LASER(L[1], 0.5, 0); FOE('walker', L[2], 0.6, 0, 'shield'); LASER(L[3], 0.5, 1.7); } // ALTIN ÇİP 2
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); P(74, 128, -20, { kind: 'crumble' }); P(70, 128, -20, { kind: 'crumble' });
+  a = P(76, 320, 20); PACK(a, ['walker', 'flyer']);
+  CP(80, 0);
+  a = P(80, 220, -10); STEPS(4, 96, -12, KIR); b = P(74, 380, 10); GLASS(b, 0.62); P(74, 130, -20, { kind: 'crumble' }); b = P(74, 300, 20); CHASE(a, b); // 41-48
+  a = P(80, 240, 0); FOE('turret', a, 0.8, 0, 'armor');
+  CP(80, 0);
+  // --- SINAV (51-65): zincir → cam → baca → basamak ---
+  P(80, 340, -10); a = P(CHAIN(3), 420, 0); GLASS(a, 0.78); WALL(430, { w: 220 }); STEPS(4, 96, 16); // 51-58
+  a = P(74, 260, 10); CHIP(a); item('heart', a.x + 40, a.y - 62); FOE('bot:3', a, 0.8); // 59 ALTIN ÇİP 3
+  CP(80, 0);
+  a = P(80, 460, -10); LASER(a, 0.3, 0.4); GLASS(a, 0.8); P(76, 180, 0);
+  FINISH();
+}
+function hand13({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, CHAIN, LURK, PACK, FORK, MOVE, LASER, GLASS, GERGEDAN, CHIP, FINISH }) { // KAYAN KANCALAR
+  let a;
+  // --- ÖĞRET (1-10): kanca noktası gezer; doğru anı bekle ---
+  P(60, 210, -20); a = P(76, 340, 0); SIGN(a, 260, (SR_EN?'IT MOVES':'KANCA KAYAR')); P(SWING(560, KANCA1, false, 30), 300, 0);
+  a = P(76, 230, 0); FOE('flyer', a, 0.6, -120); P(74, 340, 0); P(CHAIN(2, { mv: 24 }), 280, 0); // 5-6
+  P(74, 130, -20, { kind: 'crumble' }); a = P(74, 280, 0); LASER(a, 0.55, 0.4); P(74, 180, 0);
+  CP(80, 0);
+  // --- DENE (11-20): kayan zincirden cama ---
+  P(80, 340, -10); a = P(CHAIN(2, { mv: 26 }), 420, 0); GLASS(a, 0.78); STEPS(3, 100, -10);
+  a = P(76, 240, 10); CHIP(a); FOE('diver', a, 0.5);                 // 16 ALTIN ÇİP 1
+  P(80, 340, 0); P(CHAIN(3, { mv: 24 }), 300, 0); P(76, 180, 0);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): baca → yükselen zincir ---
+  P(80, 180, -10); WALL(430, { w: 340 }); P(CHAIN(3, { rise: 30 }), 320, -60); P(76, 126, 20, { kind: 'crumble' });
+  a = P(74, 330, 20); LURK(a, 0.6); MOVE(72, 126, 0, 46, 1.4); a = P(74, 240, 0); item('heart', a.x + 130, a.y - 62);
+  a = P(76, 240, 0); FOE('turret', a, 0.8);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('cift'); LASER(L[0], 0.55, 0.3); FOE('walker', L[1], 0.6, 0, 'shield'); FOE('miner', L[2], 0.5); FOE('turret', L[3], 0.75); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62);
+  P(80, 340, 0); a = P(CHAIN(3, { mv: 28 }), 360, 0); LASER(a, 0.82, 0.8); a = P(76, 260, 0); FOE('walker', a, 0.7, 0, 'shield');
+  CP(80, 0);
+  P(80, 340, -10); P(CHAIN(2, { mv: 26 }), 340, 0); P(CHAIN(2, { mv: 26 }), 340, 0); P(CHAIN(2, { mv: 26 }), 260, 0); // 41-44: ip, zemin, ip, zemin
+  P(74, 128, -10, { kind: 'crumble' }); a = P(74, 420, 10); GLASS(a, 0.7); GERGEDAN(84, 0);
+  a = P(84, 240, 0); CHIP(a); item('heart', a.x + 40, a.y - 62); P(76, 180, 0); // 48 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- SINAV (51-70) ---
+  P(80, 180, -10); STEPS(4, 96, -12, TEK); P(74, 340, 0); P(CHAIN(4), 300, 0);
+  a = P(76, 240, 0); FOE('flyer', a, 0.5, -120, 'twin'); P(76, 180, 0);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  P(80, 340, -10); P(CHAIN(3, { mv: 28 }), 230, 0, { kind: 'crumble' }); WALL(560, { w: 340 }); P(CHAIN(3, { mv: 28 }), 300, 0); // 61-65
+  a = P(76, 280, 10); LASER(a, 0.55, 0.6); P(76, 180, 0);
+  FINISH();
+}
+function hand14({ P, FOE, item, CP, STEPS, WALL, CHAIN, LURK, PACK, FORK, LASER, GLASS, GERGEDAN, ARENA, CHIP, FINISH }) { // KUŞATMA
+  let a;
+  // --- İLK HAT (1-10) ---
+  P(60, 210, -20); a = P(76, 340, 0); PACK(a, ['walker', 'turret']); P(74, 130, -20, { kind: 'crumble' });
+  a = P(76, 340, 0); PACK(a, ['miner', 'flyer']); P(74, 180, 0); a = P(76, 330, 0); LURK(a, 0.6);
+  a = P(76, 320, 0); LASER(a, 0.45, 0.5); FOE('turret', a, 0.88); P(74, 160, -10); a = P(74, 220, 0); item('shield', a.x + 100, a.y - 62);
+  CP(80, 0);
+  // --- KAPI (11-20) ---
+  P(80, 230, -10); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62); P(76, 130, -20);
+  a = P(76, 420, 0); LASER(a, 0.4, 0.2); FOE('turret', a, 0.9, 0, 'armor');
+  a = WALL(430, { w: 320 }); FOE('walker', a, 0.8, 0, 'shield'); a = P(76, 250, 30); CHIP(a); P(76, 180, 0); // 18 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- AVLU (21-30) ---
+  P(80, 180, -10); GERGEDAN(84, 0); a = P(84, 380, 0); PACK(a, ['walker', 'walker+shield', 'flyer']); STEPS(3, 100, -12);
+  a = P(76, 340, 10); PACK(a, ['turret+armor', 'flyer+twin']); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- İKİ YOL (31-40): altta bütün garnizon ---
+  { const { L } = FORK('cam'); FOE('walker', L[0], 0.7, 0, 'shield'); LASER(L[1], 0.5, 0.2); FOE('turret', L[2], 0.8, 0, 'armor'); FOE('walker', L[3], 0.6); FOE('flyer', L[3], 0.8, -100); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); P(80, 340, 0); a = P(CHAIN(3), 360, 0); FOE('turret', a, 0.88); P(76, 180, 0);
+  CP(80, 0);
+  // --- İÇ HAT (41-50) ---
+  P(80, 180, -10); a = P(76, 460, 0); LURK(a, 0.32); LASER(a, 0.62, 0.9); FOE('walker', a, 0.88); P(74, 126, -20, { kind: 'crumble' });
+  GERGEDAN(84, 0); GERGEDAN(84, 0); a = P(84, 240, 0); item('heart', a.x + 130, a.y - 62); // 44-45: iki gergedan art arda
+  a = P(80, 420, 0); GLASS(a, 0.7); CHIP(a, -150); a = P(76, 260, 0); FOE('bot:7', a, 0.7); P(74, 180, 0); // 47 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- SINAV (51-70) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62);
+  a = P(80, 360, 0); FOE('diver', a, 0.5); FOE('walker', a, 0.8); P(74, 126, -20, { kind: 'crumble' });
+  a = P(76, 340, 0); PACK(a, ['miner', 'turret']); WALL(560, { w: 240, laser: 0.4 }); P(76, 200, 30);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  a = P(80, 380, -10); PACK(a, ['walker+shield', 'walker', 'flyer']); P(74, 126, -16, { kind: 'crumble' });
+  a = P(76, 420, 10); LASER(a, 0.45, 0.3); FOE('turret', a, 0.9, 0, 'armor'); GERGEDAN(84, 0);
+  a = P(84, 230, -10); item('orb', a.x + 110, a.y - 70); STEPS(2, 100, -10);
+  FINISH();
+}
+function hand15({ P, FOE, item, CP, STEPS, WALL, CHAIN, LURK, PACK, FORK, MOVE, LASER, GLASS, GERGEDAN, WELL, ARENA, CHASE, CHIP, FINISH }) { // AĞIN GÖZÜ: bölge 3 sınavı
+  let a, b;
+  P(60, 210, -20); a = P(76, 320, 0); LASER(a, 0.6, 0.3); WALL(430, { w: 240, laser: 0.2 }); STEPS(3, 100, 14);
+  a = P(74, 420, 10); GLASS(a, 0.7); a = P(76, 240, 0); FOE('turret', a, 0.8);
+  CP(80, 0);
+  // --- AĞ (11-20) ---
+  P(80, 340, -10); a = P(CHAIN(3, { mv: 24 }), 380, 0); LASER(a, 0.82, 0.4); P(76, 126, -20, { kind: 'crumble' });
+  a = P(74, 340, 0); PACK(a, ['walker+shield', 'flyer']); a = WALL(560, { w: 440 }); GLASS(a, 0.78); // 15-16
+  a = P(80, 240, 30); CHIP(a); item('heart', a.x + 40, a.y - 62); MOVE(72, 126, 0, 46, 1.4); P(74, 200, 0); // 17 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- ALARM (21-30) ---
+  a = P(80, 220, -10); STEPS(4, 96, -12, TEK); b = P(74, 400, 10); GLASS(b, 0.62); P(74, 128, -16, { kind: 'crumble' }); b = P(74, 300, 10); CHASE(a, b); // 21-28
+  a = P(80, 240, 0); item('heart', a.x + 130, a.y - 62);
+  CP(80, 0);
+  // --- NÖBETÇİLER (31-40) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); P(84, 340, -10); P(CHAIN(2), 340, 0); P(CHAIN(3), 300, 0); // 31-35
+  GERGEDAN(84, 0); a = P(84, 280, 0); LASER(a, 0.55, 0.7); P(74, 126, -10, { kind: 'crumble' }); a = P(74, 250, 10); FOE('flyer', a, 0.5, -120, 'twin');
+  CP(80, 0);
+  // --- İKİ YOL (41-50) ---
+  { const { L } = FORK('cift'); LASER(L[0], 0.55, 0); FOE('walker', L[1], 0.6, 0, 'shield'); LASER(L[2], 0.5, 1.7); FOE('turret', L[3], 0.75, 0, 'armor'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62); WALL(680, { w: 240, laser: 1 }); a = P(76, 330, 40); LURK(a, 0.6);
+  CP(80, 0);
+  // --- DERİNLİK (51-60) ---
+  P(80, 240, -10); WELL(7); a = P(80, 340, 0); PACK(a, ['walker', 'turret+armor']); P(76, 340, 0); P(CHAIN(4), 320, 0); // 52-57
+  a = P(76, 250, 0); CHIP(a); FOE('bot:5', a, 0.75); P(76, 180, 0);  // 58 ALTIN ÇİP 3
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SON SINAV (61-75) ---
+  a = P(80, 460, -10); LASER(a, 0.34, 0); LASER(a, 0.76, 1.7); WALL(430, { w: 180 }); a = WALL(430, { w: 440, laser: 0.6 }); GLASS(a, 0.78); // 61-65
+  P(80, 340, 30); P(CHAIN(3, { mv: 28 }), 240, 0, { kind: 'crumble' }); a = P(74, 340, 10); PACK(a, ['miner', 'flyer+twin']);
+  a = P(76, 220, 0); item('heart', a.x + 110, a.y - 62);
+  CP(80, 0);
+  a = P(80, 420, -10); GLASS(a, 0.7); P(80, 180, 0);
+  FINISH();                                                          // 73 boss kapısı · 75 GÖZETMEN
+}
+function hand16({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, CHAIN, SKY, PACK, FORK, WIND, CHIP, FINISH }) { // KANCADAN AKIMA
+  let a;
+  // --- ÖĞRET (1-10): rüzgâr, kanca, sonra ikisi birden ---
+  P(60, 210, -20); P(76, 330, 0); P(WIND(460), 260, 0); P(76, 340, 0); P(SWING(560, KANCA1), 300, 0);
+  a = P(76, 340, 0); SIGN(a, 260, (SR_EN?'FLING, GLIDE':'FIRLA, SÜZÜL')); P(SKY(420), 300, 0); // 6-7
+  a = P(76, 230, 0); FOE('flyer', a, 0.6, -120); P(74, 180, 0);
+  CP(80, 0);
+  // --- DENE (11-20) ---
+  P(80, 340, -10); P(SKY(480), 300, 0); a = P(76, 240, 0); FOE('diver', a, 0.5); P(74, 126, -20, { kind: 'crumble' });
+  P(74, 340, 0); P(SKY(460), 230, 0, { kind: 'crumble' }); P(72, 200, 10); a = P(76, 240, 0); CHIP(a); P(74, 180, 0); // 18 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): zincir → rüzgâr → fırlat → süzül ---
+  P(80, 340, -10); P(CHAIN(2), 340, 0); P(WIND(520), 340, 0); P(SKY(500), 300, 0); // 21-24
+  a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); WALL(430, { w: 330 }); P(WIND(560), 260, 30); a = P(76, 240, 0); FOE('turret', a, 0.8);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('kanca'); FOE('walker', L[0], 0.6, 0, 'shield'); FOE('flyer', L[1], 0.6, -90); FOE('miner', L[2], 0.5); FOE('turret', L[3], 0.75); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); P(80, 340, 0); P(SKY(540), 320, 0); a = P(76, 260, 0); FOE('flyer', a, 0.5, -120, 'twin');
+  CP(80, 0);
+  P(80, 180, -10); STEPS(3, 98, -12); P(76, 340, 0); P(SKY(520), 340, 0); P(SKY(520), 300, 0); // 45-47: üst üste iki uçuş
+  a = P(76, 240, 0); CHIP(a); item('heart', a.x + 40, a.y - 62); a = P(76, 260, 0); FOE('walker', a, 0.7, 0, 'shield'); // 48 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- SINAV (51-70) ---
+  a = P(80, 330, -10); FOE('flyer', a, 1.9, -60); P(WIND(620), 300, 10); P(76, 340, 0); P(CHAIN(3), 340, 0); P(SKY(500), 230, 0, { kind: 'crumble' }); // 51-55
+  P(72, 180, 0); a = P(76, 340, 0); PACK(a, ['turret+armor', 'flyer']); WALL(430, { w: 240 });
+  CP(80, 20); item('heart', gen.prev.x + 240, gen.y - 62);
+  P(80, 340, 20); P(SKY(540), 340, 0); P(CHAIN(3), 340, 0); P(SKY(560), 300, 0); // 61-64
+  a = P(76, 260, 0); FOE('diver', a, 0.5); P(76, 126, -20, { kind: 'crumble' }); P(74, 200, 0);
+  FINISH();
+}
+function hand17({ P, SIGN, FOE, item, CP, STEPS, WALL, CHAIN, SKY, PACK, WIND, WELL, SHAFT, CHIP, FINISH }) { // YUKARI VE AŞAĞI
+  let a;
+  // --- ÖĞRET (1-10): çık, çakıl ---
+  P(60, 210, -20); WALL(430, { w: 240 }); P(80, 240, 10); WELL(5);   // 2-7
+  a = P(80, 230, 0); FOE('walker', a, 0.7); P(74, 180, 0);
+  CP(80, 0);
+  // --- DENE (11-20): geniş bacadan rüzgâra ---
+  SHAFT(4); P(80, 330, 20); P(WIND(500), 260, 10);                   // 11-16
+  a = P(76, 240, 0); CHIP(a); FOE('diver', a, 0.5); P(74, 126, -20, { kind: 'crumble' }); P(74, 200, 0); // 17 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): kuyunun dibinden tepeye ---
+  P(80, 240, -10); WELL(5); WALL(680, { w: 240 });                   // 21-26
+  a = P(76, 240, 40); item('heart', a.x + 130, a.y - 62); a = P(76, 260, 20); FOE('turret', a, 0.8); P(74, 180, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50): zincir de tırmanır ---
+  P(80, 340, -10); P(CHAIN(3, { rise: 38 }), 330, -76); P(WIND(520), 260, 40); WALL(430, { w: 170 }); WALL(430, { w: 340 }); P(SKY(460), 300, 20); // 31-38
+  a = P(76, 260, 20); CHIP(a); FOE('flyer', a, 0.5, -120, 'twin');   // 39 ALTIN ÇİP 2
+  CP(80, 0);
+  P(80, 240, -10); WELL(7); a = P(80, 340, 0); PACK(a, ['walker+shield', 'miner']); SHAFT(4); // 41-49
+  CP(80, 20); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SINAV (51-70) ---
+  P(80, 180, 20); STEPS(3, 98, 26); a = P(76, 260, 0); CHIP(a); FOE('bot:4', a, 0.75); // 55 ALTIN ÇİP 3
+  WALL(680, { w: 240, laser: 0.5 }); P(76, 330, 40); P(WIND(560), 270, 20);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  P(80, 240, -10); WELL(5); WALL(680, { w: 300 }); P(76, 200, 40);   // 61-67
+  FINISH();
+}
+function hand18({ P, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, WIND, GERGEDAN, ARENA, CHIP, FINISH }) { // UÇAN SÜRÜ: düşman basamağın olsun
+  let a, s;
+  // --- ÖĞRET (1-10): dronun tepesine bas, sek ---
+  P(60, 210, -20); a = P(76, 340, 0); PACK(a, ['flyer', 'flyer']); a = P(74, 330, 0); FOE('flyer', a, 1.8, -40); P(WIND(480), 280, 0); // 3-4: akımın içinde dron
+  a = P(76, 250, 0); FOE('diver', a, 0.5); P(74, 130, -20); a = P(76, 340, 0); PACK(a, ['walker', 'flyer+twin']); P(74, 180, 0);
+  a = P(74, 220, 0); item('shield', a.x + 100, a.y - 62);
+  CP(80, 0);
+  // --- DENE (11-20): basamakların üstünde sürü ---
+  P(80, 180, -10); for (let k = 0; k < 4; k++) { s = STEPS(1, 98, -12); if (k % 2) FOE('flyer', s, 0.5, -70); } // 12-15
+  a = P(76, 340, 10); FOE('diver', a, 0.5); FOE('flyer', a, 0.9, -120); CHIP(a); // 16 ALTIN ÇİP 1
+  P(76, 340, 0); P(SKY(500), 300, 0); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): uzun akımda iki dron ---
+  a = P(80, 330, -10); FOE('flyer', a, 1.7, -40); FOE('flyer', a, 2.4, 0); P(WIND(640), 300, 0);
+  a = P(76, 330, 0); LURK(a, 0.6); P(74, 126, -20, { kind: 'crumble' }); P(74, 340, 0); a = P(CHAIN(3), 320, 0); FOE('diver', a, 0.6);
+  P(76, 180, 0); a = P(76, 260, 0); FOE('turret', a, 0.8, 0, 'armor'); P(74, 180, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62);
+  a = P(76, 340, 0); FOE('flyer', a, 3.1, -60); P(SKY(540), 320, 0); a = P(76, 380, 0); PACK(a, ['flyer', 'walker+shield', 'flyer+twin']);
+  WALL(430, { w: 240 }); P(76, 200, 30);
+  CP(80, 0);
+  { const { L } = FORK('cift'); FOE('flyer', L[0], 0.7, -90); FOE('walker', L[1], 0.6, 0, 'shield'); FOE('flyer', L[2], 0.6, -100, 'twin'); FOE('turret', L[3], 0.75, 0, 'armor'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62);
+  a = P(76, 330, 0); FOE('flyer', a, 2.0, -40); a = P(WIND(560), 330, 0); FOE('flyer', a, 1.9, -20); P(WIND(560), 280, 0); // 47-49
+  CP(80, 0);
+  // --- SINAV (51-75) ---
+  P(80, 180, -10); a = P(76, 380, 0); FOE('diver', a, 0.5); FOE('walker', a, 0.75); FOE('flyer', a, 0.95, -120); GERGEDAN(84, 0);
+  a = P(84, 240, 0); CHIP(a); FOE('bot:0', a, 0.75); STEPS(3, 98, -12, KIR); // 54 ALTIN ÇİP 3
+  a = P(76, 360, 10); PACK(a, ['turret', 'flyer+twin']); FOE('diver', a, 0.5); P(76, 200, 0);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  P(80, 340, -10); P(CHAIN(4), 340, 0); P(SKY(540), 300, 0); a = P(76, 380, 0); PACK(a, ['flyer', 'walker+shield', 'flyer+twin']); // 61-64
+  WALL(560, { w: 240 }); a = P(76, 250, 40); item('heart', a.x + 130, a.y - 62); P(74, 126, -10, { kind: 'crumble' }); P(74, 200, 0);
+  CP(80, 0);
+  a = P(80, 330, -10); FOE('flyer', a, 1.9, -40); P(WIND(600), 280, 0);
+  FINISH();
+}
+function hand19({ P, SIGN, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, WIND, LASER, GLASS, GERGEDAN, WELL, CHIP, FINISH }) { // KANCA MERDİVENİ: ipten ipe yüksel
+  let a;
+  // --- ÖĞRET (1-10) ---
+  P(60, 210, -20); a = P(76, 340, 0); SIGN(a, 260, (SR_EN?'CLIMB HOOKS':'İPLE YÜKSEL')); P(CHAIN(2, { rise: 36 }), 300, -36); P(74, 130, 20);
+  P(76, 340, 0); P(CHAIN(3, { rise: 36 }), 300, -72); a = P(76, 240, 20); FOE('flyer', a, 0.6, -120); P(74, 126, 20, { kind: 'crumble' }); P(74, 200, 0);
+  CP(80, 0);
+  // --- DENE (11-20): tırman, tepeden süzül ---
+  P(80, 340, -10); P(CHAIN(3, { rise: 44 }), 340, -88); P(WIND(540), 260, 50); a = P(76, 240, 0); CHIP(a); FOE('diver', a, 0.5); // 14 ALTIN ÇİP 1
+  WALL(430, { w: 340 }); P(CHAIN(3, { rise: 40 }), 300, -80); STEPS(2, 100, 30);
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): dörtlü merdiven ---
+  P(80, 180, -10); a = P(76, 340, 0); PACK(a, ['walker+shield', 'turret']); P(76, 340, 0); P(CHAIN(4, { rise: 30 }), 320, -90); // 23-24
+  P(76, 126, 30, { kind: 'crumble' }); P(72, 126, 30, { kind: 'crumble' }); a = P(74, 330, 20); LURK(a, 0.6);
+  a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- BİRLEŞTİR (31-50) ---
+  { const { L } = FORK('cift'); FOE('walker', L[0], 0.6, 0, 'shield'); LASER(L[1], 0.5, 0.2); FOE('flyer', L[2], 0.6, -100, 'twin'); FOE('walker', L[3], 0.6); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); P(80, 340, 0); P(CHAIN(3, { rise: 36, mv: 24 }), 320, -72); a = P(76, 260, 30); FOE('flyer', a, 0.5, -120, 'twin');
+  CP(80, 0);
+  P(80, 340, -10); P(CHAIN(3, { rise: 40 }), 340, -80); P(CHAIN(3, { rise: 40 }), 340, -80); P(SKY(540), 300, 60); // 41-44: iki merdiven, sonra uçuş
+  a = P(76, 240, 20); item('heart', a.x + 130, a.y - 62); GERGEDAN(84, 0); a = P(84, 420, 0); GLASS(a, 0.7); CHIP(a, -150); // 47 ALTIN ÇİP 3
+  P(74, 126, -14, { kind: 'crumble' }); P(74, 200, 0);
+  CP(80, 0);
+  // --- SINAV (51-75) ---
+  P(80, 240, -10); WELL(5); WALL(560, { w: 340 }); P(CHAIN(4, { rise: 34 }), 320, -102); // 51-57: dibe in, tepeye çık
+  a = P(76, 340, 40); FOE('diver', a, 0.5); FOE('walker', a, 0.8); P(76, 180, 0);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  P(80, 340, -10); P(CHAIN(5), 340, 0); P(74, 126, -14, { kind: 'crumble' }); a = P(74, 300, 0); LASER(a, 0.55, 0.5); // 62: beşli
+  P(76, 340, 0); P(CHAIN(4, { rise: 36, mv: 22 }), 330, -108); P(WIND(560), 260, 60); a = P(76, 260, 0); FOE('turret', a, 0.8, 0, 'armor');
+  a = P(74, 220, 0); item('heart', a.x + 110, a.y - 62);
+  CP(80, 0);
+  P(80, 340, -10); P(CHAIN(4, { rise: 30 }), 300, -90);
+  FINISH();
+}
+function hand20({ P, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, WIND, LASER, GLASS, GERGEDAN, WELL, ARENA, CHASE, CHIP, FINISH }) { // EJDERHA YOLU: bölge 4 sınavı
+  let a, b;
+  P(60, 210, -20); P(76, 330, 0); P(WIND(540), 260, 0); WALL(430, { w: 340 }); P(SKY(500), 300, 20);
+  a = P(76, 340, 0); PACK(a, ['walker', 'flyer+twin']); P(74, 126, -16, { kind: 'crumble' }); P(74, 200, 0);
+  CP(80, 0);
+  // --- TIRMANIŞ (11-20) ---
+  P(80, 340, -10); P(CHAIN(4, { rise: 30 }), 330, -90); P(WIND(580), 260, 50); a = P(76, 250, 0); CHIP(a); FOE('diver', a, 0.5); // 14 ALTIN ÇİP 1
+  STEPS(3, 98, -12, TEK); a = P(76, 340, 10); PACK(a, ['turret+armor', 'flyer']); P(76, 200, 0);
+  CP(80, 0);
+  // --- FIRTINA (21-30) ---
+  a = P(80, 220, -10); P(74, 128, -20, { kind: 'crumble' }); P(72, 128, -20, { kind: 'crumble' }); STEPS(3, 98, -10); b = P(74, 320, 20); CHASE(a, b); // 21-27
+  a = P(80, 240, 0); item('heart', a.x + 130, a.y - 62); P(76, 180, 0);
+  CP(80, 0);
+  // --- YUVA (31-40) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); P(84, 340, -10); P(SKY(540), 340, 0); P(CHAIN(3, { mv: 26 }), 300, 0); // 31-35
+  WALL(560, { w: 170 }); WALL(430, { w: 260 });
+  CP(80, 30);
+  // --- İKİ YOL (41-50) ---
+  { const { L } = FORK('cift'); FOE('walker', L[0], 0.6, 0, 'shield'); FOE('flyer', L[1], 0.6, -100, 'twin'); LASER(L[2], 0.5, 0.4); FOE('turret', L[3], 0.75, 0, 'armor'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62); GERGEDAN(84, 0); a = P(84, 380, 0); PACK(a, ['walker+shield', 'flyer']); FOE('diver', a, 0.6); P(76, 180, 0);
+  CP(80, 0);
+  // --- UÇURUM (51-60): dibe çakıl, dört uçuş ---
+  P(80, 240, -10); WELL(7); P(80, 330, 0); P(WIND(560), 330, 0); P(WIND(560), 340, 0); P(SKY(540), 300, 0); // 51-58
+  a = P(76, 260, 0); FOE('flyer', a, 0.5, -120, 'twin'); item('heart', a.x + 130, a.y - 62);
+  CP(80, 0);
+  // --- KAPI (61-70) ---
+  P(80, 180, -10); a = P(76, 440, 0); LASER(a, 0.33, 0.4); GLASS(a, 0.82); WALL(680, { w: 340, laser: 0.4 }); P(CHAIN(4, { mv: 24 }), 320, 0); // 62-65
+  P(76, 126, -14, { kind: 'crumble' }); a = P(74, 330, 10); LURK(a, 0.6); a = P(76, 250, 0); CHIP(a); FOE('bot:5', a, 0.75); P(74, 200, 0); // 68 ALTIN ÇİP 3
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SON UÇUŞ (71-80) ---
+  P(80, 340, -10); P(SKY(560), 340, 0); P(CHAIN(5), 340, 0); P(WIND(620), 260, 20); STEPS(2, 98, -10, KIR); P(76, 200, 0);
+  FINISH();                                                          // 78 boss kapısı · 80 FIRTINA EJDERHASI
+}
+function hand21({ P, SIGN, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, LASER, GLASS, GERGEDAN, WELL, CHASE, CHIP, FINISH }) { // KIRILAN KULE: bacanın tabanı da kırılır
+  let a, b;
+  // --- ÖĞRET (1-10) ---
+  P(60, 210, -20); WALL(430, { w: 240, crumble: 1, sign: (SR_EN?'CLIMB FAST':'HEMEN ÇIK') }); P(76, 126, 20, { kind: 'crumble' }); P(72, 126, 20, { kind: 'crumble' });
+  a = P(76, 340, 10); PACK(a, ['walker+shield', 'flyer']); WALL(430, { w: 240, crumble: 1 }); P(76, 200, 40);
+  CP(80, 0);
+  // --- DENE (11-20): kırılan basamaktan kırılan bacaya ---
+  P(80, 180, -10); STEPS(3, 98, -12, KIR); WALL(560, { w: 170, crumble: 1 }); WALL(560, { w: 260, crumble: 1 }); // 12-18
+  a = P(76, 240, 40); CHIP(a); item('heart', a.x + 40, a.y - 62);    // 19 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- DEĞİŞTİR (21-30): zincir → kule → uçuş ---
+  P(80, 340, -10); P(CHAIN(3), 230, 0, { kind: 'crumble' }); WALL(560, { w: 340, crumble: 1 }); P(SKY(540), 300, 20); // 21-25
+  a = P(76, 380, 0); PACK(a, ['walker', 'turret+armor', 'flyer+twin']); GERGEDAN(84, 0); a = P(84, 240, 0); item('shield', a.x + 130, a.y - 62); P(76, 180, 0);
+  CP(80, 0);
+  // --- KULE (31-40): üç baca üst üste ---
+  P(80, 200, -10); WALL(430, { w: 160, crumble: 1 }); WALL(430, { w: 160 }); WALL(560, { w: 240, crumble: 1 }); // 32-37
+  a = P(76, 330, 40); LURK(a, 0.6); P(76, 180, 10);
+  CP(80, 0);
+  // --- İKİ YOL (41-50) ---
+  { const { L } = FORK('basamak'); FOE('walker', L[0], 0.6, 0, 'shield'); FOE('turret', L[1], 0.7, 0, 'armor'); LASER(L[2], 0.5, 0.4); FOE('walker', L[3], 0.6); FOE('flyer', L[3], 0.8, -100); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('heart', a.x + 140, a.y - 62); a = P(76, 440, 0); LASER(a, 0.33, 0.2); GLASS(a, 0.82); WALL(560, { w: 240, laser: 0.3 });
+  CP(80, 30);
+  // --- ÇÖKÜŞ (51-60) ---
+  a = P(80, 220, -10); STEPS(5, 94, -12, KIR); b = P(74, 320, 10); CHASE(a, b); // 51-57
+  a = P(80, 250, 0); CHIP(a); FOE('bot:3', a, 0.75); P(76, 180, 0);  // 58 ALTIN ÇİP 3
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SINAV (61-75) ---
+  P(80, 240, -10); WELL(5); WALL(680, { w: 340, crumble: 1 }); P(CHAIN(4, { rise: 30 }), 320, -90); P(76, 126, 30, { kind: 'crumble' }); // 61-68
+  a = P(74, 380, 20); PACK(a, ['walker+shield', 'walker', 'flyer+twin']);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  WALL(680, { w: 260, crumble: 1 });                                 // 71-72: son kule
+  FINISH();
+}
+function hand22({ P, SIGN, FOE, item, CP, SWING, STEPS, WALL, CHAIN, SKY, PACK, FORK, WIND, GLASS, CHIP, FINISH }) { // KESİNTİSİZ AKIŞ: bir zinciri baştan sona taşı
+  let a;
+  // --- 1. DİZİ (1-10) ---
+  a = P(60, 230, -20); SIGN(a, 170, (SR_EN?'KEEP FLOW':'AKIŞI TUT')); STEPS(8, 98, -10); // 2-9
+  CP(80, 0);
+  // --- 2. DİZİ (11-20): ip → basamak → cam → basamak ---
+  P(80, 330, -10); P(SWING(570, KANCA1), 200, 0); STEPS(4, 96, -12); a = P(74, 400, 10); GLASS(a, 0.7); CHIP(a, -150); STEPS(2, 98, -10); // 17 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- 3. DİZİ (21-30): basamak → baca → basamak ---
+  STEPS(4, 96, 14, TEK); WALL(430, { w: 200 }); STEPS(3, 96, 22);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- 4. DİZİ (31-40): zincir → kırılan basamak → sürü (her öldürme akışı uzatır) ---
+  P(80, 340, -10); P(CHAIN(3), 220, 0); STEPS(3, 96, -12, KIR); a = P(74, 360, 10); PACK(a, ['walker', 'walker', 'flyer']); STEPS(3, 96, -12);
+  CP(80, 0);
+  // --- 5. DİZİ (41-50): rüzgâr → basamak → uçuş → basamak ---
+  P(80, 330, -10); P(WIND(520), 220, 0); STEPS(3, 96, -12); P(74, 340, 10); P(SKY(500), 220, 0); STEPS(2, 96, -10);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- 6. DİZİ (51-60): üst yol baştan sona basamak ---
+  { const { L } = FORK('basamak'); FOE('walker', L[0], 0.6); FOE('walker', L[1], 0.6, 0, 'shield'); FOE('flyer', L[2], 0.6, -90); FOE('turret', L[3], 0.75); } // ALTIN ÇİP 2
+  a = P(80, 240, -10); item('shield', a.x + 130, a.y - 62); STEPS(3, 96, -10, TEK);
+  CP(80, 0);
+  // --- 7. DİZİ (61-75): dörtlü zincir → baca → inen basamak → cam ---
+  P(80, 340, -10); P(CHAIN(4), 220, 0); WALL(430, { w: 180 }); STEPS(4, 94, 18, KIR); a = P(74, 260, 10); CHIP(a); item('heart', a.x + 40, a.y - 62); // 69 ALTIN ÇİP 3
+  CP(80, 0);
+  a = P(80, 400, -10); GLASS(a, 0.66); P(74, 200, 0);
+  FINISH();
+}
+function hand23({ P, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, LASER, GERGEDAN, ARENA, CHASE, CHIP, FINISH }) { // AV: her platformda biri bekliyor
+  let a, b;
+  P(60, 210, -20); a = P(76, 380, 0); PACK(a, ['walker', 'walker+shield', 'flyer']); P(74, 128, -20); GERGEDAN(84, 0);
+  a = P(84, 340, 0); PACK(a, ['turret+armor', 'flyer+twin']); P(74, 126, -14, { kind: 'crumble' });
+  a = P(76, 440, 0); LURK(a, 0.36); FOE('walker', a, 0.85); a = P(76, 240, 0); item('shield', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- İLK KAPAN (11-20) ---
+  P(80, 230, -10); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62); STEPS(2, 98, -12);
+  a = P(76, 380, 10); PACK(a, ['walker+shield', 'flyer']); FOE('diver', a, 0.6); GERGEDAN(84, 0); a = P(84, 250, 0); CHIP(a); P(76, 180, 0); // 18 ALTIN ÇİP 1
+  CP(80, 0);
+  // --- KOVUK (21-30): ipten sürünün içine ---
+  P(80, 340, -10); a = P(CHAIN(3), 360, 0); PACK(a, ['turret', 'flyer+twin']); a = WALL(560, { w: 340 }); PACK(a, ['walker+shield']); // 21-24
+  a = P(76, 340, 30); PACK(a, ['miner', 'walker']); P(74, 126, -14, { kind: 'crumble' }); a = P(76, 380, 0); PACK(a, ['walker', 'walker+shield', 'flyer+twin']);
+  a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- İKİ YOL (31-40) ---
+  { const { L } = FORK('kanca'); FOE('walker', L[0], 0.6, 0, 'shield'); FOE('turret', L[1], 0.7, 0, 'armor'); FOE('walker', L[2], 0.6, 0, 'shield'); FOE('flyer', L[2], 0.8, -100, 'twin'); FOE('miner', L[3], 0.5); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); GERGEDAN(84, 0); GERGEDAN(84, 0); a = P(84, 260, 0); item('orb', a.x + 60, a.y - 70); FOE('bot:6', a, 0.75);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SÜREK AVI (41-50): dalga arkada, sürü önde ---
+  a = P(80, 220, -10); STEPS(3, 96, -12, TEK); b = P(74, 360, 10); PACK(b, ['walker', 'flyer']); P(74, 128, -14, { kind: 'crumble' }); b = P(74, 320, 10); CHASE(a, b); // 41-47
+  a = P(80, 240, 0); CHIP(a); item('heart', a.x + 40, a.y - 62); P(76, 180, 0); // 48 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- ÇİFT KAPAN (51-60) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62);
+  P(76, 340, 0); a = P(SKY(540), 330, 0); FOE('diver', a, 0.6); a = P(76, 380, 0); PACK(a, ['walker+shield', 'turret+armor', 'flyer+twin']); P(76, 200, 0);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SINAV (61-80) ---
+  a = P(80, 460, -10); LURK(a, 0.62); LASER(a, 0.3, 0.4); GERGEDAN(84, 0); a = P(84, 380, 0); FOE('diver', a, 0.5); FOE('miner', a, 0.65); FOE('flyer', a, 0.9, -120);
+  a = WALL(560, { w: 340, laser: 0.4 }); PACK(a, ['walker+shield']); a = P(76, 380, 30); PACK(a, ['walker+shield', 'walker+shield', 'flyer+twin']); P(74, 126, -14, { kind: 'crumble' });
+  a = P(76, 260, 0); item('heart', a.x + 100, a.y - 62); item('shield', a.x + 170, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  GERGEDAN(84, 0); a = P(84, 380, 0); PACK(a, ['walker', 'turret+armor', 'flyer+twin']); a = P(74, 230, -10); item('shield', a.x + 100, a.y - 62);
+  ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62); STEPS(2, 98, -10); // 74-77
+  FINISH();
+}
+function hand24({ P, SIGN, FOE, item, CP, WALL, CHAIN, SKY, PACK, FORK, WIND, GLASS, CHASE, CHIP, FINISH }) { // YERE İNME: ip, rüzgâr, ip
+  let a, b;
+  P(60, 210, -20); a = P(76, 340, 0); SIGN(a, 260, (SR_EN?'STAY UP':'HAVADA KAL')); P(CHAIN(3), 340, 0); P(SKY(540), 340, 0); P(CHAIN(3, { rise: 34 }), 300, -68); // 2-5
+  P(76, 126, 20, { kind: 'crumble' }); a = P(74, 340, 20); PACK(a, ['walker', 'flyer+twin']); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- UZUN YOL (11-20) ---
+  P(80, 340, -10); P(CHAIN(5), 340, 0); P(WIND(620), 340, 0); P(SKY(560), 300, 0); a = P(76, 250, 0); CHIP(a); FOE('diver', a, 0.5); // 15 ALTIN ÇİP 1
+  WALL(560, { w: 340 }); P(CHAIN(3, { mv: 28 }), 300, 20); P(76, 180, 0);
+  CP(80, 0);
+  // --- DÖRT UÇUŞ (21-30) ---
+  P(80, 340, -10); P(CHAIN(4, { mv: 24 }), 340, 0); P(SKY(560), 340, 0); P(SKY(560), 340, 0); P(CHAIN(4, { rise: 32 }), 330, -96); P(WIND(600), 300, 60); // 21-26
+  a = P(76, 340, 0); PACK(a, ['turret+armor', 'flyer']); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- İKİ YOL ve ALTILI (31-40) ---
+  { const { L } = FORK('cift'); FOE('walker', L[0], 0.6, 0, 'shield'); FOE('flyer', L[1], 0.6, -100, 'twin'); FOE('turret', L[2], 0.75, 0, 'armor'); FOE('walker', L[3], 0.6, 0, 'shield'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); P(80, 340, 0); P(CHAIN(6), 340, 0); a = P(76, 260, 0); FOE('flyer', a, 0.5, -120, 'twin'); // 38: altılı
+  CP(80, 0);
+  // --- KIRIK YUVA (41-50) ---
+  P(80, 340, -10); P(CHAIN(3, { mv: 28 }), 230, 0, { kind: 'crumble' }); WALL(560, { w: 340, crumble: 1 }); P(SKY(560), 340, 20); P(CHAIN(4, { mv: 26 }), 320, 0); // 41-46
+  a = P(76, 420, 0); GLASS(a, 0.7); CHIP(a, -150); P(74, 126, -14, { kind: 'crumble' }); P(74, 200, 0); // 47 ALTIN ÇİP 3
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- FIRTINA GEÇİDİ (51-60) ---
+  a = P(80, 330, -10); FOE('flyer', a, 1.9, -40); P(WIND(600), 330, 0); P(WIND(600), 340, 0); P(SKY(580), 340, 0); P(CHAIN(5, { rise: 28 }), 330, -112); // 51-55
+  P(76, 126, 40, { kind: 'crumble' }); a = P(74, 380, 30); PACK(a, ['walker+shield', 'flyer+twin']); FOE('diver', a, 0.6); a = P(76, 240, 0); item('heart', a.x + 130, a.y - 62); P(74, 180, 0);
+  CP(80, 0);
+  // --- DALGA (61-70): iplerin altında dalga ---
+  a = P(80, 340, -10); P(CHAIN(3), 340, 0); b = P(CHAIN(3), 340, 0); CHASE(a, b); // 61-63
+  a = P(80, 240, 0); item('heart', a.x + 130, a.y - 62); WALL(680, { w: 340 }); P(SKY(580), 340, 40); P(CHAIN(4, { mv: 28 }), 300, 0); P(76, 200, 0);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- SON UÇUŞ (71-80): yedili ---
+  P(80, 340, -10); P(CHAIN(7), 340, 0); P(SKY(600), 340, 0); P(CHAIN(5, { mv: 26 }), 320, 0); P(74, 126, -14, { kind: 'crumble' }); P(74, 200, 0); P(76, 180, 0);
+  FINISH();
+}
+function hand25({ P, FOE, item, CP, STEPS, WALL, CHAIN, SKY, LURK, PACK, FORK, PISTON, MOVE, LASER, GLASS, WIND, GERGEDAN, WELL, ARENA, CHASE, CHIP, FINISH }) { // BOŞ TAÇ: 25 bölümün hepsi
+  let a, b;
+  // --- ŞEHİR (1-10) ---
+  P(60, 210, -20); STEPS(3, 98, -12); P(74, 340, 10); P(CHAIN(3), 300, 0); P(76, 126, -14, { kind: 'crumble' });
+  a = P(74, 340, 0); PACK(a, ['walker+shield', 'flyer+twin']); P(76, 200, 0);
+  CP(80, 0);
+  // --- FABRİKA (11-20) ---
+  P(80, 220, -10); PISTON(230, 1); WALL(560, { w: 170, crumble: 1 }); WALL(430, { w: 240 }); STEPS(2, 98, 24, KIR);
+  CP(80, 0);
+  // --- LAZER AĞI (21-30) ---
+  a = P(80, 460, -10); LASER(a, 0.34, 0); LASER(a, 0.76, 1.7); a = P(76, 420, 0); GLASS(a, 0.7); a = WALL(560, { w: 440, laser: 0.3 }); GLASS(a, 0.78);
+  a = P(80, 240, 30); CHIP(a); item('heart', a.x + 40, a.y - 62); FOE('turret', a, 0.85, 0, 'armor'); // 25 ALTIN ÇİP 1
+  P(80, 340, 0); a = P(CHAIN(3, { mv: 28 }), 360, 0); LASER(a, 0.82, 0.6); MOVE(72, 126, 0, 46, 1.4); P(74, 200, 0);
+  CP(80, 0);
+  // --- GÖK (31-40) ---
+  P(80, 340, -10); P(SKY(560), 340, 0); P(CHAIN(4, { rise: 34 }), 330, -102); P(WIND(620), 330, 60); P(WIND(580), 300, 0); // 31-35
+  a = P(76, 380, 0); PACK(a, ['walker', 'flyer+twin']); FOE('diver', a, 0.6); GERGEDAN(84, 0); a = P(84, 240, 0); item('heart', a.x + 130, a.y - 62); P(76, 180, 0);
+  CP(80, 0);
+  // --- AV (41-50) ---
+  a = P(80, 230, -10); item('shield', a.x + 120, a.y - 62); ARENA(); a = P(84, 230, -10); item('heart', a.x + 120, a.y - 62);
+  a = P(76, 380, 0); PACK(a, ['walker+shield', 'turret+armor', 'flyer+twin']); GERGEDAN(84, 0); a = P(84, 330, 0); LURK(a, 0.6); STEPS(3, 98, -12, KIR);
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- İKİ YOL (51-60) ---
+  { const { L } = FORK('cift'); LASER(L[0], 0.55, 0); FOE('walker', L[1], 0.6, 0, 'shield'); FOE('flyer', L[1], 0.8, -100, 'twin'); LASER(L[2], 0.5, 1.7); FOE('turret', L[3], 0.75, 0, 'armor'); } // ALTIN ÇİP 2
+  a = P(80, 250, -10); item('shield', a.x + 140, a.y - 62); WALL(680, { w: 240 }); P(76, 200, 40);
+  CP(80, 0);
+  // --- KAÇIŞ (61-70) ---
+  a = P(80, 220, -10); STEPS(4, 96, -12, TEK); b = P(74, 400, 10); GLASS(b, 0.62); P(74, 128, -14, { kind: 'crumble' }); b = P(74, 320, 10); CHASE(a, b); // 61-68
+  a = P(80, 250, 0); CHIP(a); item('heart', a.x + 40, a.y - 62);     // 69 ALTIN ÇİP 3
+  CP(80, 0);
+  // --- UÇUŞ (71-80) ---
+  P(80, 340, -10); P(CHAIN(5, { mv: 24 }), 340, 0); P(SKY(580), 340, 0); P(CHAIN(4, { rise: 34 }), 340, -102); P(WIND(640), 300, 60); P(80, 240, -10); WELL(5); // 71-79
+  CP(80, 0); item('heart', gen.prev.x + 240, gen.y - 62);
+  // --- TAÇ (81-90) ---
+  WALL(560, { w: 170, crumble: 1 }); WALL(680, { w: 340, laser: 0.4 }); P(CHAIN(6), 340, 30); a = P(76, 420, 0); GLASS(a, 0.7); P(80, 200, 0); // 81-87
+  FINISH();                                                          // 88 boss kapısı · 90 BOŞ TAÇ
 }
 // Tasarlanmış düşmanlar: platform ekrana girince doğar; bu bölümde rastgele düşman yok
 function handFoes() {
@@ -5474,7 +6257,7 @@ function handCheckpoint() {
   let f = 0; for (const q of HAND.cps) if (p.lastFloor >= q) f = q;
   if (!f || (HAND.cp && HAND.cp.f >= f)) return;
   HAND.cp = { f, score, chips: chipsGot, t: elapsed };
-  popText(f === HAND.door ? (SR_EN?'BOSS GATE SAVED':'BOSS KAPISI KAYDEDİLDİ') : (SR_EN?'CHECKPOINT':'KONTROL NOKTASI'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
+  popText(f === HAND.door && bossLevel() ? (SR_EN?'BOSS GATE SAVED':'BOSS KAPISI KAYDEDİLDİ') : (SR_EN?'CHECKPOINT':'KONTROL NOKTASI'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
 }
 function handResume() {
   const cp = HAND.cp, pl = cp && path.find((q) => q.floor === cp.f); if (!pl) return;
@@ -6435,10 +7218,10 @@ function gainShards(n, coreN) { // sonsuz modda 60. kattan sonra parçacık değ
   if (n > 0 && state === 'play') gainCore(coreN != null ? coreN : n); // süper şarjı: ham parçacık sayısı
   return k;
 }
-function firstClear() { // her seviyenin ilk tamamlanışı: 60 x seviye bonus
+function firstClear() { // her seviyenin ilk tamamlanışı: 60 x seviye, 5. bölümden sonra 300 (boss bölümü 450)
   if (mode !== 'stage' || stageLevel <= (save.clr | 0)) return;
   save.clr = stageLevel;
-  const b = 60 * stageLevel;
+  const b = stageLevel <= 5 ? 60 * stageLevel : bossLevel() ? 450 : 300;
   runShards += b; save.shards += b;
   popText((SR_EN?`FIRST CLEAR ◆ +${b}`:`İLK TAMAMLAMA ◆ +${b}`), { size: 16, color: '#FBBF24', y: VH * 0.64, life: 2.4 });
 }
@@ -6793,12 +7576,13 @@ function resetGame() { nxReset();
   resetV10();
   particles.length = 0; texts.length = 0; scarf = []; msgReset(); // TK-06
   if (HAND.on && HAND.resume && HAND.cp) handResume(); else HAND.cp = null;
+  if (HAND.on && !HAND.cp) popText(`${stageLevel}  •  ${HAND_NAMES[stageLevel - 1]}`, { size: 20, color: '#FFD166', y: VH * 0.3, life: 2 }); // bölüm adı
   HAND.resume = false;
 }
 
 function showOnly(el) {
-  for (const o of [ui.start, ui.over, ui.win, ui.pause, ui.hangar, ui.guide, $('firstScreen')]) o.classList.toggle('hidden', o !== el);
-  menuPanel = el === ui.hangar ? 'hangar' : el === ui.guide ? 'guide' : el === $('firstScreen') ? 'first' : '';
+  for (const o of [ui.start, ui.over, ui.win, ui.pause, ui.hangar, ui.guide, ui.level, $('firstScreen')]) o.classList.toggle('hidden', o !== el);
+  menuPanel = el === ui.hangar ? 'hangar' : el === ui.guide ? 'guide' : el === ui.level ? 'level' : el === $('firstScreen') ? 'first' : '';
   ui.hudBtns.classList.toggle('hidden', !(el === null));
   const ab = $('actBtns'); if (ab) ab.classList.toggle('hidden', !(el === null && isTouch));
   const mp = $('movePad'); if (mp) mp.classList.toggle('hidden', !(el === null && isTouch));
@@ -6886,7 +7670,7 @@ function gameOver() {
   endRun(ui.overShards);
   runReport(ui.overInfo, false);
   if (HAND.on && HAND.cp) { HAND.cp.t = elapsed; HAND.cp.flow = Math.min(runBadge.flowFloors, HAND.cp.f); }
-  ui.retryBtn.textContent = HAND.on ? (HAND.cp ? (HAND.cp.f === HAND.door ? (SR_EN?'CONTINUE AT BOSS GATE':'BOSS KAPISINDAN DEVAM') : (SR_EN?`CONTINUE AT PLATFORM ${HAND.cp.f}`:`${HAND.cp.f}. PLATFORMDAN DEVAM`)) : (SR_EN?'TRY AGAIN':'TEKRAR DENE')) : (SR_EN?'SAME COURSE':'AYNI PARKUR');
+  ui.retryBtn.textContent = HAND.on ? (HAND.cp ? (HAND.cp.f === HAND.door && bossLevel() ? (SR_EN?'CONTINUE AT BOSS GATE':'BOSS KAPISINDAN DEVAM') : (SR_EN?`CONTINUE AT PLATFORM ${HAND.cp.f}`:`${HAND.cp.f}. PLATFORMDAN DEVAM`)) : (SR_EN?'TRY AGAIN':'TEKRAR DENE')) : (SR_EN?'SAME COURSE':'AYNI PARKUR');
   $('fresh').textContent = HAND.on ? (SR_EN?'START OVER':'BAŞTAN BAŞLA') : (SR_EN?'NEW COURSE':'YENİ PARKUR');
   $('fresh').classList.toggle('hidden',daily||tutorialOn||(HAND.on&&!HAND.cp));
   showOnly(ui.over);
@@ -7113,6 +7897,13 @@ window.addEventListener('keydown', (e) => {
   const c = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
   if (state==='menu' && !menuPanel && (c==='ArrowLeft'||c==='ArrowRight')){if(!e.repeat) cycleHero(c==='ArrowLeft'?-1:1);return}
+  if (state === 'menu' && menuPanel === 'level') { // bölüm ızgarası: oklar seçer, ENTER / SPACE oynatır, ESC / L kapatır
+    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5 }[c];
+    if (d) pickLevel(((save.lvSel | 0) || 1) + d);
+    else if (c === 'Enter' || c === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === $('lvBack')) closePanel(); else startStage(); } }
+    else if (c === 'Escape' || c === 'KeyL') closePanel();
+    if (d || ['Enter', 'Space', 'Escape', 'KeyL'].includes(c)) return;
+  }
   if (c === 'Escape' && menuPanel === 'first' && state === 'menu') { firstPick(2); return; } // TK-14: ESC = DOĞRUDAN KOŞ
   if (c === 'Escape' && menuPanel) { closePanel(); return; }
   // Süper mod ek tuşları: havadayken SHIFT / E  •  ↓ / S havada STOMP
@@ -7140,7 +7931,7 @@ window.addEventListener('keydown', (e) => {
   else if (state === 'menu' && c === 'Digit1') { if (menuPanel === 'first') firstPick(1); else startStage(); }
   else if (state === 'menu' && c === 'Digit2') { if (menuPanel === 'first') firstPick(2); else startGame('endless'); }
   else if (state === 'menu' && c === 'Digit3' && menuPanel !== 'first') startGame('tutorial'); // V37
-  else if (state === 'menu' && c === 'KeyL' && !menuPanel) cycleLevel();
+  else if (state === 'menu' && c === 'KeyL' && !menuPanel) openLevels();
 });
 window.addEventListener('keyup', (e) => {
   const c = e.code;
@@ -7153,7 +7944,7 @@ window.addEventListener('blur', () => { keys.left = keys.right = keys.jumpHeld =
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPaused(true); persist(); } Sfx.gizle(document.hidden); });
 
 function handleConfirm() {if(nxOpen)return;
-  if (state === 'menu') { if (nxOpen)return; if (menuPanel === 'first') firstPick(1); else if (menuPanel) closePanel(); else startStage(); }
+  if (state === 'menu') { if (nxOpen)return; if (menuPanel === 'first') firstPick(1); else if (menuPanel && menuPanel !== 'level') closePanel(); else startStage(); }
   else if(state==='over'&&overLock<=0)retryRun();
   else if(state==='win'&&winTimer<=0&&overLock<=0)afterWin();
   else if (state === 'paused') setPaused(false);
@@ -7991,8 +8782,11 @@ function updateFlowFx(dt) {
   flowFx.shownTier = ti;
 }
 function resetFlowFx() { flowFx.spd = 1; flowFx.agg = 0; flowFx.shownTier = 0; C.maxSpeed = BASE_MAX_SPEED; C.groundAccel = BASE_ACCEL; C.airDrag = BASE_AIR_DRAG; C.airTurnAccel = BASE_AIR_TURN; C.groundTurnAccel = BASE_GND_TURN; C.groundFriction = BASE_FRICTION; }
+// Elle tasarım 6-25: bölüm ilerledikçe düşman daha baştan sert başlar (6 → +%2,5 … 25 → +%50); uyarı süresi yine FLOW.warnMin altına inmez
+const handAgg = () => (HAND.on && handLv > 5 ? 0.025 * (handLv - 5) : 0);
+const enemyD = () => lerp(difficulty(p.highest), 1, handAgg());
 const aggD = (d) => Math.min(1.35, d + 0.6 * flowFx.agg);   // düşman yapay zekâsı için etkin zorluk
-const seeK = () => 1 + 0.3 * flowFx.agg;                       // görüş menzili
+const seeK = () => 1 + 0.3 * flowFx.agg + 0.3 * handAgg();                       // görüş menzili
 const flowShardMult = () => 1 + 0.25 * tierIdx(combo.count + 1); // kademe başına parçacık değeri +%25
 function addFlow(n, label, floors) {
   if (!(n > 0) || state !== 'play') return;
@@ -8222,7 +9016,7 @@ function updateEnemies(dt) {
       enemyTimer = rand(C.enemyIntervalMin, C.enemyIntervalMax) * lerp(1, 0.5, difficulty(p.highest)) * paceSpawn() * (1 - 0.1 * tierLv()) * (1 - 0.4 * flowFx.agg); // V32
     }
   }
-  const d = aggD(difficulty(p.highest)); // V32: AKIŞ saldırganlığı
+  const d = aggD(enemyD()); // V32: AKIŞ saldırganlığı
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
     e.t += dt;
@@ -9276,7 +10070,7 @@ function contactPush(e) {
 const WARN_ST = { wind: 1, dash: 1, leap: 1, aim: 1, aim2: 1, paw: 1, charge: 1, skid: 1, dive: 1, lay: 1, tell: 1, drop: 1 };
 function tokenFree() {
   let n = 0; for (const e of enemies) if (!e.dead && e.type !== 'turret' && WARN_ST[e.st]) n++;
-  return n < (activeArena() ? 3 : 2) + (flowFx.agg >= 0.5 ? 1 : 0); // V32: yüksek AKIŞ'ta bir saldırgan daha
+  return n < (activeArena() ? 3 : 2) + (flowFx.agg >= 0.5 ? 1 : 0) + (HAND.on && handLv > 15 ? 1 : 0); // V32: yüksek AKIŞ'ta bir saldırgan daha
 }
 const activeArena = () => zones.some((z) => z.type === 'arena' && z.st === 'fight');
 function startKick() {
@@ -9586,6 +10380,7 @@ function hkJumpStep(dt) { // ipteyken ZIPLA düzeni
 const hkTapIsHook = () => state === 'play' && !p.grounded && !p.sup && !p.hook && !(p.stun > 0) && (p.coyote || 0) <= 0 && !nearLanding() && !(p.guide && p.guide.pl) && (inChasm() || !!hkReach());
 // fırlatmanın hedefi: zincirde sıradaki kanca, yoksa uçurumun karşısındaki platform
 function hkTarget(a, from) {
+  if (a.sky) return { pl: a.sky }; // SKY: karşıda platform değil hava akımı var
   let pl = null;
   for (const q of path) if (!q.broken && !q.hidden && q.floor > from && q.x + q.w > a.x + 20 && (a.cx1 == null || q.x + q.w > a.cx1 + 10) && (!pl || q.x < pl.x)) pl = q;
   let nx = null;
@@ -9622,6 +10417,7 @@ function hkAssist(dt, dir) {
     return;
   }
   // hedefe nişanlı uçuş: geri yönü, dash ya da çarpılma bozar
+  if (p.guide && p.guide.pl && p.guide.pl.sky && p.draft) p.guide = null; // akıma girdi: süzülmeyi oyuncu yönetir
   if (p.guide) {
     const t = p.guide;
     if (dir < 0 || p.dash || p.stomp || p.sup || p.stun > 0 || (t.pl && t.pl.broken)) p.guide = null;
@@ -10338,10 +11134,10 @@ const arenaOn = () => false, bossBusy = () => false;
    ===================================================================== */
 const scrollSpeed = () => (save.opt.assist ? ASSIST.wall : 1) * (1 + (flowFx.spd - 1) * 0.5) * (mode === 'endless' // TK-20: yardımda ×0,7
   ? lerp(C.autoScrollMin, C.autoScrollEndlessMax, difficulty(p.highest))
-  : lerp(C.autoScrollMin + 8 * tierLv(), C.autoScrollMax + 14 * tierLv(), Math.min(1, p.highest / C.autoScrollRampFloors)));
+  : lerp(C.autoScrollMin + 8 * tierLv(), C.autoScrollMax + 14 * tierLv(), Math.min(1, p.highest / C.autoScrollRampFloors)) + (HAND.on ? 1.2 * Math.max(0, handLv - 5) : 0)); // 25. bölümde +24 px/s
 // Yay kurtarması: oyuncunun altında (ya da düştüğü yönde) yay varsa kamera yaya kadar iner → oyuncu ekran dışında ölmez,
 // yaya değip geri seker. Sekerken de ekranda kalsın diye yükseliş bitene kadar hatırlanır.
-let camSpring = null;
+let camSpring = null, camFly = false; // camFly: kancayla / akımla başlayan uçuş, yere inene dek
 function springUnder() {
   if (p.hook || p.sup || p.grounded) return null;
   const hw = p.w * 0.42, ahead = p.vx * 0.15, l = p.x + Math.min(0, ahead) - hw, r = p.x + Math.max(0, ahead) + hw;
@@ -10387,7 +11183,8 @@ function updateCamera(dt) {
   }
   // V53: süper ve süper sonrası iniş yayında (yere inene dek) üstte daha geniş boşluk: çizim (~60 px) HUD şeridinin arkasına girmez.
   // Yalnızca kamera; oynanış ve normal zıplamalardaki kamera değişmez.
-  const supCam = !!(p.sup || p.supNet), topPad = supCam ? C.superCamTop + HUD_TOP : 40;
+  if (p.grounded || !HAND.on || handLv <= 5) camFly = false; else if (p.hook || p.guide || p.draft) camFly = true;
+  const supCam = !!(p.sup || p.supNet), topPad = supCam || camFly ? C.superCamTop + HUD_TOP : 40; // kancadan rüzgâra uçuşta da çizim HUD'un altında kalır
   const head = p.y - p.h - topPad;
   if (head < ty) ty = head;
   // düşerken aşağı da takip et — ama boşluğun dibine (ölüm çizgisine) kadar
@@ -10490,7 +11287,7 @@ const PLAT_SPRING_GAIN = (() => {
    ÖDÜL küçük çizilir, aynı anda en fazla 2 grup. Metinler, sıklıklar, puan / akış hesapları değişmedi. */
 const MSG_KRITIK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SÜPER UÇUŞ|SWING CHASM|CEILING HOOK|SUPER FLIGHT)/; // + kovalamaca afişi (zoneBanner cls ile)
 const MSG_ODUL = /^(\+\d|İLK TAMAMLAMA|HIZ BONUSU|AKIŞ x\d+ BİTTİ|ŞOK DALGASI|ALTIN ÇİP|FIRST CLEAR|SPEED BONUS|FLOW x\d+ OVER|SHOCKWAVE|GOLD CHIP)/;
-const MSG_FLEETING = /^(İLERİ!|AKIŞ KIRILDI|AKIŞ -1 KADEME|SÜPER HAZIR|OTO ATEŞ|AUTO-JUMP|PLATFORM \d+!|HIZ \+\d+%|GO!|FLOW BROKEN|FLOW -1 TIER|SUPER READY|AUTO FIRE|SPEED \+\d+%)/;
+const MSG_FLEETING = /^(\d+ {2}• {2}|İLERİ!|AKIŞ KIRILDI|AKIŞ -1 KADEME|SÜPER HAZIR|OTO ATEŞ|AUTO-JUMP|PLATFORM \d+!|HIZ \+\d+%|GO!|FLOW BROKEN|FLOW -1 TIER|SUPER READY|AUTO FIRE|SPEED \+\d+%)/; // baştaki kalıp: bölüm adı ("6  •  DUVARDAN DUVARA"); uyarı gelirse çekilir, geri dönmez
 const MSG_HOOK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SWING CHASM|CEILING HOOK)/, hookHintN = new Map(); // TK-07: oturum boyu sayaç
 const MSG_DEDUP = 3, MSG_WAIT = 2, MSG_WAIT_KEEP = 4, MSG_GROUP_DT = 0.05;
 const msgQ = [];
@@ -12257,7 +13054,7 @@ function paint(g,b){
 }
 const paintScene=function(){
  const f=Math.max(0,pathPos(cam.x+VW*.5)), b=runLook; // biyom koşu boyunca sabit
- const approach=stageRun()?clamp((f-C.goalFloor+4)/3,0,1):0;
+ const approach=stageRun()&&bossLevel()?clamp((f-C.goalFloor+4)/3,0,1):0;
  for(const k of cache.keys())if(Math.floor(k/3)!==b)cache.delete(k);
  ctx.save();ctx.imageSmoothingEnabled=false;paint(ctx,b);
  if(approach)arenaBackdrop(ctx,nxChapter(),approach*approach*(3-2*approach)); // yalnız bossun kendi dekoru belirir
@@ -13496,7 +14293,7 @@ function drawHUD() {
   if(!(HUDK>1&&nRun.arena&&nRun.fighting&&!nRun.done)){ // telefonda boss dövüşü: yerini boss can paneli alır (drawDuel)
   pixPanel(px, py, pw, ph, NEON.cyan);
   const leftW = ptext(daily ? (SR_EN?'DAILY ':'GÜNLÜK ')+p.lastFloor : endless ? `PLATFORM ${String(p.lastFloor).padStart(3, '0')}` : `PLATFORM ${String(p.lastFloor).padStart(2, '0')}/${C.goalFloor}`, px + 9, py + 9, { color: UIX.PAL.ice[1] });
-  const rightTxt = tutorialOn ? (SR_EN?'TUTORIAL':"EĞİTİM") : nRun.fighting ? "BOSS" : nRun.done ? (SR_EN?'VICTORY':"ZAFER") : endless ? (SR_EN?`BEST ${Math.max(rec, p.highest)}`:`REKOR ${Math.max(rec, p.highest)}`) : bossName();
+  const rightTxt = tutorialOn ? (SR_EN?'TUTORIAL':"EĞİTİM") : nRun.fighting ? "BOSS" : nRun.done ? (SR_EN?'VICTORY':"ZAFER") : endless ? (SR_EN?`BEST ${Math.max(rec, p.highest)}`:`REKOR ${Math.max(rec, p.highest)}`) : bossLevel() ? bossName() : HAND_NAMES[stageLevel - 1];
   if (HUDK === 1 || ptWidth(upTR(rightTxt)) <= pw - 24 - leftW) // TK-17: dar panelde sığmayan sağ yazı (uzun boss adı) gizlenir
     ptext(rightTxt, px + pw - 9, py + 9, { color: endless && p.highest > rec && rec > 0 ? NEON.yel : '#d9ceff', align: 'right' });
   const bx = px + 9, by = py + 18, bw = pw - 28, bh = 9;
@@ -14189,10 +14986,10 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['ITEMS', `<i>◆ Data Shard:</i> a permanent currency you spend in the Hangar; their lines show the ideal jump arc and risky routes. In endless mode, after platform ${ECON.shardFrom} each shard is worth ${ECON.shardFrom} / platform (at least ${fmtMult(ECON.shardMin)}; the multiplier is shown next to the counter, e.g. ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))} at platform ${ECON.shardFrom * 2}). <i>♥ Health:</i> +1 health; if you are full it gives an extra one (2 extra at most, gold heart). <i>Cyber Shield:</i> absorbs one hit without breaking your combo. <i>Overcharge Orb:</i> adds +2 to your combo counter.`],
   ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
   ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
-  ['BOSS FIGHTS', 'Beat the boss on the last platform to unlock the next level. The order is <i>Rat King, Main Furnace, Overseer, Storm Dragon</i> and <i>Hollow Crown</i>. If you die to a boss, you continue from the boss gate.'],
+  ['BOSS FIGHTS', 'A boss waits at the end of every fifth level: <i>5 Rat King</i>, <i>10 Main Furnace</i>, <i>15 Overseer</i>, <i>20 Storm Dragon</i> and <i>25 Hollow Crown</i>. Beat it on the last platform to unlock the next level. The other levels end at the finish platform. If you die to a boss, you continue from the boss gate.'],
   ['BOSS: ARMOR', 'A boss wears <i>armor</i> (the steel bar). While it holds, bullets do no damage and other hits do 1. Fire and slam shockwaves remove 1 armor, dash and sweep 2, stomp and a reflected bullet 3, <i>parry</i> 6, SUPER all of it. When it breaks the boss is <i>BROKEN</i> for 2.8 seconds, your ammo refills and hits count in full: fire 1, dash or sweep 2, stomp 3, SUPER 5.'],
   ['BOSS: PATTERNS', '<i>Yellow</i> warns, a <i>red edge</i> hurts, <i>cyan</i> can be answered: dash into a charging boss right before contact to parry it, dash into cyan shots to send them back. The white line on the health bar is the next phase: new attacks arrive and a heart drops on the middle platform.'],
-  ['LEVELS', 'There are five levels, each with its own idea and boss: <i>1 Hook</i> (Lower Streets) • <i>2 Elevators and breaking floors</i> (Industrial Line) • <i>3 Lasers and speed</i> (Laser Security Grid) • <i>4 Wind</i> (Sky Bridges: you fall slowly inside an updraft, so glide across) • <i>5 Everything together</i> (Citadel). Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
+  ['LEVELS', 'There are 25 levels in five groups of five, and each group ends with a boss. <i>1–5</i> teach the basics: hook, elevators and breaking floors, lasers and speed, wind (you fall slowly inside an updraft, so glide across). <i>6–10 Industrial Line</i>: wall jumps, step flow, hook chains, enemy packs. <i>11–15 Laser Security Grid</i>: laser shafts, running without brakes, moving hooks. <i>16–20 Sky Bridges</i>: flinging from hook into wind, flying swarms, climbing hook chains. <i>21–25 Citadel</i>: crumbling towers, unbroken flow, the hunt. Enemies react faster in every new level. Pick a level with SELECT LEVEL in the menu. Stepping on a platform with a CHECKPOINT sign saves your progress and you continue from there when you die; you keep your chips, but the clock keeps running. Each level hides 3 Gold Chips.'],
   ['SPEED GATES', '<i>Speed gate</i> (in the air, right after a checkpoint): pass through it with an x3+ combo → the combo timer refills, +10 shards, your shield is renewed, +250 points.'],
   ['DAILY RUN', 'The same course for everyone, every day (generated from a seed). It follows endless rules and keeps its own daily best. Your first run of the day pays 1 shard per 4 platforms (up to 60).'],
   ['VERTICAL SECTIONS', 'In some sectors the course stops running sideways. The <i>climbing shaft</i> comes in two kinds. In the wide shaft, zigzag steps are too high for a single jump: jump, then DOUBLE JUMP at the top (here the double jump has full power whatever your speed). The narrow shaft, with gold-notched walls, has no steps: lean on a wall and press JUMP to bounce to the other one (you slide slowly while leaning). Leave at the top right. The <i>well</i>: its floors only break with STOMP; smash your way down and leave at the bottom right. In these sections the camera is fixed, the wall stops and your combo does not break.'],
@@ -14220,13 +15017,13 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['OBJELER', `<i>◆ Veri Parçacığı:</i> kalıcı para birimi, Hangar'da harcanır; dizilimleri ideal atlayış yayını ve riskli rotaları gösterir. Sonsuz modda ${ECON.shardFrom}. platformdan sonra her parçacık ${ECON.shardFrom} / platform değerinde sayılır (en az ${fmtMult(ECON.shardMin)}; çarpan sayacın yanında görünür, ör. ${ECON.shardFrom * 2}. platformda ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))}). <i>♥ Can:</i> +1 can; canın doluysa fazladan can hakkı verir (en fazla 2 fazladan, altın kalp). <i>Siber-Kalkan:</i> tek hasarı komboyu bozmadan emer. <i>Aşırı Şarj Küresi:</i> kombo sayacına +2 ekler.`],
   ['ÇİFT ZIPLAMA', `Havadayken zıplama komutuna ${isTouch ? '(havadayken ekranın sağına tekrar dokun)' : '(SPACE / ↑ / W / Z, gamepad A)'} bir kez daha bas → öne takla atarak ikinci kez zıpla. Kısa bas = alçak, basılı tut = yüksek. Havada bir hakkın var; yere inince ya da kancaya tutununca yenilenir. Dash'i keser, ters yöne basıyorsan havada yön çevirirsin. Sarkaç uçurumunun üstünde çalışmaz: orada kanca zorunlu. Süper SHIFT / E (dokunmatik: SÜPER düğmesi) ile açılır; SPACE yalnızca zıplar.`],
   ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Çekirdek Mıknatısı takılıyken her seviyesi için +15 parçacık gerekir. Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
-  ['BÖLÜM SONU SAVAŞLARI', 'Son platformda bossu yenerek sonraki bölümü aç. Sırayla <i>Fare Kral, Ana Fırın, Gözetmen, Fırtına Ejderhası</i> ve <i>Boş Taç</i> ile karşılaşırsın. Bossta ölürsen boss kapısından devam edersin.'],
+  ['BÖLÜM SONU SAVAŞLARI', 'Her beşinci bölümün sonunda bir boss bekler: <i>5 Fare Kral</i>, <i>10 Ana Fırın</i>, <i>15 Gözetmen</i>, <i>20 Fırtına Ejderhası</i> ve <i>25 Boş Taç</i>. Sonraki bölümü açmak için onu son platformda yen. Diğer bölümler bitiş platformunda tamamlanır. Bossta ölürsen boss kapısından devam edersin.'],
   ['BOSS: ZIRH', 'Bossun <i>zırhı</i> vardır (çelik renkli çubuk). Zırh dururken mermi cana işlemez, diğer vuruşlar 1 hasar verir. Ateş ve çakılma dalgası zırhtan 1, atılma ve süpürme 2, STOMP ve yansıtılan mermi 3, <i>karşılama</i> 6, SÜPER hepsini götürür. Zırh bitince boss 2,8 saniye <i>KIRILDI</i> durumuna düşer, cephanen dolar ve vuruşlar tam işler: ateş 1, atılma ve süpürme 2, STOMP 3, SÜPER 5.'],
   ['BOSS: SALDIRILAR', '<i>Sarı</i> uyarır, <i>kırmızı kenar</i> can yakar, <i>camgöbeği</i> karşılık verilebilir demektir: üstüne koşan bossa değmeden hemen önce atılırsan karşılarsın, camgöbeği mermiye atılırsan geri döner. Can çubuğundaki beyaz çizgi yeni fazdır: yeni saldırılar gelir, orta platforma bir can düşer.'],
   // TK-08: sektör tanımları ölçülen üretime göre (60 tohum × seviye 1–4): hareketli platform bölüm modunda neredeyse
   // hiç çıkmıyor; cam, piston ve rüzgâr boşluğu tohumların ancak %2–13'ünde. TK-10: Lazer Güvenlik Ağı'nda lazer
   // tohumların %88–100'ünde (seviye başına 1,6–3,1). TK-11: Yüksek İrtifa'nın her sektöründe iki akımlı rüzgâr köprüsü.
-  ['BÖLÜMLER', 'Beş bölüm var, her birinin kendi fikri ve bossu var: <i>1 Kanca</i> (Alt Sokaklar) • <i>2 Asansör ve kırılan zemin</i> (Sanayi Hattı) • <i>3 Lazer ve hız</i> (Lazer Güvenlik Ağı) • <i>4 Rüzgâr</i> (Yüksek İrtifa Köprüleri: hava akımında yavaş düşersin, süzülerek geç) • <i>5 Hepsi bir arada</i> (Hisar). KONTROL tabelalı platforma basınca kaydedilir, ölünce oradan devam edersin; çiplerin korunur, süre işlemeye devam eder. Her bölümde 3 Altın Çip saklı.'],
+  ['BÖLÜMLER', 'Beşerli beş grupta 25 bölüm var, her grup bir bossla biter. <i>1–5</i> temelleri öğretir: kanca, asansör ve kırılan zemin, lazer ve hız, rüzgâr (hava akımında yavaş düşersin, süzülerek geç). <i>6–10 Sanayi Hattı</i>: duvar zıplaması, basamak akışı, kanca zinciri, düşman sürüsü. <i>11–15 Lazer Güvenlik Ağı</i>: lazerli baca, frensiz koşu, kayan kancalar. <i>16–20 Yüksek İrtifa Köprüleri</i>: kancadan rüzgâra fırlayış, uçan sürü, yükselen kanca zinciri. <i>21–25 Hisar</i>: kırılan kuleler, kesintisiz akış, av. Düşmanlar her yeni bölümde daha çabuk tepki verir. Bölümü menüdeki BÖLÜM SEÇ düğmesinden seç. KONTROL tabelalı platforma basınca kaydedilir, ölünce oradan devam edersin; çiplerin korunur, süre işlemeye devam eder. Her bölümde 3 Altın Çip saklı.'],
   ['HIZ KAPILARI', '<i>Hız kapısı</i> (kontrol noktasının hemen ardında, havada): x3+ komboyla içinden geç → kombo süresi dolar, +10 parçacık, kalkan yenilenir, +250 puan.'],
   ['GÜNLÜK PARKUR', 'Her gün herkes için aynı parkur (tohumlu üretim). Sonsuz kurallarıyla oynanır, günün rekoru ayrı tutulur. Günün ilk turu 4 platformda 1 parçacık ödül verir (en çok 60).'],
   ['DİKEY BÖLÜMLER', 'Bazı sektörlerde parkur yatay akışı bırakır. <i>Tırmanış bacası</i> iki türlüdür: geniş bacada sağ-sol zikzak basamaklar tek zıplamayla ulaşılamayacak kadar yüksektir: zıpla, tepede ÇİFT ZIPLA (bu bacada çift zıplama hızdan bağımsız tam güçtür); dar, altın çentikli duvarlı bacada basamak yoktur, duvara yaslan ve ZIPLA ile karşı duvara sekerek yüksel (duvara yaslanınca yavaş kayarsın). Üstten sağa çık. <i>Kuyu</i>: zeminler yalnızca STOMP ile kırılır, delerek aşağı in, dipten sağa çık. Bu bölümlerde kamera sabitlenir, duvar akışı durur ve kombon kırılmaz.'],
@@ -14398,15 +15195,16 @@ tapBtn($('tutBtn'), () => startGame('tutorial')); // V37
 refreshMenuV10();
 tapBtn(ui.hangarBack, closePanel);
 tapBtn(ui.guideBack, closePanel);
-tapBtn(ui.levelBtn, cycleLevel);
+tapBtn(ui.levelBtn, openLevels);
+tapBtn($('lvBack'), closePanel); tapBtn($('lvPlay'), () => startStage());
 document.querySelectorAll('[data-char]').forEach((b) => tapBtn(b, () => setChar(+b.dataset.char))); // V45: karakter seçimi
 refreshCharUi();
-// Bölüm modu seviye seçimi: açılan seviyeler arasında döner
+// Bölüm modu: menüdeki özet satırı ve 5 × 5 seçme ızgarası
 function refreshLevelUi() {
   const mx = maxLevel(), lv = clamp((save.lvSel | 0) || 1, 1, mx);
   $('lv').textContent=lv;
   ui.stageMini.textContent = stageGoal(lv)+(SR_EN?' PLATFORMS':' PLATFORM');
-  $('stageBoss').textContent='BOSS  •  '+bossName(lv);
+  $('stageBoss').textContent = bossLevel(lv) ? 'BOSS  •  ' + bossName(lv) : HAND_NAMES[lv - 1];
   ui.levelRow.classList.toggle('hidden', mx <= 1);
   ui.levelBtn.textContent = (SR_EN?`SELECT LEVEL: ${lv} / ${mx}`:`BÖLÜM SEÇ: ${lv} / ${mx}`);
   // TK-09: seçili seviyenin rekoru; yoksa eski (seviyesiz) rekor küçük satırda
@@ -14417,10 +15215,37 @@ function refreshLevelUi() {
     if (g) { g.clearRect(0, 0, 35, 9); for (let i = 0; i < 3; i++) drawBadgeIcon(g, i * 13, 0, BADGES[i].key, !!(m & BADGES[i].bit), 1); } }
   $('stageBtn').title = has ? (SR_EN?`LEVEL ${lv}: PLATFORM ${L.floor}${L.score ? ' • ' + L.score : ''}${L.time ? ' • ' + fmtTime(L.time) : ''}`:`BÖLÜM ${lv}: PLATFORM ${L.floor}${L.score ? ' • ' + L.score : ''}${L.time ? ' • ' + fmtTime(L.time) : ''}`) : '';
 }
-function cycleLevel() {
-  const mx = maxLevel();
-  save.lvSel = (clamp((save.lvSel | 0) || 1, 1, mx) % mx) + 1;
-  persist(); refreshLevelUi(); Sfx.click();
+const lvCells = [];
+function openLevels() {
+  if (maxLevel() <= 1) return;
+  if (!lvCells.length) {
+    $('lvTitle').textContent = (SR_EN?'SELECT LEVEL':'BÖLÜM SEÇ'); $('lvPlay').textContent = (SR_EN?'PLAY':'OYNA'); $('lvBack').textContent = (SR_EN?'BACK':'GERİ');
+    for (let n = 1; n <= LAST_LEVEL; n++) {
+      const b = document.createElement('button'), t = document.createElement('b'), a = document.createElement('small'), c = document.createElement('canvas');
+      b.type = 'button'; t.textContent = n; a.textContent = bossLevel(n) ? 'BOSS' : HAND_NAMES[n - 1]; c.width = 35; c.height = 9;
+      b.append(t, a, c); b.classList.toggle('boss', bossLevel(n)); tapBtn(b, () => { if (((save.lvSel | 0) || 1) === n) startStage(); else pickLevel(n); });
+      $('lvGrid').append(b); lvCells.push(b);
+    }
+  }
+  showOnly(ui.level); drawLevels(); Sfx.click();
+}
+function drawLevels() {
+  const mx = maxLevel(), lv = clamp((save.lvSel | 0) || 1, 1, mx);
+  lvCells.forEach((b, i) => {
+    const n = i + 1, m = save.badges[n] | 0, g = b.lastChild.getContext('2d');
+    b.disabled = n > mx; b.classList.toggle('on', n === lv); b.setAttribute('aria-pressed', n === lv);
+    b.setAttribute('aria-label', (SR_EN?`Level ${n}: `:`Bölüm ${n}: `) + HAND_NAMES[i] + (bossLevel(n) ? ', boss ' + bossName(n) : '') + (n > mx ? (SR_EN?', locked':', kilitli') : ''));
+    b.lastChild.style.display = n > mx ? 'none' : '';
+    g.clearRect(0, 0, 35, 9); for (let k = 0; k < 3; k++) drawBadgeIcon(g, k * 13, 0, BADGES[k].key, !!(m & BADGES[k].bit), 1);
+  });
+  const L = best.levels[lv], bs = Math.ceil(lv / 5) * 5, I = $('lvInfo'), t = document.createElement('b');
+  t.textContent = `${lv}. ${HAND_NAMES[lv - 1]}`;
+  I.replaceChildren(t, `  •  ${stageGoal(lv)} PLATFORM${SR_EN ? 'S' : ''}` + (L && L.time ? (SR_EN?'  •  BEST ':'  •  EN İYİ ') + fmtTime(L.time) : ''), document.createElement('br'),
+    bossLevel(lv) ? 'BOSS: ' + bossName(lv) : (SR_EN?`REGION BOSS: ${bossName(bs)} (LEVEL ${bs})`:`BÖLGE BOSSU: ${bossName(bs)} (BÖLÜM ${bs})`));
+}
+function pickLevel(n) {
+  if (n < 1 || n > maxLevel()) return;
+  save.lvSel = n; persist(); refreshLevelUi(); drawLevels(); Sfx.click();
 }
 
 // TEKNİKLER kartı ikonları (atlastaki sprite'lardan, 28x28)
