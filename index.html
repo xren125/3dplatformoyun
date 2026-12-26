@@ -647,6 +647,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #nv #nxGrid canvas{max-width:140px;margin:auto}
 #nv #nxGrid b{color:#57E4FF;font-size:clamp(17px,1.25em,20px)}
 #nv #nxGrid small{margin-top:.35em}
+
+/* KOSTÜM SATIN ALMA ONAYI: sade, tek kart; hangarın renkleri */
+#buyAsk{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(13,8,34,.72);touch-action:none}
+#buyAsk.hidden{display:none}
+#buyBox{width:min(300px,86%);box-sizing:border-box;padding:16px;background:#24123f;border:2px solid #9988d3;color:#faf5ff;text-align:center;outline:0}
+#buyBox .bt{display:flex;align-items:center;justify-content:center;gap:10px}
+#buyBox canvas{position:static;width:34px;height:34px;image-rendering:pixelated}
+#buyBox b{font:700 18px/1.15 var(--head);letter-spacing:.03em}
+#buyBox p{margin:10px 0 0;font:17px/1.25 var(--mono);color:#faf5ff}
+#buyBox p i{font-style:normal;color:#ffd166}
+#buyBox small{display:block;margin-top:2px;font:15px/1.25 var(--mono);color:#b9acd8}
+#buyBox .br{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#buyBox button{min-height:44px;font:16px/1 var(--mono);letter-spacing:.04em;cursor:pointer;background:transparent;color:#faf5ff;border:2px solid #9988d3}
+#buyBox #buyYes{background:#ffd166;color:#291537;border-color:#ffd166}
+#buyBox button:active{transform:translateY(1px)}
 </style><div hidden id="nv" role="dialog" aria-label="Robot arşivi"><section id="nvPanel"></section></div>
 
 <style>body{background:#09081a}
@@ -1007,6 +1022,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="hlist" id="modList"></div>
     <button class="btn ghost" id="hangarBack">GERİ</button>
   </div>
+
+  <div class="hidden" id="buyAsk"><div id="buyBox" role="dialog" aria-modal="true" aria-labelledby="buyName" aria-describedby="buyText" tabindex="-1">
+    <div class="bt"><canvas id="buyIco" width="34" height="34"></canvas><b id="buyName"></b></div>
+    <p id="buyText"></p><small id="buyLeft"></small>
+    <div class="br"><button id="buyNo"></button><button id="buyYes"></button></div>
+  </div></div>
 
   <div class="overlay hidden" id="levelScreen">
     <div class="title small" id="lvTitle"></div>
@@ -7585,6 +7606,7 @@ function resetGame() { nxReset();
 }
 
 function showOnly(el) {
+  closeBuy();
   for (const o of [ui.start, ui.over, ui.win, ui.pause, ui.hangar, ui.guide, ui.level, $('firstScreen')]) o.classList.toggle('hidden', o !== el);
   menuPanel = el === ui.hangar ? 'hangar' : el === ui.guide ? 'guide' : el === ui.level ? 'level' : el === $('firstScreen') ? 'first' : '';
   ui.hudBtns.classList.toggle('hidden', !(el === null));
@@ -15242,12 +15264,46 @@ ui.themeGrid.addEventListener('pointerdown', (e) => {
     if (!c) return;
     if (!chromaOwned(gk, k)) { // V48: kroma satın alma
       if (save.shards < c.cost) { Sfx.deny(); return; }
-      save.shards -= c.cost; save.owned[CHROMA_ID[gk][k]] = true; Sfx.buy();
-    } else Sfx.click();
-    if (lila) { save.lskin = k; setChar(1); } else setChar(star ? 5 : 4, k);
-    renderHangar(); return;
+      askBuy(c, gk, k, ce.querySelector('canvas')); return; // tek dokunuşla satın alınmaz: önce onay
+    }
+    Sfx.click(); wearChroma(gk, k); return;
   }
 });
+function wearChroma(gk, k) {
+  if (gk === 'lila') { save.lskin = k; setChar(1); } else setChar(gk === 'star' ? 5 : 4, k);
+  renderHangar();
+}
+/* Kostüm satın alma onayı. Dışına dokunmak, VAZGEÇ ve ESC kapatır; ENTER satın alır.
+   Açıldıktan sonraki ilk 0,35 sn dokunuş sayılmaz: karta çift dokunmak düğmeye basmış olmaz. */
+var buyReq = null, buyAt = 0; // var: showOnly açılışta bu satırdan önce de çağrılır
+function askBuy(c, gk, k, ico) {
+  buyReq = { c, gk, k }; buyAt = performance.now();
+  $('buyName').textContent = c.name;
+  $('buyText').innerHTML = SR_EN ? `Buy for <i>◆ ${fmtShard(c.cost)}</i>?` : `<i>◆ ${fmtShard(c.cost)}</i> karşılığında alınsın mı?`;
+  $('buyLeft').textContent = (SR_EN ? 'Left after: ◆ ' : 'Sana kalacak: ◆ ') + fmtShard(save.shards - c.cost);
+  $('buyNo').textContent = SR_EN ? 'CANCEL' : 'VAZGEÇ'; $('buyYes').textContent = SR_EN ? 'BUY' : 'SATIN AL';
+  const g = $('buyIco').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 34, 34); if (ico) g.drawImage(ico, 0, 0);
+  $('buyAsk').classList.remove('hidden'); try { $('buyBox').focus({ preventScroll: true }); } catch (e) {}
+  Sfx.click();
+}
+function closeBuy() { buyReq = null; $('buyAsk').classList.add('hidden'); }
+function confirmBuy() {
+  const q = buyReq; if (!q) return; closeBuy();
+  if (chromaOwned(q.gk, q.k)) return;
+  if (save.shards < q.c.cost) { Sfx.deny(); return; }
+  save.shards -= q.c.cost; save.owned[CHROMA_ID[q.gk][q.k]] = true; Sfx.buy();
+  wearChroma(q.gk, q.k);
+}
+const buyReady = () => performance.now() - buyAt > 350;
+tapBtn($('buyYes'), () => { if (buyReady()) confirmBuy(); });
+tapBtn($('buyNo'), () => { if (buyReady()) { closeBuy(); Sfx.click(); } });
+$('buyAsk').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.target === $('buyAsk') && buyReady()) { closeBuy(); Sfx.click(); } });
+window.addEventListener('keydown', (e) => { // pencere açıkken tuşlar oyuna / menüye gitmez
+  if (!buyReq || e.key === 'Tab') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat || !buyReady()) return;
+  if (e.key === 'Escape') { closeBuy(); Sfx.click(); } else if (e.key === 'Enter') { if (document.activeElement === $('buyNo')) { closeBuy(); Sfx.click(); } else confirmBuy(); }
+}, true);
 ui.modList.addEventListener('pointerdown', (e) => {
   const el = e.target && e.target.closest ? e.target.closest('[data-mod]') : null; if (!el) return;
   e.preventDefault(); Sfx.init();
