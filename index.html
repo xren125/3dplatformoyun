@@ -11084,6 +11084,14 @@ function collect(k) {
   }
 }
 
+/* TOPLAMA ALANI: hasar kutusundan (p.w × p.h = 26 × 34) ayrıdır ve ekranda GÖRÜNEN gövdeyi izler (ölçüm: bütün karakterler
+   ≈58 px boy, ortadan ±22-28 px en). Eskiden hasar kutusu kullanılıyordu: baş ve gövde eşyanın içinden geçse de toplanmıyordu.
+   Herkes için aynıdır (karakter seçimi üstünlük vermez); hasar, düşman ve iniş hesapları değişmez. */
+const GRAB = { half: 22, top: 58, r: { shard: 8, core: 11, chip: 13 }, rDef: 11 }; // r: eşyanın görünen yarıçapı
+function touchesPickup(k, big = 0) {
+  const r = (GRAB.r[k.type] || GRAB.rDef) + big, up = p.y - k.y; // up: eşyanın ayaktan yüksekliği
+  return Math.abs(p.x - k.x) < GRAB.half + r && up < GRAB.top + r && up > -(r + 3);
+}
 // Oyuncu adımından SONRA: lazer sütunları ve toplanabilirler
 function updateExtras(dt) {
   if (combo.count === 0) { p.superTier = 0; supChain = 0; } // V48: kombo zinciri koptu → süper maliyeti normale döner
@@ -11115,8 +11123,7 @@ function updateExtras(dt) {
       const sp = Math.min(d / dt, 300 + k.pull * 1400);
       k.x += dx / d * sp * dt; k.y += dy / d * sp * dt;
     }
-    const r = (k.type === 'shard' ? 10 : k.type === 'core' ? CORE.r : 14) + big;
-    if (Math.abs(pcx - k.x) < p.w * 0.5 + r && Math.abs(pcy - k.y) < p.h * 0.5 + r) { collect(k); pickups.splice(i, 1); }
+    if (touchesPickup(k, big)) { collect(k); pickups.splice(i, 1); }
   }
 }
 // Tur sonu: bakiyeyi kaydet, ekrana yaz
