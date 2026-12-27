@@ -3333,7 +3333,7 @@ function bxShots(dt){
 }
 /* ---------- Saldırılar: her biri bir üreteç; yield = bekleme süresi ---------- */
 function bxSay(k,tr,en,tr2,en2,pry=0){const b=BX;b.lab=bxT(tr,en);b.msg={t:bxT(tr2,en2),pry};
- const cal=BX_OWN[k]!==b.n;popText((cal?bxT('ÇALINTI: ','STOLEN: '):'')+b.lab,{world:true,x:clamp(b.e.x,cam.x+70,cam.x+VW-190),y:b.ry<-72?b.e.y+60:b.e.y-94,vy:b.ry<-72?10:-14,size:11,life:1,color:pry?'#7cf3ff':'#ffd98a'})}
+ const cal=BX_OWN[k]!==b.n;popText((cal?bxT('ÇALINTI: ','STOLEN: '):'')+b.lab,{world:true,x:clamp(b.e.x,cam.x+70,cam.x+VW-190),y:b.ry<-72?b.e.y+60:b.e.y-94,vy:b.ry<-72?10:-14,size:11,life:1,rank:2,color:pry?'#7cf3ff':'#ffd98a'})}
 function* bxTell(T,pry=false){const b=BX;b.tell=b.tellD=bxW(T);b.tellPry=pry;Sfx.bxTell(pry);b.sx=.86;b.sy=1.16;yield b.tellD}
 function* bxSide(T=.75){const x=bxPx()<BX_MID?430:50;if(Math.abs(BX.px-x)>30)yield bxMoveTo(x,BX.py,bxW(T))} // oyuncunun karşı ucuna geç
 function* bxTeleport(x,y){const b=BX;for(let i=0;i<10;i++)spark(b.e.x,b.e.y,rand(-200,200),rand(-200,200),'#ff91e2');b.alpha=.25;b.inv=Math.max(b.inv,.2);yield .12;
@@ -6664,7 +6664,7 @@ function drawTutHud() {
   if (!tutorialOn || (state !== 'play' && state !== 'paused')) return;
   const l = TUT.lessons[TUT.cur]; if (!l) return;
   const words = (l.done && l.doneText ? l.doneText : l.text).split(' '), lines = []; let cur = '';
-  const lane = HUDK > 1 ? VW - 240 : VW - 20, maxCh = HUDK > 1 ? Math.floor((lane - 24) / 6) : 74; // TK-17: küçük ekranda sütunların arası
+  const x0 = 154, x1 = VW - rightWidth - 10, lane = HUDK > 1 ? VW - 240 : Math.min(468, x1 - x0), maxCh = Math.floor((lane - 24) / 6); // TK-17 / G-07: kutu iki gösterge sütununun arasında
   for (const w of words) { if ((cur + ' ' + w).trim().length > maxCh) { lines.push(cur.trim()); cur = w; } else cur += ' ' + w; }
   if (cur.trim()) lines.push(cur.trim());
   let status = '';
@@ -6673,7 +6673,7 @@ function drawTutHud() {
   else if (l.title === (SR_EN?'SLOWING DOWN':'YAVAŞLAMA')) status = (SR_EN?`SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`HIZ +${Math.round((flowFx.spd - 1) * 100)}%`);
   if (l.done && l.demo) status = (SR_EN?`FLOW x${combo.count + 1}   SPEED +${Math.round((flowFx.spd - 1) * 100)}%`:`AKIŞ x${combo.count + 1}   HIZ +${Math.round((flowFx.spd - 1) * 100)}%`);
   const n = lines.length + (status ? 1 : 0), w = Math.min(lane, Math.max(...lines.map((q) => q.length), status.length, 30) * 6 + 24), h = 8 + n * 11;
-  const x = R((VW - w) / 2), y = R(52 + HUD_TOP);
+  const x = HUDK > 1 ? R((VW - w) / 2) : R(clamp((VW - w) / 2, x0, x1 - w)), y = R(52 + HUD_TOP);
   ctx.fillStyle = 'rgba(12,14,22,.9)'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = l.done ? '#4ade80' : NEON.cyan; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 2, h);
   const nLes = TUT.lessons.length;
@@ -7789,6 +7789,7 @@ function overStep(dt) {
 
 function winGame() {
   if(nRun.arena&&!nRun.done)return;
+  texts.length = 0; msgReset(); // G-07: bitişte yalnız sonuç yazıları
   endCombo(false);
   state = 'win'; winTimer = 2.4; overLock = 2.5;
   p.dance = { t: 0, beat: -1 }; p.vx = 0; p.vy = 0; p.rot = 0; p.face = 1; p.dash = null; p.kick = null; p.stomp = null; p.aimT = 0; p.muzzle = 0; p.invuln = 0; p.stun = 0; // V23: zafer dansı
@@ -8894,7 +8895,7 @@ function updateFlowFx(dt) {
   C.groundAccel = BASE_ACCEL * (1 + bo * 1.5);
   // kontrol: hız arttıkça fren / dönüş gücü daha da fazla artar (yön tuşunu bırakınca ya da ters basınca hızla durabilirsin)
   C.airDrag = BASE_AIR_DRAG * (1 + bo * 2.5); C.airTurnAccel = BASE_AIR_TURN * (1 + bo * 2); C.groundTurnAccel = BASE_GND_TURN * (1 + bo * 2); C.groundFriction = BASE_FRICTION * (1 + bo * 2);
-  if (ti > flowFx.shownTier && state === 'play') popText((SR_EN?`SPEED +${Math.round(FLOW_SPD[ti] * 100)}% • ENEMIES GET TOUGHER`:`HIZ +${Math.round(FLOW_SPD[ti] * 100)}% • DÜŞMANLAR SERTLEŞİYOR`), { size: 12, color: '#F43F5E', y: VH * 0.3 + 30, life: 1.2 });
+  if (ti > flowFx.shownTier && state === 'play' && spdHintN.n++ < 3) popText((SR_EN?`SPEED +${Math.round(FLOW_SPD[ti] * 100)}% • ENEMIES GET TOUGHER`:`HIZ +${Math.round(FLOW_SPD[ti] * 100)}% • DÜŞMANLAR SERTLEŞİYOR`), { size: 12, color: '#F43F5E', y: VH * 0.3 + 30, life: 1.2 });
   flowFx.shownTier = ti;
 }
 function resetFlowFx() { flowFx.spd = 1; flowFx.agg = 0; flowFx.shownTier = 0; C.maxSpeed = BASE_MAX_SPEED; C.groundAccel = BASE_ACCEL; C.airDrag = BASE_AIR_DRAG; C.airTurnAccel = BASE_AIR_TURN; C.groundTurnAccel = BASE_GND_TURN; C.groundFriction = BASE_FRICTION; }
@@ -8921,9 +8922,23 @@ function addFlow(n, label, floors) {
     }
     if (C.superEnabled) gainCore(FLOW.tierCore * tiers.length);
   }
-  popText(label ? (SR_EN?`FLOW +${n} ${label}`:`AKIŞ +${n} ${label}`) : 'x' + m, { world: true, x: p.x, y: p.y - p.h - 14, size: label ? 13 : 22, color: label ? '#FBBF24' : comboColor(m), life: 0.8, vy: -60 });
+  flowText(n, label, m);
   if (m >= C.hitstopComboMin && !label) { freeze(C.hitstop); addShake(2.5); }
   if (m >= C.comboShakeThreshold) addShake(Math.min(13, 2 + m * 0.6));
+}
+// G-07: ekranda tek AKIŞ satırı olur. Aynı hamlenin adı zaten yazıldıysa ("SÜPÜR! +200") AKIŞ satırı eklenmez; sayaç solda.
+function flowText(n, label, m) {
+  if (label) {
+    const L = upTR(label), same = (t) => time - t.born <= 0.06 && !t.flow && t.life > 0 && upTR(t.text).includes(L);
+    if (texts.some(same)) return;
+  }
+  let lab = label, k = n;
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const f = texts[i].flow; if (!f) continue;
+    if (label && f.label && (f.label === label || time - texts[i].born <= 0.06)) { k += f.n; if (f.label !== label && f.one > n) lab = f.label; }
+    texts.splice(i, 1);
+  }
+  popText(lab ? (SR_EN?`FLOW +${k} ${lab}`:`AKIŞ +${k} ${lab}`) : 'x' + m, { world: true, x: p.x, y: p.y - p.h - 14, size: lab ? 13 : 22, color: lab ? '#FBBF24' : comboColor(m), life: 0.8, vy: -60, flow: { n: k, one: n, label: lab } });
 }
 // kalkan emişi: AKIŞ bir kademe aşağı iner
 function dropFlowTier() {
@@ -11431,6 +11446,14 @@ const MSG_ODUL = /^(\+\d|İLK TAMAMLAMA|HIZ BONUSU|AKIŞ x\d+ BİTTİ|ŞOK DALGA
 const MSG_FLEETING = /^(\d+ {2}• {2}|İLERİ!|AKIŞ KIRILDI|AKIŞ -1 KADEME|SÜPER HAZIR|OTO ATEŞ|AUTO-JUMP|PLATFORM \d+!|HIZ \+\d+%|GO!|FLOW BROKEN|FLOW -1 TIER|SUPER READY|AUTO FIRE|SPEED \+\d+%)/; // baştaki kalıp: bölüm adı ("6  •  DUVARDAN DUVARA"); uyarı gelirse çekilir, geri dönmez
 const MSG_HOOK = /^(SARKAÇ UÇURUMU|TAVAN KANCASI|SWING CHASM|CEILING HOOK)/, hookHintN = new Map(); // TK-07: oturum boyu sayaç
 const MSG_DEDUP = 3, MSG_WAIT = 2, MSG_WAIT_KEEP = 4, MSG_GROUP_DT = 0.05;
+/* ---------- G-07: oyun içindeki (o.world) yazıların düzeni ----------
+   Aynı anda en çok TXT_MAX yazı (merkez + ödül + dünya; bossta dünya 4). Fazlasında önemsiz ve eski olan söner.
+   Yazı, karakterin gövdesine, göstergelere ve başka yazıya binmez: en yakın boş yere kayar, yer yoksa söner.
+   Rütbe: 2 talimat ve can/kalkan · 1 hamle adı · 0 düz puan, xN ve AKIŞ satırı. */
+const TXT_MAX = 3, TXT_SHIFT = 64;
+const TXT_HINT = /^(STOMP İLE|BREAK IT|KANCA AT|THROW HOOK|ÖNCE YERE|TOUCH THE|HIZ YET|NOT FAST|OUCH|KALKAN EMDİ|SHIELD BLOCKED|\+1 CAN|\+1 HEA|FAZLADAN|EXTRA|SİBER|CYBER|SÜPER HAZIR|SUPER READY|KARŞILAMA|PARRY|AYNI HAMLE|REPEATS|ÇEŞİTLİLİK|VARIETY)/;
+const TXT_MINOR = /^(\+\d|x\d|MISS|SAVUŞTUR|DODGE|SÜPER \d|SUPER \d|ŞARJ!|CHARGED|CAM KIRILDI|GLASS|LAZER KIRILDI|LASER BROKEN|-0\.5)/;
+const spdHintN = { n: 0 }; // "HIZ +%N • DÜŞMANLAR SERTLEŞİYOR" oturumda ilk 3 kez; değer sol sayaçta hep yazılı
 const msgQ = [];
 let msgCur = null;
 const msgTick = []; // bu anda (≤0,05 sn) açılan gruplar: alt satır doğru başlığa bağlanır
@@ -11468,8 +11491,8 @@ function popText(text, o = {}) {
     text, x: o.x != null ? o.x : VW / 2, y: o.y != null ? o.y : VH * 0.32, vy: o.vy != null ? o.vy : -24,
     life: o.life || 1.2, max: o.life || 1.2, size: o.size || 32, color: o.color || '#fff', world: !!o.world, wobble: !!o.wobble,
   };
-  if (t.world) { texts.push(t); return; }
-  t.y0 = t.y;
+  if (t.world) { t.born = time; t.rank = o.rank != null ? o.rank : o.flow ? 0 : TXT_HINT.test(text) ? 2 : TXT_MINOR.test(text) ? 0 : 1; if (o.flow) t.flow = o.flow; texts.push(t); return; }
+  t.y0 = t.y; t.born = time;
   // Alt satır: aynı anda başlığın hemen altına gelen yazı başlığın grubuna katılır
   while (msgTick.length && time - msgTick[0].at > MSG_GROUP_DT) msgTick.shift();
   // aday: başlığı hemen üstte, sınıfı uyumlu (KRİTİK satır başka gruba katılmaz; ÖDÜL alt satırı OLAY başlığına katılabilir)
@@ -14228,7 +14251,7 @@ function drawSpeedLines() {
 // TK-06: metin ölçeği (ÖDÜL küçük) ve ekran kutusu
 function textSc(t) {
   let sc = t.cls === 'odul' ? (t.size >= 30 ? 2 : 1) : t.size >= 30 ? 3 : t.size >= 15 ? 2 : 1;
-  if (1 - t.life / t.max < 0.07 && sc < 4 && !nRun.fighting) sc += 1; // pop-in
+  if (1 - t.life / t.max < 0.07 && sc < 4 && !nRun.fighting && (!t.g || t.g.items[0] === t)) sc += 1; // pop-in (yalnız ilk satır: alt satırlar üst üste binmez)
   return sc;
 }
 function msgBox(g, off) {
@@ -14258,6 +14281,63 @@ function msgPlace(g, cands, avoid) {
   g.off = offs[g.slot] || 0; g.box = msgBox(g, g.off);
   return false;
 }
+const worldSc = (t) => (t.size >= 30 ? 3 : t.size >= 15 ? 2 : 1) + (1 - t.life / t.max < 0.07 && !nRun.fighting ? 1 : 0);
+const worldW = (t, sc) => ptWidth(upTR(t.text)) * sc / 2 + (t.size >= 15 ? 6 : 2);
+const worldX = (t) => { const w = worldW(t, t.size >= 30 ? 3 : t.size >= 15 ? 2 : 1); return clamp(t.x - cam.x + (t.dx || 0), w, VW - w); };
+let worldAt = 0;
+// G-07: dünya yazılarını seç (en çok TXT_MAX) ve boş yere koy
+function worldTexts(avoid, cols) {
+  const dt = clamp(time - worldAt, 0, 0.1); worldAt = time;
+  const W = texts.filter((t) => t.world); if (!W.length) return;
+  const px = p.x - R(cam.x), by = p.y - R(cam.y), body = { x0: px - 15, x1: px + 15, y0: by - Math.max(p.h, 56) - 4, y1: by };
+  const room = nRun.fighting ? 4 : Math.max(2, TXT_MAX - (msgCur ? msgCur.items.length : 0) - msgOdul.reduce((a, g) => a + g.items.length, 0));
+  const off = (t) => t.x - cam.x < -8 || t.x - cam.x > VW + 8; // ekrandan çıkan yazı kenara yapışmaz
+  const show = W.filter((t) => !t.gone && !off(t)).sort((a, b) => b.rank - a.rank || b.born - a.born).slice(0, room);
+  const put = [], solid = [...avoid, body]; { const tb = tipBox(); if (tb) solid.push(tb); }
+  if (nRun.fighting) solid.push({ x0: VW / 2 - 132 * HUDK, x1: VW / 2 + 132 * HUDK, y0: 0, y1: HUD_TOP + (HUDK > 1 ? 58 : 98) * HUDK }); // boss can paneli
+  const box = (t, dx, dy) => { const sc = worldSc(t), w = worldW(t, sc), x = clamp(t.x - cam.x + dx, w, VW - w), y = t.y - cam.y + dy; return { x0: x - w, x1: x + w, y0: y - 5 * sc - 2, y1: y + 5 * sc + 3 }; };
+  for (const t of W) {
+    if (t.vis == null) { t.vis = 1; t.dx = 0; t.dy = 0; t.isNew = true; }
+    if (!show.includes(t)) { t.gone = 'sinir'; t.vis = t.isNew ? 0 : Math.max(0, t.vis - dt * 9); t.isNew = false; continue; }
+    let ok = false;
+    if (t.isNew) for (const c of cols) { const b = box(t, 0, 0); if (boxHit(b, c) && t.x - cam.x > 0 && t.x - cam.x < VW) t.dx += c.x0 <= 0 ? c.x1 - b.x0 + 2 : c.x0 - b.x1 - 2; } // yeni yazı: gösterge sütununun yanına
+    const all = [...solid, ...cols, ...put], free = (dy, dx = t.dx) => { const b = box(t, dx, dy); return b.y1 < VH && !all.some((a) => boxHit(a, b)); };
+    const t0 = t.dy;
+    if (free(t0)) ok = true;
+    else {
+      const b0 = box(t, t.dx, 0), cand = [0];
+      for (const a of all) if (a.x0 < b0.x1 && a.x1 > b0.x0) cand.push(a.y0 - b0.y1 - 1, a.y1 - b0.y0 + 1);
+      cand.sort((m, n) => Math.abs(m - t0) - Math.abs(n - t0));
+      for (const d of cand) if (Math.abs(d) <= TXT_SHIFT && free(d)) { t.dy = d; ok = true; break; }
+      if (!ok && t.rank > 0) // yukarı-aşağı yer yoksa karakterin yanına
+        for (const e of [body.x0 - b0.x1 - 1, body.x1 - b0.x0 + 1].sort((m, n) => Math.abs(m) - Math.abs(n))) {
+          const d = Math.abs(e) <= 130 ? [t0, ...cand].find((d) => Math.abs(d) <= TXT_SHIFT && free(d, t.dx + e)) : null;
+          if (d != null) { t.dx += e; t.dy = d; ok = true; break; }
+        }
+    }
+    t.isNew = false;
+    if (ok || t.rank === 2) { t.vis = Math.min(1, t.vis + dt * 9); put.push(box(t, t.dx, t.dy)); }
+    else { t.vis = 0; t.gone = 'yer'; }
+  }
+}
+// G-07: bitiş yazıları HUD'un altında tek blok; blok karakterin başına değecekse boş yana kayar
+function winTexts() {
+  const L = texts.filter((t) => !t.world).sort((a, b) => b.size - a.size || a.y0 - b.y0);
+  if (!L.length) return;
+  const fresh = L.filter((t) => t.wy == null);
+  if (fresh.length) {
+    let y = R(52 + HUD_TOP + HUD_SHIFT), w = 0;
+    for (const t of L) { const sc = t.size >= 30 ? 3 : t.size >= 15 && t.cls !== 'odul' ? 2 : 1; t.wsc = sc; y += 5 * sc + 3; t.wy = y; y += 5 * sc + 4; w = Math.max(w, ptWidth(upTR(t.text)) * sc / 2 + 6); }
+    const b = headBand(), px = (b.x0 + b.x1) / 2, hit = y > b.y0 + 72 && Math.abs(px - VW / 2) < w + 18;
+    const x = hit ? (px < VW / 2 ? Math.min(px + 22 + w, VW - w - 4) : Math.max(px - 22 - w, w + 4)) : VW / 2;
+    for (const t of L) t.wx = R(x);
+  }
+  for (const t of L) {
+    const a = clamp(t.life / 0.3, 0, 1), sc = t.wsc, w = ptWidth(upTR(t.text)) * sc;
+    ctx.save(); ctx.globalAlpha = 0.84 * a; ctx.fillStyle = '#100b27'; ctx.fillRect(R(t.wx - w / 2) - 5, t.wy - 5 * sc - 2, w + 10, 10 * sc + 5); ctx.restore();
+    ptext(t.text, t.wx, t.wy, { sc, color: t.color, align: 'center', shadow: sc > 1, alpha: a });
+  }
+}
 function drawTexts() {
   const play = state === 'play', band = headBand();
   // Kesin yasak: oyuncunun başı, üstteki DOM HUD şeridi (platform çubuğu / skor), arena sayacı
@@ -14276,21 +14356,26 @@ function drawTexts() {
     avoid.push(msgCur.box);
     if (play) { if (!ok) msgStats.overlapFrames++; if (msgCur.slot) msgStats.shiftedFrames++; }
   }
+  if (state === 'win') { winTexts(); return; }
+  const cols = [{ x0: 0, x1: 154 * HUDK, y0: HUD_TOP, y1: HUD_TOP + 87 * HUDK }, { x0: VW - (rightWidth + 10) * HUDK, x1: VW, y0: HUD_TOP, y1: HUD_TOP + 131 * HUDK }];
+  if (combo.count > 0) cols.push({ x0: 0, x1: (HUDK > 1 ? 122 : 98) * HUDK, y0: HUD_TOP, y1: HUD_TOP + (HUDK > 1 ? 132 : 190) * HUDK }); // AKIŞ sayacı
   for (const g of msgOdul) {
-    const y = g.items[0].y;
-    msgPlace(g, [null, y + 18, y - 18, y + 36, y - 36, y + 54], avoid);
+    const y = g.items[0].y, far = [66, 92, VH * 0.72 - HUD_SHIFT, VH * 0.84 - HUD_SHIFT];
+    msgPlace(g, [null, y + 18, y - 18, y + 36, y - 36, y + 54, ...far], [...avoid, ...cols]);
     avoid.push(g.box);
   }
+  worldTexts(avoid.slice(1), cols);
   if (play) {
     let n = 0; const seen = [];
     for (const t of texts) if (t.g && t.cls !== 'odul' && !seen.includes(t.g)) { seen.push(t.g); n++; }
     msgStats.frames++; if (n > 1) msgStats.multiFrames++; if (n > msgStats.maxCenter) msgStats.maxCenter = n;
   }
   for (const t of texts) {
-    const sc = t.world ? (t.size >= 30 ? 3 : t.size >= 15 ? 2 : 1) + (1 - t.life / t.max < 0.07 && !nRun.fighting ? 1 : 0) : textSc(t);
-    const a = t.life < 0.3 ? t.life / 0.3 : 1;
-    const y = t.world ? t.y - cam.y : t.y + HUD_TOP + HUD_SHIFT + (t.g ? t.g.off : 0);
-    let x = t.world ? clamp(t.x - cam.x, 50, VW - 50) : t.x;
+    const sc = t.world ? worldSc(t) : textSc(t);
+    const a = (t.life < 0.3 ? t.life / 0.3 : 1) * (t.world ? t.vis : 1);
+    if (a <= 0.02) continue;
+    const y = t.world ? t.y - cam.y + t.dy : t.y + HUD_TOP + HUD_SHIFT + (t.g ? t.g.off : 0);
+    let x = t.world ? worldX(t) : t.x;
     if (t.wobble) x += R(Math.sin(time * 14) * 1.5);
     if(t.size>=15){
       const w=ptWidth(upTR(t.text))*sc;
