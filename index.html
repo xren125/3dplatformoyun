@@ -1935,7 +1935,7 @@ const MOD_LIST = [
   { id: 'charge', name: (SR_EN?'FAST CHARGE':'HIZLI ŞARJ'), cost: MOD_COST,
     desc: [(SR_EN?'Super Mode charges with 80 shards instead of 90':'Süper Mod 90 yerine 80 parçacıkla şarj olur'), (SR_EN?'Super Mode charges with 70 shards':'Süper Mod 70 parçacıkla şarj olur'), (SR_EN?'70 shards + 20% longer super flight':'70 parçacık + süper uçuş süresi +%20')] },
   { id: 'magnet', name: (SR_EN?'CORE MAGNET':'ÇEKİRDEK MIKNATISI'), cost: MOD_COST,
-    desc: [(SR_EN?'Pulls in nearby Data Shards (short range) • Super costs +15 shards':'Yakındaki Veri Parçacıklarını çeker (kısa menzil) • Süper +15 parçacık ister'), (SR_EN?'Medium magnet range • Super costs +30 shards':'Mıknatıs menzili orta • Süper +30 parçacık ister'), (SR_EN?'Wide magnet range • Super costs +45 shards':'Mıknatıs menzili geniş • Süper +45 parçacık ister')] },
+    desc: [(SR_EN?'Pulls in nearby Data Shards (short range)':'Yakındaki Veri Parçacıklarını çeker (kısa menzil)'), (SR_EN?'Medium magnet range':'Mıknatıs menzili orta'), (SR_EN?'Wide magnet range':'Mıknatıs menzili geniş')] },
 ];
 const theme = () => {
   if(save.char!==5)return THEME_LIST[0];
@@ -5432,22 +5432,22 @@ function hand2({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, GERGE
   // --- ÖĞRET (1-10): zemin kırılır, zemin yükselir; ikisinin de altı güvenli ---
   a = P(60, 210, -20); b = P(74, 180, -20); ARC(a, b);
   NET(b, 290); P(70, 130, -10, { kind: 'crumble' });                 // 3: kırılan, altı kapalı
-  P(74, 180, 0); a = P(80, 230, 0); SIGN(a, 180, (SR_EN?'WAIT, HOP ON':'BEKLE, BİN'));
+  b = P(74, 180, 0); a = P(80, 230, 0); ARC(b, a); SIGN(a, 180, (SR_EN?'WAIT, HOP ON':'BEKLE, BİN'));
   NET(a, 150, 40); b = PISTON(230);                                  // 6-7: piston, altı kapalı
-  P(74, 160, 40); a = P(70, 260, 24); FOE('walker', a, 0.7);
+  b = P(74, 160, 40); a = P(70, 260, 24); ARC(b, a); FOE('walker', a, 0.7);
   CP(80, 0);
   // --- DENE (11-20): aynı iki şey, bu kez altı boş ---
   P(80, 220, -10); PISTON(200, 2);                                   // 11-13
-  P(70, 124, 40, { kind: 'crumble' }); P(66, 124, -14, { kind: 'crumble' }); a = P(74, 230, -10); // 14-16: iki kırılan üst üste
+  P(70, 124, 40, { kind: 'crumble' }); b = P(66, 124, -14, { kind: 'crumble' }); a = P(74, 230, -10); ARC(b, a); // 14-16: iki kırılan üst üste
   CHIP(a); FOE('bot:3', a, 0.75);                                    // ALTIN ÇİP 1
-  MOVE(70, 130, 0, 36, 1.1); P(74, 170, 10);                         // 17-18: gezen platform
-  a = P(76, 240, 30); FOE('turret', a, 0.8);
+  MOVE(70, 130, 0, 36, 1.1); b = P(74, 170, 10);                     // 17-18: gezen platform
+  a = P(76, 240, 30); ARC(b, a); FOE('turret', a, 0.8);
   CP(80, 0);
   // --- DEĞİŞTİR (21-30): bu kez zemini SEN kırıyorsun ---
   P(80, 240, -20); WELL(5);                                          // 21-24: kuyu, aşağı çakılarak in
   a = P(80, 200, -20); item('heart', a.x + 120, a.y - 62);
-  P(70, 118, -26, { kind: 'crumble' }); P(64, 118, -26, { kind: 'crumble' }); P(64, 118, -26, { kind: 'crumble' }); // 26-28: durmadan koş
-  a = P(76, 320, 30); FOE('miner', a, 0.45);
+  b = P(70, 118, -26, { kind: 'crumble' }); ARC(a, b); P(64, 118, -26, { kind: 'crumble' }); b = P(64, 118, -26, { kind: 'crumble' }); // 26-28: durmadan koş
+  a = P(76, 320, 30); ARC(b, a); FOE('miner', a, 0.45);
   CP(80, 0);
   // --- BİRLEŞTİR (31-40): 1. bölümün kancası yeni zeminlerle buluşur ---
   a = P(80, 330, -10); b = P(SWING(550, [[245, -172]]), 200, 0, { kind: 'crumble' }); // 31-32: sarkaç → kırılan iniş
@@ -5470,22 +5470,22 @@ function hand3({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, GLASS,
   // --- ÖĞRET (1-10): lazer "dur" der, cam "koş" der ---
   a = P(60, 210, -20); b = P(74, 170, -20); ARC(a, b);
   a = P(74, 320, 0); LASER(a, 0.62); SIGN(a, 60, (SR_EN?'WAIT':'BEKLE'));
-  P(74, 170, -20); a = P(74, 420, 10); GLASS(a, 0.72); SIGN(a, 60, (SR_EN?'SPEED UP':'HIZLAN'));
-  P(74, 230, -10); a = P(76, 260, 20); FOE('turret', a, 0.8);
-  P(70, 120, -30); P(66, 160, -30);
+  b = P(74, 170, -20); a = P(74, 420, 10); ARC(b, a); GLASS(a, 0.72); SIGN(a, 60, (SR_EN?'SPEED UP':'HIZLAN'));
+  b = P(74, 230, -10); ARC(a, b); a = P(76, 260, 20); FOE('turret', a, 0.8);
+  a = P(70, 120, -30); b = P(66, 160, -30); ARC(a, b);
   CP(80, 20);
   // --- DENE (11-20) ---
   P(80, 180, -20);
   a = P(80, 280, -10); LASER(a, 0.55, 0.4); a = P(80, 280, -10); LASER(a, 0.55, 1.6, 128); CHIP(a, -146); // 12-13: iki lazer, iki ritim · ALTIN ÇİP 1
   P(74, 130, 30, { kind: 'crumble' }); a = P(74, 400, 0); GLASS(a, 0.7);
-  P(56, 100, -34); P(56, 100, -34, { kind: 'crumble' }); P(56, 100, -34); // 16-18: basamakları tek zıplamada aş
-  a = P(76, 260, 40); FOE('bot:2', a, 0.7);
+  P(56, 100, -34); P(56, 100, -34, { kind: 'crumble' }); b = P(56, 100, -34); // 16-18: basamakları tek zıplamada aş
+  a = P(76, 260, 40); ARC(b, a); FOE('bot:2', a, 0.7);
   CP(80, 0);
   // --- DEĞİŞTİR (21-30): artık bekleyecek zaman yok ---
   P(80, 240, -10);
   a = P(80, 210, -10); P(74, 150, -14); P(74, 150, 24); b = P(74, 260, 0); CHASE(a, b); ARC(a, b, 8, 90); // 22-25: kovalamaca, lazersiz tanıtım
-  a = P(80, 230, 10); item('heart', a.x + 130, a.y - 62);
-  a = P(80, 230, -30); LASER(a, 0.6, 1); a = P(80, 330, 0);
+  a = P(80, 230, 10); ARC(b, a); item('heart', a.x + 130, a.y - 62);
+  b = P(80, 230, -30); ARC(a, b); LASER(b, 0.6, 1); a = P(80, 330, 0);
   b = P(SWING(560, [[245, -172]]), 360, 0); LASER(b, 0.78, 0.2);     // 28-29: sarkaç, inişin ucunda lazer
   CP(80, 10);
   // --- BİRLEŞTİR (31-40): alt yol lazerli ve yavaş, üst yol camlı ve hızlı ---
@@ -5516,15 +5516,15 @@ function hand4({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, MOVE, LASER, WIND, 
   // --- ÖĞRET (1-10): akımın içinde yavaş düşersin ---
   a = P(60, 210, -20); b = P(74, 170, -20); ARC(a, b);
   a = P(76, 330, 0); SIGN(a, 250, (SR_EN?'GLIDE':'SÜZÜL')); NET(a, 380, 80);        // 3-4: ilk rüzgâr, altı kapalı
-  P(WIND(400), 260, 0); P(74, 170, -20);
+  a = P(WIND(400), 260, 0); b = P(74, 170, -20); ARC(a, b);
   P(76, 330, 0); b = P(WIND(440), 270, 10);                          // 6-7: altı boş, bol paylı
-  a = P(80, 170, -20); a = P(76, 230, 0); FOE('flyer', a, 0.6, -120);
+  b = P(80, 170, -20); a = P(76, 230, 0); ARC(b, a); FOE('flyer', a, 0.6, -120);
   CP(80, 0);
   // --- DENE (11-20): daha geniş, düşman havadan ---
   P(80, 170, -30); P(80, 330, 0); P(WIND(460), 280, 10);
-  a = P(80, 160, -30); CHIP(a); a = P(76, 240, 0); FOE('diver', a, 0.5); // 15: ilk dalgıç, düz zeminde · 14 ALTIN ÇİP 1
+  b = P(80, 160, -30); CHIP(b); a = P(76, 240, 0); ARC(b, a); FOE('diver', a, 0.5); // 15: ilk dalgıç, düz zeminde · 14 ALTIN ÇİP 1
   P(80, 330, 0); P(WIND(480), 250, 0, { kind: 'crumble' });          // 16-17: rüzgâr → kırılan iniş
-  P(70, 180, 20); a = P(76, 240, 0); FOE('bot:4', a, 0.7);
+  b = P(70, 180, 20); a = P(76, 240, 0); ARC(b, a); FOE('bot:4', a, 0.7);
   CP(80, 0);
   // --- DEĞİŞTİR (21-30): yukarı tırman, sonra akımdan akıma atla ---
   SHAFT(4);                                                          // 21-24: tırmanış bacası
@@ -5559,20 +5559,20 @@ function hand5({ P, U, SIGN, FOE, item, CP, SWING, NET, ARC, PISTON, MOVE, LASER
   // --- ISINMA (1-10): tanıdık öğeler, kurtarma zemini yok ---
   a = P(60, 210, -20); b = P(76, 160, -30); ARC(a, b);
   P(72, 130, -10, { kind: 'crumble' }); a = P(76, 280, 0); LASER(a, 0.55, 0.3);
-  P(76, 130, -30); a = P(76, 260, 10); FOE('walker', a, 0.7, 0, 'shield');
-  MOVE(70, 130, 0, 44, 1.3); P(74, 160, 0); a = P(76, 240, 10); FOE('bot:6', a, 0.7);
+  b = P(76, 130, -30); a = P(76, 260, 10); ARC(b, a); FOE('walker', a, 0.7, 0, 'shield');
+  MOVE(70, 130, 0, 44, 1.3); b = P(74, 160, 0); a = P(76, 240, 10); ARC(b, a); FOE('bot:6', a, 0.7);
   CP(80, 0);
   // --- KALE KAPISI (11-20): arena ---
-  P(80, 180, -10); a = P(80, 230, 0); item('shield', a.x + 120, a.y - 62);
+  b = P(80, 180, -10); a = P(80, 230, 0); ARC(b, a); item('shield', a.x + 120, a.y - 62);
   ARENA();                                                           // 13: kapılar kapanır, hepsini temizle
   a = P(84, 200, -10); item('heart', a.x + 110, a.y - 62);
   P(80, 330, 0); P(SWING(570, [[250, -172]], false, 28), 260, 0);    // 15-16
-  P(72, 120, -20, { kind: 'crumble' }); P(66, 120, -20, { kind: 'crumble' }); a = P(74, 240, 20); CHIP(a); // 19 ALTIN ÇİP 1
+  P(72, 120, -20, { kind: 'crumble' }); b = P(66, 120, -20, { kind: 'crumble' }); a = P(74, 240, 20); ARC(b, a); CHIP(a); // 19 ALTIN ÇİP 1
   CP(80, 0);
   // --- MAKİNE KATI (21-30): piston → rüzgâr → kuyu ---
   P(80, 220, -10); a = PISTON(330, 1); P(WIND(520), 250, 10);        // 21-24
   a = P(80, 240, 0); FOE('turret', a, 0.8, 0, 'armor');
-  P(80, 240, -10); WELL(5);                                          // 26-29
+  b = P(80, 240, -10); ARC(a, b); WELL(5);                                          // 26-29
   CP(80, 0);
   // --- KAÇIŞ (31-40): dalga arkandan gelirken üç farklı zemin ---
   P(80, 240, -10); a = P(80, 210, 0); P(74, 140, -20, { kind: 'crumble' }); b = P(74, 380, 10); GLASS(b, 0.62);
@@ -6310,14 +6310,15 @@ function handCheckpoint() {
   if (!HAND.on || state !== 'play' || !p.grounded) return;
   let f = 0; for (const q of HAND.cps) if (p.lastFloor >= q) f = q;
   if (!f || (HAND.cp && HAND.cp.f >= f)) return;
-  HAND.cp = { f, score, chips: chipsGot, t: elapsed };
-  popText(f === HAND.door && bossLevel() ? (SR_EN?'BOSS GATE SAVED':'BOSS KAPISI KAYDEDİLDİ') : (SR_EN?'CHECKPOINT':'KONTROL NOKTASI'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
+  const kapi = f === HAND.door && bossLevel(); // boss kapısında dolum saklanmaz: her boss denemesi hazır Süperle başlamasın
+  HAND.cp = { f, score, chips: chipsGot, t: elapsed, cores: kapi ? 0 : cores, sup: !kapi && p.superReady };
+  popText(kapi ? (SR_EN?'BOSS GATE SAVED':'BOSS KAPISI KAYDEDİLDİ') : (SR_EN?'CHECKPOINT':'KONTROL NOKTASI'), { size: 18, color: '#4ade80', y: VH * 0.4, life: 1.3 });
 }
 function handResume() {
   const cp = HAND.cp, pl = cp && path.find((q) => q.floor === cp.f); if (!pl) return;
   Object.assign(p, { x: pl.x + 60, y: pl.y, plat: pl, lastFloor: cp.f, highest: cp.f, invuln: 1 });
   cam.x = cam.tx = p.x - VW * C.cameraLead; cam.y = cam.target = pl.y - VH * C.camYRef;
-  score = cp.score; elapsed = cp.t; chipsGot = cp.chips;   // süre ölümde de işler: rekor hilesi olmaz
+  score = cp.score; elapsed = cp.t; chipsGot = cp.chips; p.superReady = cp.sup; cores = Math.min(cp.cores, coreNeed() - 1);   // süre ölümde de işler: rekor hilesi olmaz
   while (secT.length <= cp.f / 10) secT.push(elapsed);
   runBadge.hit = true; runBadge.lastHi = cp.f; runBadge.flowFloors = cp.flow || 0;
   for (const q of HAND.foes) if (q.pl.x < pl.x) q.done = true;
@@ -10948,9 +10949,9 @@ Object.assign(Sfx, {
    - CORE.need parçacık (90; Hızlı Şarj modülü: 80 / 70) → SÜPER HAZIR
    - (Eski sarı çekirdek yerleştirmesi placeCore devre dışı.)
    ===================================================================== */
-const CORE = { need: 90, chargeCut: 10, magnetTax: 15, hurtLoss: 3, r: 11, stationGift: 15 }; // need: süper için gereken VERİ PARÇACIĞI
+const CORE = { need: 90, chargeCut: 10, hurtLoss: 3, r: 11, stationGift: 15 }; // need: süper için gereken VERİ PARÇACIĞI
 let cores = 0, nextCoreF = 3;
-const coreBase = () => CORE.need - CORE.chargeCut * Math.min(2, save.mods.charge) + CORE.magnetTax * (save.mods.magnet || 0); // mıknatıs takılıyken süper daha pahalı // Hızlı Şarj modülü: 90 → 80 → 70
+const coreBase = () => CORE.need - CORE.chargeCut * Math.min(2, save.mods.charge); // Hızlı Şarj modülü: 90 → 80 → 70
 /* V48 SÜPER DENGESİ: gereken parçacık kombo yükseldikçe artar (x5'ten sonra her çarpan +%8, en fazla +%160) ve
    aynı kombo zincirinde kullanılan her süper +%60 daha ekler. Zincir (kombo 0'a düşünce) sıfırlanır.
    Süper başlarken sayaç boşalır, süper sürerken parçacık süper şarjı vermez → üst üste süper zinciri kurulamaz. */
@@ -15300,7 +15301,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['HAZARDS', '<i>Health:</i> you have 3, and each hit takes 1 (a Cyber Shield absorbs it first); a speed gate gives +1 and a charge station refills it. <i>Cyber hounds</i> growl (!) when they see you, then dash and leap at you; <i>white drones</i> shake, aim with a red line and dive; the <i>armored charger</i> waits on wide platforms, paws the ground (orange !), charges 3 times in a row and then gets tired. No attack works from the front: jump over it and hit it from behind, 5 hits bring it down. <i>Enemies:</i> land on them (STOMP) or shoot them (B / K, gamepad B; with AUTO FIRE on you shoot by yourself, the magazine holds 6 rounds and reloads by itself); bumping into their side breaks your combo. At combo x6+ you pierce right through them in mid-air. <i>Laser column:</i> a yellow triangle + beep means it is about to fire; wait or jump over it. <i>Energy glass:</i> only breaks when you are fast (80%+) or have an active combo, otherwise it pushes you back.'],
   ['ITEMS', `<i>◆ Data Shard:</i> a permanent currency you spend in the Hangar; their lines show the ideal jump arc and risky routes. In endless mode, after platform ${ECON.shardFrom} each shard is worth ${ECON.shardFrom} / platform (at least ${fmtMult(ECON.shardMin)}; the multiplier is shown next to the counter, e.g. ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))} at platform ${ECON.shardFrom * 2}). <i>♥ Health:</i> +1 health; if you are full it gives an extra one (2 extra at most, gold heart). <i>Cyber Shield:</i> absorbs one hit without breaking your combo. <i>Overcharge Orb:</i> adds +2 to your combo counter.`],
   ['DOUBLE JUMP', `In mid-air, jump once more ${isTouch ? '(tap the right side of the screen again)' : '(SPACE / ↑ / W / Z, gamepad A)'} → you flip forward and jump a second time. Short press = low, hold = high. You get one per jump; it refreshes when you land or grab a hook. It cancels a dash, and it turns you around if you are holding the other way. It does not work above a swing chasm: you need the hook there. Super is on SHIFT / E (touch: the SUPER button); SPACE only jumps.`],
-  ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). With the Core Magnet equipped it needs +15 shards per magnet level. Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
+  ['SUPER MODE', `Charges when you collect ${coreBase()} blue DATA SHARDS (the SUPER counter at the top right; big shards and the speed gate bonus count too). Each tier above combo x${ECON.taxFrom} raises the cost by ${Math.round(ECON.taxStep * 100)}% (up to ${Math.round(ECON.taxMax * 100)}%), and within one combo chain each super makes the next one ${Math.round(ECON.chainTax * 100)}% more expensive (the increase is shown as +% next to the counter). The counter does not fill during a super, and the cost goes back to normal when the chain ends. ${isTouch ? 'Tap the SUPER button' : 'SHIFT / E in mid-air'} → golden form: fly forward above the route and smash every enemy, laser and glass in your way. Hold jump to fly higher. When the flight ends you glide to a solid platform ahead, and every platform you passed counts toward your combo.`],
   ['BOSS FIGHTS', 'A boss waits at the end of every fifth level: <i>5 Rat King</i>, <i>10 Main Furnace</i>, <i>15 Overseer</i>, <i>20 Storm Dragon</i> and <i>25 Hollow Crown</i>. Beat it on the last platform to unlock the next level. The other levels end at the finish platform. If you die to a boss, you continue from the boss gate.'],
   ['BOSS: ARMOR', 'A boss wears <i>armor</i> (the steel bar). While it holds, bullets do no damage and other hits do 1. Fire and slam shockwaves remove 1 armor, dash and sweep 2, stomp and a reflected bullet 3, <i>parry</i> 6, SUPER all of it. When it breaks the boss is <i>BROKEN</i> for 2.8 seconds, drops into the gap between the platforms, your ammo refills and hits count in full: dash or sweep 2, stomp 3, SUPER 5, a bullet 1 (from the third boss on, two bullets 1).'],
   ['BOSS: MIX YOUR MOVES', 'After a stomp lands on the boss you must touch the ground or a platform before the next one: dash or sweep while you bounce. Repeating a dash, sweep or stomp makes it 1 weaker (stomp 2 instead of 3). Another move, a reflected bullet, a parry or a 3-second pause restores it. Break the armor with at least two different moves while you are missing health and, once per phase, <i>a heart</i> drops on a side platform; against the first two bosses any move will do.'],
@@ -15333,7 +15334,7 @@ ui.guideBody.innerHTML = (SR_EN ? [
   ['TEHLİKELER', '<i>Can:</i> 3 canın var, her darbe 1 can götürür (Siber-Kalkan önce emer); hız kapısı +1 can, şarj istasyonu canı doldurur. <i>Siber köpekler</i> seni görünce hırlar (!), üstüne dash atar ve atlar; <i>beyaz dronlar</i> titreyip kırmızı çizgiyle nişan alır ve üstüne dalar; <i>zırhlı gergedan</i> geniş platformlarda bekler; eşelenip (turuncu !) hızlanarak art arda 3 kez hücum eder, sonra yorulur. Önden hiçbir saldırı işlemez: üstünden atlayıp arkasına geç, arkadan 5 vuruşta devrilir. <i>Düşmanlar:</i> üstüne bas (STOMP) ya da silahınla vur (B / K, gamepad B; OTO ATEŞ açıksa kendiliğinden ateş eder, şarjör 6 mermi ve kendiliğinden dolar); yandan çarpma kombonu kırar. x6+ komboda havadayken delip geçersin. <i>Lazer sütunu:</i> sarı üçgen + bip sesi = ateşleyecek; bekle ya da üstünden atla. <i>Enerji camı:</i> yalnızca hızlıyken (%80+) ya da aktif komboyla kırılır, yoksa seni geri iter.'],
   ['OBJELER', `<i>◆ Veri Parçacığı:</i> kalıcı para birimi, Hangar'da harcanır; dizilimleri ideal atlayış yayını ve riskli rotaları gösterir. Sonsuz modda ${ECON.shardFrom}. platformdan sonra her parçacık ${ECON.shardFrom} / platform değerinde sayılır (en az ${fmtMult(ECON.shardMin)}; çarpan sayacın yanında görünür, ör. ${ECON.shardFrom * 2}. platformda ${fmtMult(ECON.shardFrom / (ECON.shardFrom * 2))}). <i>♥ Can:</i> +1 can; canın doluysa fazladan can hakkı verir (en fazla 2 fazladan, altın kalp). <i>Siber-Kalkan:</i> tek hasarı komboyu bozmadan emer. <i>Aşırı Şarj Küresi:</i> kombo sayacına +2 ekler.`],
   ['ÇİFT ZIPLAMA', `Havadayken zıplama komutuna ${isTouch ? '(havadayken ekranın sağına tekrar dokun)' : '(SPACE / ↑ / W / Z, gamepad A)'} bir kez daha bas → öne takla atarak ikinci kez zıpla. Kısa bas = alçak, basılı tut = yüksek. Havada bir hakkın var; yere inince ya da kancaya tutununca yenilenir. Dash'i keser, ters yöne basıyorsan havada yön çevirirsin. Sarkaç uçurumunun üstünde çalışmaz: orada kanca zorunlu. Süper SHIFT / E (dokunmatik: SÜPER düğmesi) ile açılır; SPACE yalnızca zıplar.`],
-  ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Çekirdek Mıknatısı takılıyken her seviyesi için +15 parçacık gerekir. Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
+  ['SÜPER MOD', `${coreBase()} mavi VERİ PARÇACIĞI toplayınca şarj olur (sağ üstteki SÜPER sayacı; büyük parçacık ve hız kapısı bonusu da sayılır). Kombo x${ECON.taxFrom}'in üstündeki her kademe gereken parçacığı %${Math.round(ECON.taxStep * 100)} artırır (en çok %${Math.round(ECON.taxMax * 100)}); aynı kombo zincirinde her süper bir sonrakini %${Math.round(ECON.chainTax * 100)} daha pahalı yapar (zam sayacın solunda +% olarak görünür) ve süper sürerken sayaç dolmaz — zincir kopunca maliyet normale döner. ${isTouch ? 'SÜPER düğmesine dokun' : 'Havadayken SHIFT / E'} → altın form: rotanın üstünde ileri uç, yoluna çıkan düşmanı, lazeri ve camı parçala. Zıplama basılıyken daha yüksekten uçarsın. Uçuş bitince ilerideki sağlam bir platforma süzülürsün; geçtiğin her platform komboya sayılır.`],
   ['BÖLÜM SONU SAVAŞLARI', 'Her beşinci bölümün sonunda bir boss bekler: <i>5 Fare Kral</i>, <i>10 Ana Fırın</i>, <i>15 Gözetmen</i>, <i>20 Fırtına Ejderhası</i> ve <i>25 Boş Taç</i>. Sonraki bölümü açmak için onu son platformda yen. Diğer bölümler bitiş platformunda tamamlanır. Bossta ölürsen boss kapısından devam edersin.'],
   ['BOSS: ZIRH', 'Bossun <i>zırhı</i> vardır (çelik renkli çubuk). Zırh dururken mermi cana işlemez, diğer vuruşlar 1 hasar verir. Ateş ve çakılma dalgası zırhtan 1, atılma ve süpürme 2, STOMP ve yansıtılan mermi 3, <i>karşılama</i> 6, SÜPER hepsini götürür. Zırh bitince boss 2,8 saniye <i>KIRILDI</i> durumuna düşer, platformların arasındaki boşluğa iner, cephanen dolar ve vuruşlar tam işler: atılma ve süpürme 2, STOMP 3, SÜPER 5, mermi 1 (üçüncü bosstan başlayarak iki mermi 1).'],
   ['BOSS: HAMLE DEĞİŞTİR', 'Bossa tutan bir STOMP\'tan sonra yere ya da platforma basmadan yenisi çıkmaz: sekerken atıl ya da süpür. Atılma, süpürme ya da STOMP\'u art arda tekrarlarsan 1 zayıflar (STOMP 3 yerine 2). Başka hamle yapınca, mermi yansıtınca, karşılayınca ya da 3 saniye bekleyince gücü geri gelir. Canın eksikken zırhı en az iki farklı hamleyle kırarsan, her fazda bir kez yan platforma <i>bir can</i> düşer; ilk iki bossta tek hamle de yeter.'],
