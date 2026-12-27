@@ -7343,7 +7343,7 @@ for (const t in ENEMY_KIND) HIT_NAMES[t] = enemyLabel(t, true);
 function noteHit(e) {
   const boss = nRun && nRun.fighting; // TK-08: boss darbesi (nxHit 'turret' türüyle gelir) boss adıyla yazılır
   const name = boss ? bossName() + (BX.hitLab || e.lab || BX.lab ? ' • ' + (BX.hitLab || e.lab || BX.lab) : '') : e.type && HIT_NAMES[e.type] ? HIT_NAMES[e.type] : e.life != null ? (SR_EN?'BULLET':'MERMİ') : (SR_EN?'LASER':'LAZER');
-  lastHit = { name, t: elapsed, kind: boss ? 'boss' : e.type ? e.type : e.life != null ? 'bullet' : 'laser' }; // kind: TK-04
+  lastHit = { name, x: e.x, t: elapsed, kind: boss ? 'boss' : e.type ? e.type : e.life != null ? 'bullet' : 'laser' }; // kind: TK-04
 }
 function resetWorld10() { zaps.length = 0; } // buildLevel → resetWorld3 başında: üretimden önce
 function resetV10() { // resetGame sonunda (parkur üretildikten sonra)
@@ -7636,7 +7636,7 @@ function resetGame() { nxReset();
 }
 
 function showOnly(el) {
-  closeBuy();
+  closeBuy(); overT = 0;
   for (const o of [ui.start, ui.over, ui.win, ui.pause, ui.hangar, ui.guide, ui.level, $('firstScreen')]) o.classList.toggle('hidden', o !== el);
   menuPanel = el === ui.hangar ? 'hangar' : el === ui.guide ? 'guide' : el === ui.level ? 'level' : el === $('firstScreen') ? 'first' : '';
   ui.hudBtns.classList.toggle('hidden', !(el === null));
@@ -7756,7 +7756,34 @@ function gameOver() {
   ui.retryBtn.textContent = HAND.on ? (HAND.cp ? (HAND.cp.f === HAND.door && bossLevel() ? (SR_EN?'CONTINUE AT BOSS GATE':'BOSS KAPISINDAN DEVAM') : (SR_EN?`CONTINUE AT PLATFORM ${HAND.cp.f}`:`${HAND.cp.f}. PLATFORMDAN DEVAM`)) : (SR_EN?'TRY AGAIN':'TEKRAR DENE')) : (SR_EN?'SAME COURSE':'AYNI PARKUR');
   $('fresh').textContent = HAND.on ? (SR_EN?'START OVER':'BAŞTAN BAŞLA') : (SR_EN?'NEW COURSE':'YENİ PARKUR');
   $('fresh').classList.toggle('hidden',daily||tutorialOn||(HAND.on&&!HAND.cp));
-  showOnly(ui.over);
+  overStart();
+}
+
+/* ---------- ÖLÜM SAHNESİ ----------
+   Kayıt ve hesap gameOver'da hemen yapılır; sonuç ekranı karakterin yenilgi hareketi bitince açılır, bu sırada dünya durur.
+   Düşen karakter ekranda olmadığı için sahne yoktur. OVER.skip'ten sonra SPACE / ENTER / dokunuş sahneyi geçer. */
+const OVER = { t: 0.9, skip: 0.25, lock: 0.15 };
+let overT = 0, overAge = 0; // overT > 0: sahne sürüyor
+function overStart() {
+  if (!armorOut && !caughtByWall) { showOnly(ui.over); return; } // düşüş
+  overT = OVER.t; overAge = 0;
+  if (armorOut) { p.vx = lastHit && lastHit.x > p.x ? -70 : 70; p.vy = p.grounded ? 0 : -160; p.hook = p.dash = p.stomp = p.kick = null; p.rot = 0; }
+  else { const z = waveCaught && zones.find((q) => q.wave); p.x = Math.max(p.x, (z ? z.wave.x : cam.x) + 29); } // duvarda ölen karakter ekranın içinde kalsın
+  pointers.clear(); touchUiKey = '';
+  for (const el of [ui.hudBtns, $('actBtns'), $('movePad')]) if (el) el.classList.add('hidden'); // sahnede düğme yok: her dokunuş geçer
+}
+function overShow() { overLock = OVER.lock; showOnly(ui.over); }
+function overSkip() { if (state !== 'over' || !(overT > 0)) return false; if (overAge >= OVER.skip) overShow(); return true; }
+function overStep(dt) {
+  if (!(overT > 0)) return;
+  overAge += dt; overT -= dt;
+  if (armorOut && !p.grounded) { // havada vurulan karakter düşer; altında platform varsa üstüne iner
+    const y0 = p.y; p.vy = Math.min(620, p.vy + 1300 * dt); p.y += p.vy * dt; p.x += p.vx * dt;
+    if (nRun.arena && nRun.fighting && p.y >= nRun.base) { p.y = nRun.base; p.grounded = true; p.plat = null; }
+    else if (p.vy > 0) forRange(p.x - 6, p.x + 6, (q) => { if (!p.grounded && !q.broken && !q.hidden && p.x > q.x - 6 && p.x < q.x + q.w + 6 && y0 <= q.y + 2 && p.y >= q.y) { p.y = q.y; p.grounded = true; p.plat = null; } });
+    if (p.y - p.h > cam.y + VH + 12) overT = 0; // ekrandan çıktı
+  }
+  if (!(overT > 0)) overShow();
 }
 
 function winGame() {
@@ -7988,6 +8015,7 @@ window.addEventListener('keydown', (e) => {
     else if (c === 'Escape' || c === 'KeyL') closePanel();
     if (d || ['Enter', 'Space', 'Escape', 'KeyL'].includes(c)) return;
   }
+  if (state === 'over' && overT > 0 && !e.repeat && ['Enter', 'Escape', 'ArrowUp', 'KeyW', 'KeyZ', 'KeyX', 'KeyC', 'KeyS', 'ArrowDown'].includes(c)) { overSkip(); return; } // ölüm sahnesini geç (SPACE: handleConfirm)
   if (c === 'Escape' && menuPanel === 'first' && state === 'menu') { firstPick(2); return; } // TK-14: ESC = DOĞRUDAN KOŞ
   if (c === 'Escape' && menuPanel) { closePanel(); return; }
   // Süper mod ek tuşları: havadayken SHIFT / E  •  ↓ / S havada STOMP
@@ -8030,6 +8058,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { set
 
 function handleConfirm() {if(nxOpen)return;
   if (state === 'menu') { if (nxOpen)return; if (menuPanel === 'first') firstPick(1); else if (menuPanel && menuPanel !== 'level') closePanel(); else startStage(); }
+  else if(overSkip())return;
   else if(state==='over'&&overLock<=0)retryRun();
   else if(state==='win'&&winTimer<=0&&overLock<=0)afterWin();
   else if (state === 'paused') setPaused(false);
@@ -8042,6 +8071,7 @@ let padCX = 0;
 function padCenter() { const el = $('movePad'); if (!el) return 0; const r = el.getBoundingClientRect(); return r.left + r.width / 2; }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault(); Sfx.init();
+  if (overSkip()) return;
   if (state !== 'play') return;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   const r = canvas.getBoundingClientRect();
@@ -11558,7 +11588,8 @@ function update(dt) {
       if (p.supNet) { p.supNet.t -= dt; if (p.supNet.t <= 0 || (p.grounded && p.plat && !p.plat.vsec)) p.supNet = null; }
       if (state === 'play' && !p.sup && p.y - p.h > cam.y + VH + 12 && !superRescue() && !tutRespawn((SR_EN?'YOU FELL':'DÜŞTÜN'))) gameOver(); // V33 / V37
     }
-  } else if (state === 'win') {
+  } else if (state === 'over') overStep(dt);
+  else if (state === 'win') {
     updateCamera(dt);
     if(p.dance)p.dance.t+=dt;
     if (winTimer > 0) { winTimer -= dt; if (winTimer <= 0) showOnly(ui.win); }
@@ -14041,7 +14072,9 @@ function drawPlayer() {
   if (alt) altWarm();
   if (state === 'over') { // V46: yeni karakterlerde yenilgi animasyonu (ana karakter bu durumda çizilmez)
     if ((alt || starOn()) && !p.sup) { const [f, fc] = playerFrame();
-      spr(mainOf(f), p.x, p.y - cam.y + oy, fc < 0);
+      if (starOn()) { const k = clamp((overAge - 0.08) / 0.34, 0, 1), a = (caughtByWall ? 1 : -fc) * k * k * 1.45; // yenilgi karesi yok: darbe karesi geriye devrilir
+        ctx.save(); ctx.translate(R(p.x), R(p.y - cam.y + oy - 15 * k * k)); ctx.rotate(a); spr(mainOf(f), 0, 0, fc < 0); ctx.restore();
+      } else spr(mainOf(f), p.x, p.y - cam.y + oy, fc < 0);
     }
     return;
   }
@@ -14429,7 +14462,7 @@ function render() {
     drawHookScreen();
     drawZoneHud();
     drawSuperScreen();
-    drawTexts();
+    if (!(state === 'over' && overT > 0)) drawTexts(); // ölüm sahnesinde kutlama yazıları görünmez
     drawResetHold();
     if (state !== 'menu') {
       if (HUDK > 1) { drawSwipeHint(); nxFront(); drawHudLayer(); } // TK-17: HUD ayrı tamponda, present'te HUDK katı basılır
