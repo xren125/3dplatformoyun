@@ -7116,6 +7116,14 @@ let fireQueued = 0, touchFire = false;
 const fireHeld = () => keys.fire || touchFire;
 function queueFire() { if (state === 'play') fireQueued = 0.15; }
 function refillAmmo() { p.ammo = C.ammoMax; p.ammoT = 0; }
+/* TELEFON ZORLUĞU (yalnız Bölüm modu): dokunmatikteki yardımlar bölüm ilerledikçe azalır, 5. bölüme kadar tam, 20'den sonra en az.
+   ates : oto ateş geç kilitlenir, seyrek atar, yakındakini vurur (elle ATEŞ hep tam menzil)
+   kanca: ZIPLA düzeninde fırlatma daha az düzeltilir; 8. bölümden sonra yay sarıyken basmak kurtarılmaz (OTO kanca ve YARDIM aynı kalır) */
+const TEL = { ates: 1, kanca: 1, lock: 0.45, cool: 0.9, range: 220, rescueLv: 8 };
+const telK = (on) => (on && HAND.on ? clamp((handLv - 5) / 15, 0, 1) : 0);
+const afLock = () => lerp(C.weaponLockTime, TEL.lock, telK(TEL.ates)), afCool = () => lerp(C.weaponCooldown, TEL.cool, telK(TEL.ates)), afRange = () => lerp(C.weaponRange, TEL.range, telK(TEL.ates));
+const hkRescue = () => !(TEL.kanca && HAND.on && handLv >= TEL.rescueLv) || !!save.opt.assist;
+const hkFix = (a, b) => lerp(a, b, save.opt.assist ? 0 : telK(TEL.kanca));
 function updateWeapon(dt) {
   p.gunCool -= dt;
   if (p.aimT > 0) p.aimT -= dt;
@@ -7155,14 +7163,14 @@ function updateWeapon(dt) {
   if (!save.opt.autoFire || p.ammo <= 0) { p.lock = null; return; }
   const L = p.lock;
   if (L) {
-    if (dist(L.e) === Infinity) { p.lock = null; return; } // oyuncu menzilden çıktı: kilit bozulur
+    if (dist(L.e) > afRange()) { p.lock = null; return; } // oyuncu menzilden çıktı: kilit bozulur
     L.t += dt;
     p.aimAng = Math.atan2(enemyCY(L.e) - gy, L.e.x - gx); p.aimT = 0.2;
-    if (L.t >= C.weaponLockTime && p.gunCool <= 0) fireLocked(L.e, gx, gy, C.weaponCooldown);
+    if (L.t >= afLock() && p.gunCool <= 0) fireLocked(L.e, gx, gy, afCool());
     return;
   }
-  if (p.gunCool > C.weaponLockTime) return; // kilitlenme, bekleme süresinin sonuna denk gelecek şekilde başlar
-  let best = null, bd = Infinity;
+  if (p.gunCool > afLock()) return; // kilitlenme, bekleme süresinin sonuna denk gelecek şekilde başlar
+  let best = null, bd = afRange();
   for (const e of enemies) { const dd = dist(e); if (dd < bd) { bd = dd; best = e; } }
   if (best) { p.lock = { e: best, t: 0 }; Sfx.lockOn(); }
 }
@@ -10499,7 +10507,7 @@ function hkShot() {
   if (t.pl) { const lo = t.pl.x + 16, hi = Math.max(lo, t.pl.x + t.pl.w - 40); x = clamp(X, lo, hi); }
   else x = clamp(X, t.b.x - 130, t.b.x + 30);
   const need = (x - p.x) / T;
-  if (need > 40 && need <= HOOK.maxFlingX && Math.abs(need - s.vx) <= s.vx * (need > s.vx ? 0.3 : 0.6)) { s.vx = need; s.vy = vy; s.ok = true; s.t = t; t.off = x - (t.pl ? t.pl.x : t.b.x); }
+  if (need > 40 && need <= HOOK.maxFlingX && Math.abs(need - s.vx) <= s.vx * (need > s.vx ? hkFix(0.3, 0.1) : hkFix(0.6, 0.25))) { s.vx = need; s.vy = vy; s.ok = true; s.t = t; t.off = x - (t.pl ? t.pl.x : t.b.x); }
   return s;
 }
 // yay sarıyken basıldıysa: hedefe yetişen en alçak yayı bul (gerekirse daha yüksek at) — parmağa hemen cevap ver
@@ -10520,7 +10528,7 @@ function hkJumpStep(dt) { // ipteyken ZIPLA düzeni
   const h = p.hook, a = h.a, tap = jumpQueued || p.buffer > 0 || hookQ > 0; jumpQueued = false; p.buffer = 0; hookQ = 0;
   if (tap && h.t0 >= 0.12 && hkWant <= 0) hkWant = 0.12;
   if (hkWant <= 0) return;
-  let s = hkShot(); if (!s.ok) s = hkShotNow() || s;
+  let s = hkShot(); if (!s.ok && hkRescue()) s = hkShotNow() || s;
   if (!s.ok && (hkWant -= dt) > 0) return; // hiçbir yay yetişmiyorsa en çok 0,12 sn bekler
   hkWant = 0; p.hkLast = a; releaseHook(false); p.vx = s.vx; p.vy = s.vy; p.guide = s.t;
 }
@@ -10581,7 +10589,7 @@ function hkAssist(dt, dir) {
     }
     // sıradaki kancaya fırlatıldı ama basmadı: altından düşüp gitmeden son anda tut
     const b = p.guide && p.guide.b;
-    if (b && p.vy > 0 && cy - b.y > 100 && Math.hypot(b.x - p.x, b.y - cy) < HK.far) { jumpQueued = false; hookQ = 0; grabHook(b); return; }
+    if (b && hkRescue() && p.vy > 0 && cy - b.y > 100 && Math.hypot(b.x - p.x, b.y - cy) < HK.far) { jumpQueued = false; hookQ = 0; grabHook(b); return; }
   } else p.hkTouch = null;
   if (jumpQueued && hkTapIsHook()) { jumpQueued = false; p.buffer = 0; hookQ = p.guide && p.guide.b ? 1.3 : HK.tapBuffer; }
   if (!canHook()) return;
@@ -12376,7 +12384,7 @@ function atkPose() {
   if (p.stun > 0 || p.stomp || p.hook || p.dash || p.kick || p.sup || ANI.hurt) return null;
   const a = atkAge(), on = a >= 0 && a < ATK.dur;
   if (!on && !p.lock) return null;
-  const wind = p.lock ? Math.min(1, Math.floor(p.lock.t / C.weaponLockTime * 2)) : 0;
+  const wind = p.lock ? Math.min(1, Math.floor(p.lock.t / afLock() * 2)) : 0;
   if (p.grounded) {
     if (p.sy < .86) return null;
     if (Math.abs(p.vx) >= 25) return [1, 0];
@@ -15320,7 +15328,7 @@ function drawDevices(){
 function drawLock() {
   const L = p.lock;
   if (!L || !L.e || L.e.dead || state !== 'play') return;
-  const k = clamp(L.t / C.weaponLockTime, 0, 1);
+  const k = clamp(L.t / afLock(), 0, 1);
   const tip = gunTip(L.e.x >= p.x ? 1 : -1), gx = tip[0], gy = tip[1] - cam.y, tx = L.e.x, ty = enemyCY(L.e) - cam.y; // V26
   ctx.fillStyle = k > 0.8 ? '#ffffff' : k > 0.4 ? 'rgba(255,90,140,.95)' : 'rgba(255,60,110,.6)';
   pdots(gx, gy, tx, ty, k > 0.8 ? 2 : 4);
