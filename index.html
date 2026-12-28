@@ -2615,19 +2615,44 @@ function neoBake(){
 // Pixel rasterizer. Local origin at sprite centre, facing left.
 const forgeCache=new Map();
 const forgeColors=['#b099ff','#ff537b','#f69349','#52f3f1','#ad87fd','#8ae766','#ea527f','#ffc351','#bd98ff','#ff8f37','#54ffcd','#7eb5ff','#ff59b3','#59d9ff','#ff704c','#7effbc','#b08dff','#36eeff','#ffb643','#f05959','#eed66e'];
+// Bölgeye göre düşman zırhı (koyudan açığa 5 ton)
+const BOT_COATS=[
+  ['#522043','#993159','#df4e71','#ff917a','#ffdda1'],
+  ['#391f25','#743331','#b74820','#ff812a','#ffd577'],
+  ['#053032','#106158','#139981','#36e5a7','#baffe1'],
+  ['#193b73','#3175ba','#5ca7f8','#9cdeff','#ffffff'],
+  ['#3c1465','#7226b3','#ad54ed','#e498ff','#fff1a3']
+];
+/* RHN: Gergedan'ın çizimi (GPT çizimi, oyunun piksel ızgarasına ve paletine oturtuldu). Tek sıra 6 poz, 105×55 px, sola bakar:
+   yürüyüş A/B, eşelenme, hücum A/B, dinlenme. Zırh tonları bölgeye göre, boynuz duruma göre boyanır (eşelenirken turuncu, hücumda beyaz: saldırı uyarısı).
+   Vuruş alanı (RHINO.w × RHINO.h) çizimden dardır: boynuz ucu ve kuyruk değmez. Arşivde (scale > 1) kendi boyunda durur. Görsel yüklenmezse eski çizim (forge) kullanılır. */
+const RHN=(()=>{
+ const W=105,H=55,AX=46,im=new Image(),hz=new Map(),rgb=(h)=>parseInt(h.slice(1),16);
+ im.src='data:image/png;base64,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';
+ const kare=(mode,t)=>mode==='paw'?(Math.floor(t*7)&1?2:0):mode==='charge'?3+(Math.floor(t*9)&1):mode==='skid'?4:mode==='rest'?5:Math.floor(t*4)&1;
+ function sayfa(region,mode){
+  const horn=mode==='paw'?'#ffb643':mode==='charge'?'#ffffff':'#50ecfc',k=region+horn;let c=hz.get(k);if(c)return c;
+  c=cacheCanvas();c.width=W*6;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,W*6,H),a=d.data,M=new Map([[0x50ecfc,rgb(horn)]]);BOT_COATS[0].forEach((h,i)=>M.set(rgb(h),rgb((BOT_COATS[region]||BOT_COATS[0])[i])));
+  for(let i=0;i<a.length;i+=4){const n=M.get(a[i]<<16|a[i+1]<<8|a[i+2]);if(n!=null){a[i]=n>>16;a[i+1]=n>>8&255;a[i+2]=n&255}}
+  g.putImageData(d,0,0);hz.set(k,c);return c
+ }
+ function draw(g,t,dir,flash,scale,mode,region){
+  const c=sayfa(region,mode),f=kare(mode,t),q=Math.min(1,scale),w=R(W*q),h=R(H*q),x=-R(AX*q),y=(scale>1?-(H>>1):R((RHINO.h/2+1-H)*q))+(mode==='rest'&&Math.sin(t*4)>.4?1:0);
+  g.save();g.imageSmoothingEnabled=false;g.scale(dir,1);g.drawImage(c,W*f,0,W,H,x,y,w,h);
+  if(flash>0){let b=hz.get('b');if(!b){b=cacheCanvas();b.width=W*6;b.height=H;const q=b.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='source-in';q.fillStyle='white';q.fillRect(0,0,W*6,H);hz.set('b',b)}
+   g.globalAlpha*=clamp(flash*.84,0,1);g.drawImage(b,W*f,0,W,H,x,y,w,h)}
+  g.restore()
+ }
+ return{draw,get ok(){return im.complete&&im.naturalWidth>0}}
+})();
 function forge(id,frame,mode,mirror,size,region){
  const boss=id>=8&&id<=12,heavy=id===17;
  // Modelden hedef ızgaraya. Tek sayılı kutularda merkez bir pikselin ortasıdır.
  const unit=size/(heavy?120:boss?80:48),px=x=>R(unit*x),span=w=>Math.max(1,px(w));
  const can=cacheCanvas();can.width=can.height=size;
  const g=can.getContext('2d',{willReadFrequently:true});g.translate(size>>1,size>>1);
- const coat=id>=13?[
-  ['#522043','#993159','#df4e71','#ff917a','#ffdda1'],
-  ['#391f25','#743331','#b74820','#ff812a','#ffd577'],
-  ['#053032','#106158','#139981','#36e5a7','#baffe1'],
-  ['#193b73','#3175ba','#5ca7f8','#9cdeff','#ffffff'],
-  ['#3c1465','#7226b3','#ad54ed','#e498ff','#fff1a3']
- ][region]:null;
+ const coat=id>=13?BOT_COATS[region]:null;
  const I='#07051b',[K,D,S,M,L]=coat||(boss?['#141931','#252b4b','#394564','#596d89','#9cb2c5']:['#303655','#526388','#7b90b4','#a1b9d9','#d2e6ff']),W='#e1f1ff',A=forgeColors[id],C='#50ecfc',O='#ff903a',H='#ff3154';
  const f=frame*Math.PI/4, v=R(Math.sin(f)*2),u=R(Math.cos(f)*2),active=mode!=='idle';
  function b(c,x,y,w=1,h=1){
@@ -2965,6 +2990,7 @@ function forge(id,frame,mode,mirror,size,region){
 }
 function nxBot(g,id,t,dir,flash=0,scale=1,mode='idle',region=state==='play'?runLook:0){
  if(id==null)return;
+ if(id===17&&RHN.ok){RHN.draw(g,t,dir,flash,scale,mode,region);return}
  const heavy=id===17,boss=id>=8&&id<=12;
  if(boss&&BXA.ok){BXA.mini(g,id-8,R(64*scale));return}
  const fps=mode==='charge'?19:mode==='rest'?4:mode==='paw'?14:9;
@@ -4269,7 +4295,7 @@ function arenaSpawn(z) {
       const y = pl.y - rand(90, 150);
       Object.assign(e, { type, x: pl.x + rand(160, pl.w - 90), y, baseY: y, x0: pl.x + 70, x1: pl.x + pl.w - 70, w: 28, h: 22, vx: (Math.random() < 0.5 ? -1 : 1) * C.flyerSpeed * (1 + d * 0.5) });
     } else if (type === 'brute') {
-      Object.assign(e, { type, plat: pl, x: pl.x + pl.w * 0.72, y: pl.y, w: 30, h: 26, vx: -C.walkerSpeed * 0.6 });
+      Object.assign(e, { type, plat: pl, x: pl.x + pl.w * 0.72, y: pl.y, w: RHINO.w, h: RHINO.h, vx: -C.walkerSpeed * 0.6 });
     } else {
       Object.assign(e, { type, plat: pl, x: pl.x + rand(pl.w * 0.42, pl.w - 70), y: pl.y, w: 24, h: 18, vx: (Math.random() < 0.5 ? -1 : 1) * C.walkerSpeed * (1 + d * 0.6) });
     }
@@ -9125,7 +9151,7 @@ function spawnEnemy() {if(HAND.on)return;if(nRun.done||nRun.fighting||nRun.bots.
         vx: (Math.random() < 0.5 ? -1 : 1) * C.walkerSpeed * (1 + d * 0.6) }));
       else if (type === 'turret') enemies.push(Object.assign(base, { type, plat: pl, x: pl.x + rand(22, pl.w - 22), y: pl.y, w: 22, h: 20,
         vx: 0, cool: rand(1.2, 2.2), charge: 0 }));
-      else enemies.push(Object.assign(base, { type, plat: pl, x: pl.x + pl.w / 2, y: pl.y, w: 30, h: 26,
+      else enemies.push(Object.assign(base, { type, plat: pl, x: pl.x + pl.w / 2, y: pl.y, w: RHINO.w, h: RHINO.h,
         vx: -C.walkerSpeed * 0.55 * (1 + d * 0.4) }));
       return;
     }
@@ -9154,10 +9180,10 @@ function updateEnemies(dt) {
     for (const f of [0.72, 0.55, 0.88, 0.4]) { const x = pl.x + pl.w * f; if (!hookZoneHit(x, pl.y - 13, HOOK.keepOut + 20) && Math.abs(x - p.x) > 140) { sx = x; break; } }
     if (sx == null) continue;
     pl.rhinoDone = true;
-    const e = { vy: 0, t: rand(0, 6), dead: false, rot: 0, flash: 1, hp: ENEMY_HP.brute, type: 'brute', plat: pl, x: sx, y: pl.y, w: 30, h: 26, vx: (sx > p.x ? -1 : 1) * C.walkerSpeed * 0.55 };
+    const e = { vy: 0, t: rand(0, 6), dead: false, rot: 0, flash: 1, hp: ENEMY_HP.brute, type: 'brute', plat: pl, x: sx, y: pl.y, w: RHINO.w, h: RHINO.h, vx: (sx > p.x ? -1 : 1) * C.walkerSpeed * 0.55 };
     enemies.push(e); pl.rhino = e;
     if (!save.rhinoTaught && !rhinoTeach) rhinoTeach = e; // TK-12: ilk karşılaşma
-    for (let k = 0; k < 10; k++) dust(e.x + rand(-16, 16), pl.y, rand(-80, 80), rand(-80, -20), 0.4);
+    for (let k = 0; k < 10; k++) dust(e.x + rand(-0.5, 0.5) * e.w, pl.y, rand(-80, 80), rand(-80, -20), 0.4);
   }
   for (const q of encounters) { // V31: tasarlanmış karşılaşma — platform ekranın sağına girince düşman yerleşir
     if (q.done || q.pl.broken || q.pl.x + q.pl.w * q.fx > cam.x + VW - 20) continue;
@@ -9380,7 +9406,7 @@ function droneAI(e, dt, d) {
    Seni görünce yerinde eşelenir (toz + "!" + homurtu), sonra yavaştan HIZLANARAK platform boyunca üstüne koşar.
    Seni geçince ya da platform ucunda kayarak frenler (düşmez), hemen dönüp yeniden hücum eder: art arda 3 saldırı,
    sonra yorulup dinlenir. Önden mermiyi kalkanıyla durdurur; arkadan vur, üstüne bas ya da dinlenirken saldır. */
-const RHINO = { see: 340, seeY: 90, paw: 0.55, paw2: 0.28, start: 40, acc: 650, max: 330, over: 70, brake: 1400, skid: 0.3, combo: 3, rest: 1.7 };
+const RHINO = { w: 50, h: 38, boy: 54, see: 340, seeY: 90, paw: 0.55, paw2: 0.28, start: 40, acc: 650, max: 330, over: 70, brake: 1400, skid: 0.3, combo: 3, rest: 1.7 };
 function rhinoAI(e, dt, d) {
   if (e.hitCd > 0) e.hitCd -= dt;
   const st = e.st || 'patrol', pl = e.plat;
@@ -9399,14 +9425,14 @@ function rhinoAI(e, dt, d) {
   }
   if (st === 'paw') { // eşelenme: arka ayakla toz kaldırır
     e.stT -= dt;
-    if (Math.random() < 0.35) dust(e.x - e.dir * 14, e.y, -e.dir * rand(30, 90), rand(-70, -20), 0.3);
+    if (Math.random() < 0.35) dust(e.x - e.dir * e.w * 0.5, e.y, -e.dir * rand(30, 90), rand(-70, -20), 0.3);
     if (e.stT <= 0) { e.st = 'charge'; e.sp = RHINO.start; e.dir = p.x >= e.x ? 1 : -1; Sfx.lunge(); }
     return true;
   }
   if (st === 'charge') { // hafif hızlanarak hücum
     e.sp = Math.min(RHINO.max * (1 + d * 0.2), e.sp + RHINO.acc * dt);
     e.vx = e.dir * e.sp; e.x += e.vx * dt;
-    if (Math.random() < 0.5 + e.sp / 800) dust(e.x - e.dir * 16, e.y, -e.dir * rand(40, 140), rand(-50, -10), 0.3);
+    if (Math.random() < 0.5 + e.sp / 800) dust(e.x - e.dir * e.w * 0.6, e.y, -e.dir * rand(40, 140), rand(-50, -10), 0.3);
     const passed = (p.x - e.x) * e.dir < -RHINO.over, edge = e.x <= l || e.x >= r;
     e.x = clamp(e.x, l, r);
     if (passed || edge) { e.st = 'skid'; e.stT = RHINO.skid; if (e.x - cam.x > 0 && e.x - cam.x < VW) addShake(2); }
@@ -9415,7 +9441,7 @@ function rhinoAI(e, dt, d) {
   if (st === 'skid') { // kayarak fren
     e.sp = Math.max(0, e.sp - RHINO.brake * dt);
     e.x = clamp(e.x + e.dir * e.sp * dt, l, r); e.vx = e.dir * Math.max(e.sp, 0.001);
-    if (Math.random() < 0.7) dust(e.x + e.dir * 12, e.y, e.dir * rand(20, 90), rand(-40, -10), 0.25);
+    if (Math.random() < 0.7) dust(e.x + e.dir * e.w * 0.5, e.y, e.dir * rand(20, 90), rand(-40, -10), 0.25);
     e.stT -= dt;
     if (e.stT <= 0) {
       e.hits = (e.hits || 0) + 1;
@@ -9428,7 +9454,7 @@ function rhinoAI(e, dt, d) {
   }
   if (st === 'rest') { // yorgun: soluklanır
     e.stT -= dt;
-    if (Math.random() < 0.05) spawn({ type: 'dust', x: e.x + (e.vx >= 0 ? 16 : -16), y: e.y - e.h + 4, vx: (e.vx >= 0 ? 1 : -1) * 20, vy: -20, life: 0.5, s: 3, c: '#CBD5E1', g: -20, drag: 2 });
+    if (Math.random() < 0.05) spawn({ type: 'dust', x: e.x + (e.vx >= 0 ? 0.6 : -0.6) * e.w, y: e.y - e.h * 0.5, vx: (e.vx >= 0 ? 1 : -1) * 20, vy: -20, life: 0.5, s: 3, c: '#CBD5E1', g: -20, drag: 2 });
     if (e.stT <= 0) { e.st = 'patrol'; e.cd = 0.5; e.vx = (Math.random() < 0.5 ? -1 : 1) * C.walkerSpeed * 0.55; }
     return true;
   }
@@ -9442,8 +9468,8 @@ const RHINO_HINT = (SR_EN?'ARMOR! JUMP OVER IT, HIT FROM BEHIND':'ZIRH! ÜSTÜND
 function rhinoHint(e, kind) {
   rhinoHints[kind]++;
   const old = texts.find((t) => t.text === RHINO_HINT && t.life > 0); // ilk yazı hâlâ ekrandaysa ikinci kopya yerine onu tazele
-  if (old) Object.assign(old, { x: e.x, y: e.y - e.h - 34, life: old.max });
-  else popText(RHINO_HINT, { world: true, x: e.x, y: e.y - e.h - 34, size: 11, color: '#FDE68A', life: 2.4, vy: -12 });
+  if (old) Object.assign(old, { x: e.x, y: e.y - RHINO.boy - 34, life: old.max });
+  else popText(RHINO_HINT, { world: true, x: e.x, y: e.y - RHINO.boy - 34, size: 11, color: '#FDE68A', life: 2.4, vy: -12 });
 }
 function rhinoTeachStep() {
   const e = rhinoTeach;
@@ -9461,8 +9487,8 @@ function rhinoDamage(e, ax, label, col) {
   const face = e.vx >= 0 ? 1 : -1;
   if (rhinoFront(e, ax)) { // önden: zırh/kalkan her şeyi durdurur
     if (e === rhinoTeach) { rhinoTeach = null; if (!rhinoTeachShown) { rhinoTeachShown = true; save.rhinoTaught = 1; persist(); } rhinoHint(e, 'front'); } // TK-12
-    else popText((SR_EN?'ARMOR!':'ZIRH!'), { world: true, x: e.x, y: e.y - e.h - 12, size: 11, color: '#9aa3b8', life: 0.5, vy: -50 });
-    for (let i = 0; i < 6; i++) spark(e.x + face * 18, e.y - e.h * 0.5, face * rand(40, 200), rand(-160, 40), i % 2 ? '#ffffff' : '#9aa3b8');
+    else popText((SR_EN?'ARMOR!':'ZIRH!'), { world: true, x: e.x, y: e.y - RHINO.boy - 12, size: 11, color: '#9aa3b8', life: 0.5, vy: -50 });
+    for (let i = 0; i < 6; i++) spark(e.x + face * e.w * 0.6, e.y - e.h * 0.5, face * rand(40, 200), rand(-160, 40), i % 2 ? '#ffffff' : '#9aa3b8');
     Sfx.block();
     return 'block';
   }
@@ -9785,7 +9811,7 @@ function drawEnemyTells() {
       pdots(R(e.x), sy, R(e.tx), R(e.ty - cam.y), 7, 2);
       ptext('!', R(e.x), sy - 26, { sc: 2, color: '#F43F5E', align: 'center', shadow: true });
     } else if (e.st === 'paw') { // gergedan eşeleniyor
-      ptext('!', R(e.x), sy - e.h - 22, { sc: 2, color: blink ? '#FB923C' : '#ffffff', align: 'center', shadow: true });
+      ptext('!', R(e.x), sy - RHINO.boy - 24, { sc: 2, color: blink ? '#FB923C' : '#ffffff', align: 'center', shadow: true });
     } else {
       ptext('!', R(e.x), sy - e.h - 22, { sc: 2, color: blink ? '#F43F5E' : '#ffffff', align: 'center', shadow: true });
       ctx.fillStyle = '#ff2a55'; ctx.fillRect(R(e.x + (e.dir || 1) * 9) - 1, sy - e.h + 3, 3, 2); // kırmızı göz
@@ -13717,7 +13743,8 @@ function drawEnemies() {
     if (e.type === 'guardian') { if (BX.on) bxBossDraw(e); continue; }
     const id=e.type==='neon'?e.id:neoIds[e.type]
     const cy=R(enemyCY(e)-cam.y)
-    ctx.save();ctx.translate(R(e.x),cy)
+    let ex=e.x;if(e.type==='brute'&&!e.dead&&e.plat)ex=e.vx>0?Math.max(ex,e.plat.x+42):Math.min(ex,e.plat.x+e.plat.w-42); // yalnız çizim: arka ayaklar platformdan taşmasın
+    ctx.save();ctx.translate(R(ex),cy)
     if(e.dead){ctx.rotate(e.rot);ctx.globalAlpha=.58}
     if(e.type==='neon'&&id===4&&!e.dead){ctx.fillStyle='#8188b6';ctx.fillRect(0,-VH,1,VH-8)}
     if(e.type==='neon'&&id===7&&!e.dead){ctx.fillStyle='#ffc96619';ctx.beginPath();ctx.arc(0,0,72,0,7);ctx.fill()}
@@ -13734,7 +13761,7 @@ function drawEnemies() {
     }
     const max = ENEMY_HP[e.type];
     if (max > 1) {
-      const py=R(enemyTop(e)-cam.y)-8;
+      const py=R(enemyTop(e)-cam.y)-(e.type==='brute'&&RHN.ok?RHINO.boy-e.h+6:8);
       for (let i = 0; i < max; i++) { ctx.fillStyle = i < e.hp ? NEON.org : 'rgba(255,255,255,.2)'; ctx.fillRect(R(e.x) - max * 3 + i * 6, py, 4, 2); }
     }
     // ekranın hemen üstündeki uçanlar / dalıcılar için uyarı
