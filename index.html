@@ -351,6 +351,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   #stompBtn { right: calc(var(--ab) * .2); bottom: calc(var(--ab) * 1.78); }
   #kickBtn { right: calc(var(--ab) * 1.6); bottom: calc(var(--ab) * 1.45); }
   #fireBtn { right: calc(var(--ab) * 3.2); bottom: calc(var(--ab) * .7); line-height: 1.05; }
+  /* DOKUNMATİK DÜZEN 2: eylem tuşları telefonda en az 50 px (BÜYÜK: 58; alçak ya da dikey ekranda daha küçük), ZIPLA'nın çevresinde yay (yarıçap 1.56 × --ab), komşular arası ≈ 10 px; sıra eskisiyle aynı */
+  #frame.duz2 { --ab: var(--ab2, 50px); }
+  #frame.duz2.bigtouch { --ab: var(--ab3, 58px); }
+  .duz2 #jumpVis { width: calc(var(--ab) * 1.52); height: calc(var(--ab) * 1.52); }
+  .duz2 #dashBtn { right: calc(var(--ab) * 1.82); bottom: calc(var(--ab) * .26); }
+  .duz2 #kickBtn { right: calc(var(--ab) * 1.36); bottom: calc(var(--ab) * 1.36); }
+  .duz2 #stompBtn { right: calc(var(--ab) * .26); bottom: calc(var(--ab) * 1.82); }
+  .duz2 #fireBtn { right: calc(var(--ab) * 2.74); bottom: calc(var(--ab) * 1.16); }
+  .duz2 .actbtns .abtn::after { border-radius: 50%; } /* kare köşe ZIPLA'nın kenarını çalmasın; çevresini yakinDugme() paylaştırır */
+  .duz2 #autoBtn { display: none; } /* MOLA ekranında AUTO-JUMP olarak durur */
   .abtn.fire { color: #FB7185; border-color: #FB7185; }
   .abtn.fire.auto { border-style: dashed; }
   #jumpVis.kanca { color: #052e16 !important; background: #4ADE80 !important; border-color: #DCFCE7 !important; }
@@ -1824,7 +1834,7 @@ function resize() {
   const rot = $('rotateHint'); if (rot) rot.classList.toggle('hidden', !(mobile && portrait));
   frame.style.width = w + 'px'; frame.style.height = h + 'px';
   frame.style.fontSize = clamp(h / 32, 11, 28) + 'px';
-  { const fz = clamp(h / 32, 11, 28) * 0.8; frame.style.setProperty('--ab0', Math.max(fz * 3.3, 40) + 'px'); frame.style.setProperty('--ab1', Math.max(fz * 4, 48) + 'px'); } // TK-15: eski çap (3.3 / 4 em) ya da telefonda en az 40 / 48 px
+  { const fz = clamp(h / 32, 11, 28) * 0.8; frame.style.setProperty('--ab0', Math.max(fz * 3.3, 40) + 'px'); frame.style.setProperty('--ab1', Math.max(fz * 4, 48) + 'px'); frame.style.setProperty('--ab2', clamp(h * 0.165, 40, Math.max(fz * 3.3, 50)) + 'px'); frame.style.setProperty('--ab3', clamp(h * 0.165, 48, Math.max(fz * 4, 58)) + 'px'); } // --ab2/--ab3: DÜZEN 2; alçak ekranda sağdaki göstergelere değmeyecek kadar küçülür // TK-15: eski çap (3.3 / 4 em) ya da telefonda en az 40 / 48 px
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const kInt = save.opt.gfx ? 1 : Math.max(1, Math.ceil(w * dpr / VW - 0.02)); // piksel sanatı için tam sayı ölçek
   canvas.width = VW * kInt; canvas.height = VH * kInt;
@@ -8078,6 +8088,18 @@ function handleConfirm() {if(nxOpen)return;
 // V12 dokunmatik: sol bölge = yön pedi (parmak pedin ortasının solunda/sağında), sağ bölge = ZIPLA (basılı tut = yüksek).
 // ZIPLA parmağıyla aşağı kaydırma havada STOMP yapar. Butonlar (DASH / KICK / STOMP / KANCA) kendi olaylarını alır.
 const SWIPE_PX = 26, SWIPE_DASH_PX = 44, SWIPE_DASH_MS = 170;
+/* YAKIN DOKUNMA: dört eylem düğmesinden birini DGM.yakin pikselden az ıskalayan ve ZIPLA'ya daha uzak düşen parmak o düğmeye sayılır (eskiden zıplıyordu).
+   Yerdeyken ÇAKIL kullanılamaz: oradaki yakın dokunma zıplama kalır.
+   Chrome, düğme yakınındaki parmağı kendi seçtiği düğmeye çeker (ZIPLA'nın kenarını SÜPÜR'e, DASH'ın solunu ATEŞ'e); karar bu yüzden hep parmağın yerine göre burada verilir. */
+const DGM = { yakin: 16 };
+const DGM_IS = { dashBtn: () => startDash(), kickBtn: () => startKick(), stompBtn: () => startStomp(), fireBtn: () => { touchFire = true; queueFire(); } };
+function yakinDugme(x, y) {
+  if (!isTouch || !DGM.yakin) return null;
+  const uz = (id) => { const r = $(id).getBoundingClientRect(); return r.width ? Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2 : 1e9; };
+  let id = null, d = Math.min(DGM.yakin, uz('jumpVis'));
+  for (const k in DGM_IS) { const u = uz(k); if (u < d && !(k === 'stompBtn' && p.grounded && u > 0)) { d = u; id = k; } }
+  return id;
+}
 let padCX = 0;
 function padCenter() { const el = $('movePad'); if (!el) return 0; const r = el.getBoundingClientRect(); return r.left + r.width / 2; }
 canvas.addEventListener('pointerdown', (e) => {
@@ -8090,17 +8112,27 @@ canvas.addEventListener('pointerdown', (e) => {
     padCX = padCenter() || (r.left + r.width * 0.14);
     eskit('move');
     pointers.set(e.pointerId, { kind: 'move', dokun: e.pointerType === 'touch', x: e.clientX, y: e.clientY, dir: e.clientX < padCX ? -1 : 1 });
-  } else {
-    queueJump(); eskit('jump');
-    pointers.set(e.pointerId, { kind: 'jump', jump: true, dokun: e.pointerType === 'touch', x: e.clientX, y: e.clientY, topY: e.clientY, lastD: 0 });
-  }
+  } else sagBas(e, false);
   syncTouchUi();
 });
+function sagBas(e, dis) { // dis: parmağın olayları bir düğmeye bağlı (tarayıcı oraya çekti)
+  const id = yakinDugme(e.clientX, e.clientY), q = { dis, dokun: e.pointerType === 'touch', x: e.clientX, y: e.clientY };
+  if (id) { pointers.set(e.pointerId, { ...q, kind: 'act', id }); TBTN.bas(id, e.pointerId); DGM_IS[id](); return; }
+  queueJump(); eskit('jump');
+  pointers.set(e.pointerId, { ...q, kind: 'jump', jump: true, topY: e.clientY, lastD: 0 });
+}
+$('actBtns').addEventListener('pointerdown', (e) => {
+  if (!DGM.yakin || state !== 'play' || e.pointerType !== 'touch') return;
+  const b = e.target.closest('.abtn'); if (!b || yakinDugme(e.clientX, e.clientY) === b.id) return;
+  e.preventDefault(); e.stopPropagation(); Sfx.init();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  sagBas(e, true); syncTouchUi();
+}, true);
 canvas.addEventListener('pointermove', (e) => {
   const pt = pointers.get(e.pointerId); if (!pt) return;
   pt.x = e.clientX; pt.eski = false; // kıpırdayan parmak gerçekten ekranda
   if (pt.kind === 'move') { pt.y = e.clientY; pt.dir = e.clientX < padCX ? -1 : 1; return; }
-  pt.y = e.clientY;
+  pt.y = e.clientY; if (pt.kind === 'act') return;
   if (pt.y < pt.topY) pt.topY = pt.y;
   const now = performance.now();
   // ani yatay kaydırma (flick) → o yöne DASH: kısa sürede ≥ SWIPE_DASH_PX, yatay ağırlıklı
@@ -8113,7 +8145,7 @@ canvas.addEventListener('pointermove', (e) => {
   pt.px = e.clientX; pt.py = e.clientY;
   if (pt.y - pt.topY > SWIPE_PX && now - pt.lastD > 220) { if (startStomp()) { pt.lastD = now; markSwipe('down'); } pt.topY = pt.y; }
 });
-const endPointer = (e) => { pointers.delete(e.pointerId); syncTouchUi(); };
+const endPointer = (e) => { if (pointers.get(e.pointerId)?.id === 'fireBtn') touchFire = false; pointers.delete(e.pointerId); syncTouchUi(); };
 // Pencereden dinlenir: yakalama düşer ve olay başka bir öğeye giderse de parmak bırakılır
 window.addEventListener('pointerup', endPointer, true);
 window.addEventListener('pointercancel', endPointer, true);
@@ -8123,14 +8155,15 @@ window.addEventListener('pointercancel', endPointer, true);
 function eskit(kind) { for (const q of pointers.values()) if (q.kind === kind) q.eski = true; }
 function parmakDenetle(e) {
   const canli = Array.from(e.touches).filter((t) => t.target === canvas);
-  let fazla = -canli.length; for (const q of pointers.values()) if (q.dokun) fazla++;
+  let fazla = -canli.length; for (const q of pointers.values()) if (q.dokun && !q.dis) fazla++;
+  if (!Array.from(e.touches).some((t) => t.target.closest && t.target.closest('#actBtns'))) for (const [k, q] of pointers) if (q.dis) pointers.delete(k);
   if (fazla > 0) {
     const uzak = (q) => canli.reduce((m, t) => Math.min(m, Math.hypot(t.clientX - q.x, t.clientY - (q.y ?? t.clientY))), 1e9);
-    const sira = [...pointers].filter(([, q]) => q.dokun).sort((a, b) => uzak(b[1]) - uzak(a[1]));
+    const sira = [...pointers].filter(([, q]) => q.dokun && !q.dis).sort((a, b) => uzak(b[1]) - uzak(a[1]));
     for (let i = 0; i < fazla; i++) pointers.delete(sira[i][0]);
     syncTouchUi();
   }
-  if (touchFire && !Array.from(e.touches).some((t) => !t.target.isConnected || (t.target.closest && t.target.closest('#fireBtn')))) touchFire = false;
+  if (touchFire && ![...pointers.values()].some((q) => q.id === 'fireBtn') && !Array.from(e.touches).some((t) => !t.target.isConnected || (t.target.closest && t.target.closest('#fireBtn')))) touchFire = false;
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(ev, parmakDenetle, { capture: true, passive: true });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -8439,12 +8472,12 @@ const TBTN = (() => {
   const { INK, OFF, PAL, key, icon, text, small, ribbon } = UIX;
   const EN = document.documentElement.lang === 'en';
   const down = new Map(), art = new Map();
-  let K = 1, dpr = 1, lay = '';
+  let K0 = 1, KB = 1, dpr = 1, lay = '';
   // Tuval: eleman kutusunun üstüne, tam sayı cihaz pikseliyle oturur
   const M = 5;
   function paint(id, k, fn, child) {
     const q = art.get(id); if (q && q.k === k) return;
-    const el = $(id), w = el.offsetWidth, h = el.offsetHeight; if (!w) return;
+    const el = $(id), w = el.offsetWidth, h = el.offsetHeight, K = id === 'jumpVis' || DGM_IS[id] ? KB : K0; if (!w) { if (q) { q.c.style.display = 'none'; q.k = ''; } return; }
     let c = q && q.c;
     if (!c) { c = document.createElement('canvas'); c.className = 'tuscv'; c.setAttribute('aria-hidden', 'true'); (child ? el : el.parentNode).appendChild(c); }
     art.set(id, { c, k });
@@ -8466,10 +8499,10 @@ const TBTN = (() => {
   const rel = (e) => { for (const d of down.values()) if (d.p === e.pointerId) d.up = true; };
   addEventListener('pointerup', rel, true); addEventListener('pointercancel', rel, true);
   const held = (id) => { const d = down.get(id); if (!d) return false; if (d.up && performance.now() - d.t > 90) { down.delete(id); return false; } return true; };
-  frame.classList.add('tus');
-  return { sync() {
+  frame.classList.add('tus'); if (isTouch) frame.classList.add('duz2');
+  return { bas(id, pid) { down.set(id, { p: pid, t: performance.now(), up: false }); }, sync() {
     const L0 = `${frame.style.width}|${frame.style.height}|${frame.className}|${devicePixelRatio}`;
-    if (L0 !== lay) { const dw = isTouch ? $('dashBtn').offsetWidth : $('pauseBtn').offsetHeight * 1.3; if (!dw) return; /* menüde gizli: ölçü yok */ lay = L0; dpr = devicePixelRatio || 1; K = Math.max(1, Math.round(dw * dpr / 32)); for (const q of art.values()) q.k = ''; }
+    if (L0 !== lay) { const dw = isTouch ? $('dashBtn').offsetWidth : $('pauseBtn').offsetHeight * 1.3; if (!dw) return; /* menüde gizli: ölçü yok */ lay = L0; dpr = devicePixelRatio || 1; KB = Math.max(1, Math.round(dw * dpr / 32)); K0 = Math.max(1, Math.round((frame.classList.contains('duz2') ? dw * .8 : dw) * dpr / 32)); for (const q of art.values()) q.k = ''; }
     if (isTouch) touch();
     hud();
   } };
