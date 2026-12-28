@@ -7167,7 +7167,7 @@ function postWorld3(dt) {
     if (g.dead || !(w3PrevX + hw <= g.x + 0.5 && p.x + hw > g.x)) continue;
     if (p.y <= g.y0 || p.y - p.h >= g.y1) continue;
     // Yalnızca yüksek hızda (> %80 maxSpeed) ya da aktif komboyla delinir; süper de kırar
-    if (p.sup || p.dash || combo.count >= 1 || Math.abs(p.vx) >= C.maxSpeed * C.glassBreakSpeed) breakGlass(g);
+    if (p.sup || (p.supNet && p.flingT > 0) || p.dash || combo.count >= 1 || Math.abs(p.vx) >= C.maxSpeed * C.glassBreakSpeed) breakGlass(g);
     else {
       p.x = g.x - hw - 0.5; p.vx = -Math.min(170, Math.abs(p.vx) * 0.45);
       if (glassBumpT <= 0) {
@@ -10060,6 +10060,8 @@ function activateSuper() {
   cores = 0; if (combo.count > 0) supChain++; // V48: süper sayacı boşalır; zincirdeki sonraki süper daha pahalı
   p.sup = { phase: 'tf', t: 0, start: p.lastFloor, flash: 1, rico: null, ricoCool: 0 };
   p.wr = null; p.grounded = false; p.plat = null; p.rot = 0; p.coyote = 0;
+  // Süper, süren her hareketi keser. Kesmezse süper bitince kaldığı yerden sürer: ip oyuncuyu ekran dışındaki kancaya ışınlar, stomp boşluğa çakar
+  p.hook = p.dash = p.stomp = p.kick = p.guide = p.hkTouch = p.ledge = null; p.flingT = 0; p.ballistic = p.draft = false; p.hold = -1; hookQ = hkWant = 0;
   p.vx *= 0.25; p.vy = 0; p.buffer = 0; jumpQueued = false;
   freeze(0.07); addShake(7);
   popText((SR_EN?'SUPER MODE!':'SÜPER MOD!'), { size: 42, color: '#FFD23A', y: VH * 0.28, life: 1.1, wobble: true });
@@ -10235,7 +10237,7 @@ function superRescue() {
   p.x = yer(pl); p.y = pl.y - 2; p.vx = 160; p.vy = 0;
   if (wx != null) for (const z of zones) if (z.type === 'chase' && z.wave) z.wave.x = Math.min(z.wave.x, p.x - 260);
   cam.x = Math.max(cam.x, p.x - VW * 0.7); p.supHold = 1; // karakter hemen görünür; duvar 1 sn bekler
-  p.grounded = false; p.plat = null; p.hold = -1; p.ballistic = false; p.stomp = null; p.dash = null; p.invuln = Math.max(p.invuln, 0.8);
+  p.grounded = false; p.plat = null; p.hold = -1; p.ballistic = false; p.stomp = null; p.dash = null; p.hook = null; p.invuln = Math.max(p.invuln, 0.8);
   cam.y = cam.target = pl.y - VH * 0.7; cam.tx = Math.max(cam.tx, p.x - VW * C.cameraLead);
   ring(p.x, p.y - p.h * 0.5, 6, 70, '#FFD23A', 0.45);
   for (let i = 0; i < 14; i++) spark(p.x, p.y - p.h * 0.5, rand(-220, 220), rand(-260, 60), i % 2 ? '#FFD23A' : '#ffffff');
@@ -10528,7 +10530,7 @@ function drawAbilityHUD() {
    - Salınırken ← → pompalar. ZIPLA ile bırak = ek yukarı itkiyle fırla; KANCA ile bırak = itkisiz.
    - Kanca kombo bozmaz: sarkaçla aşılan uçurum inişte komboya sayılır.
    ===================================================================== */
-const HOOK = { keepOut: 30, grabR: 175, chainR: 200, ropeMin: 95, ropeMax: 165, pump: 900, fling: 1.15, flingX: 120, flingJump: 260, slowT: 0.45, slowScale: 0.45, buffer: 0.25, maxFlingX: 760 };
+const HOOK = { snap: 140, keepOut: 30, grabR: 175, chainR: 200, ropeMin: 95, ropeMax: 165, pump: 900, fling: 1.15, flingX: 120, flingJump: 260, slowT: 0.45, slowScale: 0.45, buffer: 0.25, maxFlingX: 760 };
 const anchors = [];
 let hookQ = 0, slowMo = 0;
 
@@ -10773,6 +10775,7 @@ function hookStep(dt, dir) {
   }
   if (jumpQueued || p.buffer > 0) { jumpQueued = false; p.buffer = 0; releaseHook(true); return false; }
   const a = p.hook.a;
+  if (Math.hypot(p.x - a.x, p.y - p.h * 0.5 - a.y) > p.hook.L + HOOK.snap) { p.hook = null; p.hookCool = 0.25; return false; } // başka bir şey oyuncuyu taşıdıysa ip kopar, geri ışınlamaz
   if (hkOn()) {
     if (p.hook.L < HOOK.ropeMin) p.hook.L = Math.min(HOOK.ropeMin, p.hook.L + 520 * dt);
     if (p.hook.L > HOOK.ropeMax) p.hook.L = Math.max(HOOK.ropeMax, p.hook.L - 420 * dt);
