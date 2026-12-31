@@ -6657,7 +6657,7 @@ const CHUNK_COST = { chOpenField: 2.4, chStairs: 1, chRamp: 2, chSpring: 2.2, ch
    SENARYO: hepsi birlikte. Ölüm yok: düşersen / canın biterse son kontrol noktasına dönersin.
    ===================================================================== */
 let tutorialOn = false;
-const TUT = { lessons: [], cur: -1, stats: { parry: 0, super: 0 }, msgT: 0, demo: null };
+const TUT = { lessons: [], orbs: [], cur: -1, stats: { parry: 0, super: 0 }, msgT: 0, demo: null };
 const TK = (kb, touch) => (isTouch ? touch : kb);
 function tutDog(pl, fx, passive, L) { const e = { vy: 0, t: rand(0, 6), dead: false, rot: 0, flash: 1, hp: 1, type: 'walker', plat: pl, x: pl.x + pl.w * fx, y: pl.y, w: DUS.walker.w, h: DUS.walker.h, vx: -C.walkerSpeed, cd: passive ? 999 : 0.6, tut: L }; enemies.push(e); return e; }
 function tutDrone(x, y, passive, L) { const e = { vy: 0, t: rand(0, 6), dead: false, rot: 0, flash: 1, hp: 1, type: 'flyer', x, y, baseY: y, x0: x - 60, x1: x + 60, w: DUS.flyer.w, h: DUS.flyer.h, vx: -C.flyerSpeed, cd: passive ? 999 : 1.0, tut: L }; enemies.push(e); return e; }
@@ -6751,6 +6751,7 @@ function buildTutorial() {
   goalPlat = pathPlat(f, 90, 460, gen.y, { full: true, goal: true });
   L({ title: (SR_EN?'SCENARIO 3/3':'SENARYO 3/3'), cp: u1, scen: true, text: (SR_EN?'Final stretch: PARRY the drone, skip steps to keep your FLOW chain going, and speed all the way to the GOAL!':'Son düzlük: dronu KARŞILA, basamakları atlayarak AKIŞ zincirini sürdür ve hızlanarak HEDEF\'e ulaş!'), spawn: (l) => { tutDrone(u2.x + 200, u2.y - 110, false, l); }, check: () => false });
   C.goalFloor = f;
+  TUT.orbs = pickups.filter((o) => o.type === 'orb').map((o) => ({ type: 'orb', x: o.x, y: o.y }));
 }
 function tutLessonAt() { let k = -1; for (let i = 0; i < TUT.lessons.length; i++) if (p.lastFloor >= TUT.lessons[i].cp.floor) k = i; return k; }
 function tutEnter(l) {
@@ -6779,10 +6780,16 @@ function tutRespawn(why) {
   if (!tutorialOn) return false;
   const l = TUT.lessons[Math.max(0, TUT.cur)]; if (!l) return false;
   const pl = l.cp;
-  Object.assign(p, { x: pl.x + Math.min(40, pl.w / 3), y: pl.y, vx: 0, vy: 0, grounded: true, plat: pl, hook: null, stomp: null, dash: null, kick: null, sup: null, invuln: 1, hp: Math.max(p.hp, 1), lastFloor: pl.floor, rot: 0, airJumps: 1, airDashed: false });
+  Object.assign(p, { x: pl.ground ? 120 : pl.x + Math.min(40, pl.w / 3), y: pl.y, vx: 0, vy: 0, grounded: true, plat: pl, hook: null, stomp: null, dash: null, kick: null, sup: null, invuln: 1, hp: Math.max(p.hp, 1), lastFloor: pl.floor, rot: 0, airJumps: 1, airDashed: false,
+    guide: null, hkTouch: null, hkLast: null, ledge: null, supNet: null, comboFrom: null, flingT: 0, ballistic: false, draft: false, stun: 0, coyote: 0, buffer: 0, hold: -1 });
+  hookQ = hkWant = 0; jumpQueued = false;
   combo.count = 0; combo.floors = 0; combo.timer = 0;
-  cam.tx = Math.max(cam.tx, p.x - VW * C.cameraLead); cam.y = cam.target = pl.y - VH * 0.7;
+  // Kamera da ders başına döner. Yalnız oyuncu dönerse ekranın dışında kalır, sol kenar onu ders sonuna iter ve boşluk varsa durmadan yeniden düşürür.
+  cam.x = cam.tx = Math.max(0, p.x - VW * C.cameraLead); cam.y = cam.target = pl.y - VH * 0.7;
   mines.length = 0; ebullets.length = 0;
+  const nl = TUT.lessons[TUT.lessons.indexOf(l) + 1], orbIn = (o) => o.type === 'orb' && o.x >= pl.x && (!nl || o.x < nl.cp.x); // bu dersin AKIŞ küreleri yerine gelir (veri parçacıkları gelmez: tekrar tekrar toplanmasın)
+  for (let i = pickups.length - 1; i >= 0; i--) if (orbIn(pickups[i])) pickups.splice(i, 1);
+  for (const o of TUT.orbs) if (orbIn(o)) pickups.push({ type: 'orb', x: o.x, y: o.y, ph: Math.random() * 6.28 });
   tutEnter(l);
   popText(why + (SR_EN?' — BACK TO LESSON START':' — DERS BAŞINA DÖNDÜN'), { size: 13, color: '#FBBF24', y: VH * 0.36, life: 1.4 });
   return true;
@@ -8623,13 +8630,13 @@ const TBTN = (() => {
     hud();
   } };
   function touch() {
-    const play = state === 'play', dir = inputDir(), jump = jumpHeldNow(), dashOff = play && !dashReady(), kickOff = play && !kickReady(), stompOff = play && (p.grounded || !!p.stomp || !!p.bxLock), ammo = p.ammo | 0;
+    const play = state === 'play', dir = inputDir(), jump = jumpHeldNow(), ip = !!p.hook, dashOff = play && (ip || !dashReady()), kickOff = play && (ip || !kickReady()), stompOff = play && (p.grounded || !!p.stomp || !!p.bxLock), ammo = p.ammo | 0;
     const jv = $('jumpVis'), lab = jv.textContent, hk = jv.classList.contains('kanca'), fl = lab === (EN ? 'FLING' : 'FIRLA'), hook = lab === (EN ? 'HOOK' : 'KANCA');
     round('jumpVis', `${lab}${hk}${jump}`, hk ? PAL.green : PAL.ice, fl ? 'fling' : hook ? 'hook' : 'jump', lab, { on: jump });
     const prog = (off, cd, all) => { if (!off) return null; const f = 1 - clamp((cd || 0) / all, 0, 1); return Math.floor(f * 24) / 24; };
     const act = (id, pal, ic, tr, en, off, pr, ip) => { const on = held(id); round(id, `${off}${pr}${on}`, pal, ic, EN ? en : tr, { on, off: off && !on, prog: on ? null : pr, ip }); };
-    act('dashBtn', PAL.cyan, 'dash', 'DASH', 'DASH', dashOff, prog(dashOff, p.dashCd, ABIL.dashCooldown), ['#ffffff', '#a4ecff', '#38a6f0']);
-    act('kickBtn', PAL.lila, 'kick', 'SÜPÜR', 'KICK', kickOff, prog(kickOff, p.kickCd, ABIL.kickCooldown), ['#ffffff', '#dfcbff', '#9a70ea']);
+    act('dashBtn', PAL.cyan, 'dash', 'DASH', 'DASH', dashOff, ip ? null : prog(dashOff, p.dashCd, ABIL.dashCooldown), ['#ffffff', '#a4ecff', '#38a6f0']);
+    act('kickBtn', PAL.lila, 'kick', 'SÜPÜR', 'KICK', kickOff, ip ? null : prog(kickOff, p.kickCd, ABIL.kickCooldown), ['#ffffff', '#dfcbff', '#9a70ea']);
     act('stompBtn', PAL.org, 'stomp', 'STOMP', 'STOMP', stompOff, null, ['#ffffff', '#ffd486', '#f0813a']);
     const hb = $('hookBtn'); if (hb && !hb.classList.contains('hidden')) act('hookBtn', PAL.green, 'kanca', 'KANCA', 'HOOK', false, null, ['#ffffff', '#b4ffcf', '#4ee68a']);
     const r = charRamp().map(hex), kind = atkKind(), fon = held('fireBtn');
@@ -8649,7 +8656,7 @@ function syncTouchUi() { if (isTouch) syncTouchDom(); TBTN.sync(); }
 function syncTouchDom() {
   const d = inputDir(), j = jumpHeldNow();
   const hk = state === 'play' && (!!p.hook || (canHook() && !!anchorInRange()));
-  const dc = state === 'play' && !dashReady(), kc = state === 'play' && !kickReady(), sc = state === "play" && (p.grounded || !!p.stomp || !!p.bxLock);
+  const dc = state === 'play' && (!!p.hook || !dashReady()), kc = state === 'play' && (!!p.hook || !kickReady()), sc = state === "play" && (p.grounded || !!p.stomp || !!p.bxLock);
   const am = p.ammo | 0, af = !!save.opt.autoFire;
   const hkLab = hkOn() && (p.hook ? hkJump() || !p.hook.a.duel : hkTapIsHook()) ? (p.hook ? (SR_EN?'FLING':'FIRLA') : (SR_EN?'HOOK':'KANCA')) : (SR_EN?'JUMP':'ZIPLA'), hkLit = hkLab === (SR_EN?'HOOK':'KANCA') || (hkLab === (SR_EN?'FLING':'FIRLA') && (!hkJump() || !!p.hook.a.duel || p.hook.a.kind === 'secret' || hkShot().ok));
   const key = `${hkLab}|${hkLit}|${p.hook ? p.hook.a.kind : ''}|${d}|${j}|${hk}|${dc}|${kc}|${sc}|${am}|${af}`;
@@ -8954,16 +8961,16 @@ function ledgeCatch(prevX, dt) {
       if (p.ledge || pl.broken || pl.hidden || pl.vsec || pl.stompOnly || pl.secret) return;
       const under = p.y - pl.y; if (under <= 0 || under > LEDGE.up) return;
       const e = d > 0 ? pl.x : pl.x + pl.w; // değilen kenar
-      if ((prevX + d * hw - e) * d <= 1 && (p.x + d * hw - e) * d > 0) p.ledge = pl;
+      if ((prevX + d * hw - e) * d <= 1 && (p.x + d * hw - e) * d > 0) { p.ledge = pl; p.ledgeD = d; }
     });
     if (!p.ledge) return;
   }
-  const pl = p.ledge;
-  if (pl.broken || p.y - pl.y > LEDGE.up + 8) { p.ledge = null; return; }
+  const pl = p.ledge, yon = p.ledgeD, kenar = yon > 0 ? pl.x : pl.x + pl.w; // tutunulan taraf: hız bu arada ters dönse de değişmez
+  if (pl.broken || p.y - pl.y > LEDGE.up + 8 || p.y < pl.y - 1 || (kenar - p.x) * yon > hw + 14) { p.ledge = null; return; } // düştü, üstüne çıktı ya da uzaklaştı: bırak
   p.vy = 0; p.y = Math.max(pl.y, p.y - LEDGE.speed * dt);
   if (p.y <= pl.y) {
     p.ledge = null; p.y = pl.y;
-    if (!footOverlap(pl)) p.x = p.vx >= 0 ? pl.x - p.w * 0.42 + 1 : pl.x + pl.w + p.w * 0.42 - 1;
+    if (!footOverlap(pl)) p.x = kenar - yon * (p.w * 0.42 - 1);
     land(pl);
   }
 }
@@ -10292,7 +10299,8 @@ const dashReady = () => !p.dash && (p.dashCd || 0) <= 0 && (p.grounded || !p.air
 const kickReady = () => !p.kick && (p.kickCd || 0) <= 0;
 
 function startDash(forceDir) {
-  if (state !== 'play' || p.sup || p.stun > 0 || !dashReady()) return false;
+  if (state !== 'play' || p.sup || p.stun > 0 || p.hook || !dashReady()) return false; // ipteyken yok: ipte bekler, bırakınca atışı bozardı
+  p.stomp = null; // çakılmayı keser (bitince kaldığı yerden sürmesin)
   const d = forceDir || inputDir() || p.face || 1;
   const dye = V41?.dashColors[CHARS[charIdx].v41];
   p.dash = { t: ABIL.dashTime, dir: d, hit: new Set(), age: 0, dye, pal: dashPal(dye) };
@@ -10574,13 +10582,14 @@ function chPendulum(i) {
 }
 const isPendulumAt = (f) => f >= 5 && f % 10 === 5;
 
+const hkGorunur = (a) => a.x > cam.x + 14; // ekranın solunda kalan kanca tutulmaz: oyuncu görünmeden asılı kalıyordu
 function anchorInRange() {
   // G-11: klavyede kancadan fırlayınca sıradaki kanca biraz daha uzaktan tutulur (dokunmatikte uçuş zaten nişanlı)
   const R = p.flingT > 0 && !hkOn() ? HOOK.chainR : HOOK.grabR;
   let best = null, bd = Infinity;
   const cy = p.y - p.h * 0.5;
   for (const a of anchors) {
-    const dx = a.x - p.x; if (dx > R || dx < -R) continue;
+    const dx = a.x - p.x; if (dx > R || dx < -R || !hkGorunur(a)) continue;
     const dy = a.y - cy, d = Math.hypot(dx, dy);
     if (d < R && dy < 20 && d < bd) { bd = d; best = a; }
   }
@@ -10590,8 +10599,10 @@ const canHook = () => state === 'play' && !p.grounded && !p.sup && !p.hook && (p
 
 function grabHook(a) {
   if (p.dash) endDash(true);
+  if (p.stomp) p.vy = Math.min(p.vy, 420); // çakılma hızı salınıma geçmesin
+  p.stomp = p.kick = null; // ip süren hamleyi keser; kesmezse bırakınca sürer ve boşluğa çakar
   const cy = p.y - p.h * 0.5, dx = p.x - a.x, dy = cy - a.y, d = Math.hypot(dx, dy) || 1;
-  p.hook = { a, L: clamp(d, hkOn() ? 40 : HOOK.ropeMin, hkOn() ? HK.far + 25 : HOOK.ropeMax), from: p.lastFloor, t0: 0 }; p.guide = null; p.hkTouch = null; hkWant = 0;
+  p.hook = { a, L: clamp(d, 20, HK.far + 25), from: p.lastFloor, t0: 0 }; p.guide = null; p.hkTouch = null; hkWant = 0;
   const nx = dx / d, ny = dy / d, rad = p.vx * nx + p.vy * ny; // momentum salınıma aktarılır
   p.vx -= rad * nx; p.vy -= rad * ny;
   p.hold = -1; p.buffer = 0; jumpQueued = false; slowMo = 0; p.rot = 0; p.airJumps = 1; p.djT = 0;
@@ -10633,13 +10644,13 @@ const hkMain = (a) => !a.duel && (!a.kind || a.kind === 'ceil'); // ana yol kanc
 let hkLastD = 1e9;
 function hkNear(R0) {
   let best = null, bd = R0; const cy = p.y - p.h * 0.5;
-  for (const a of anchors) { if (!hkMain(a) || a === p.hkLast) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20 && p.x < a.x + 130) { bd = d; best = a; } }
+  for (const a of anchors) { if (!hkMain(a) || a === p.hkLast || !hkGorunur(a)) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20 && p.x < a.x + 130) { bd = d; best = a; } }
   return best;
 }
 // dokunuşla tutulan: menzildeki her kanca (gizli yol, üst yol, boss dahil)
 function hkReach() {
   let best = null, bd = HK.far + (p.vy > 200 ? 25 : 0); const cy = p.y - p.h * 0.5, ch = inChasm(); // düşerken biraz daha uzağa yetişir
-  for (const a of anchors) { if (a === p.hkLast && (!ch || p.guide || p.vy < 200)) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20) { bd = d; best = a; } }
+  for (const a of anchors) { if (!hkGorunur(a) || (a === p.hkLast && (!ch || p.guide || p.vy < 200))) continue; const dy = a.y - cy, d = Math.hypot(a.x - p.x, dy); if (d < bd && dy < 20) { bd = d; best = a; } }
   return best;
 }
 // şu an fırlasa: hız = ipte biriken momentum (hız + yükseklik), açı = konum (altta ileri, öne savruldukça yukarı).
@@ -10731,7 +10742,7 @@ function hkAssist(dt, dir) {
   }
   if (hkJump() && canHook()) {
     const cy = p.y - p.h * 0.5;
-    if (!p.hkTouch) p.hkTouch = anchors.find((a) => !a.duel && a.kind !== 'secret' && a !== p.hkLast && Math.abs(a.x - p.x) < 32 && Math.abs(a.y - cy) < 36) || null;
+    if (!p.hkTouch) p.hkTouch = anchors.find((a) => !a.duel && a.kind !== 'secret' && a !== p.hkLast && hkGorunur(a) && Math.abs(a.x - p.x) < 32 && Math.abs(a.y - cy) < 36) || null;
     const a = p.hkTouch;
     if (a) {
       if (Math.hypot(a.x - p.x, a.y - cy) > HK.far) p.hkTouch = null;
@@ -10776,9 +10787,9 @@ function hookStep(dt, dir) {
   if (jumpQueued || p.buffer > 0) { jumpQueued = false; p.buffer = 0; releaseHook(true); return false; }
   const a = p.hook.a;
   if (Math.hypot(p.x - a.x, p.y - p.h * 0.5 - a.y) > p.hook.L + HOOK.snap) { p.hook = null; p.hookCool = 0.25; return false; } // başka bir şey oyuncuyu taşıdıysa ip kopar, geri ışınlamaz
+  if (p.hook.L < HOOK.ropeMin) p.hook.L = Math.min(HOOK.ropeMin, p.hook.L + 520 * dt); // ip boyu yumuşakça oturur: tutunca karakter sıçramaz
+  if (p.hook.L > HOOK.ropeMax) p.hook.L = Math.max(HOOK.ropeMax, p.hook.L - 420 * dt);
   if (hkOn()) {
-    if (p.hook.L < HOOK.ropeMin) p.hook.L = Math.min(HOOK.ropeMin, p.hook.L + 520 * dt);
-    if (p.hook.L > HOOK.ropeMax) p.hook.L = Math.max(HOOK.ropeMax, p.hook.L - 420 * dt);
     if (hkJump() && dir >= 0) dir = Math.hypot(p.vx, p.vy) > 600 ? 0 : p.vx < -30 ? -1 : 1;
     else if (!dir && !a.duel) dir = p.vx < -40 && p.x > a.x - 60 ? -1 : 1; // parmak yön tuşunda değilse salınım kendi hızlanır
   }
@@ -10788,19 +10799,28 @@ function hookStep(dt, dir) {
   let tx = -dy / d, ty = dx / d; if (tx < 0) { tx = -tx; ty = -ty; }
   if (dir) { p.vx += dir * tx * HOOK.pump * dt; p.vy += dir * ty * HOOK.pump * dt; p.face = dir; }
   p.x += p.vx * dt; p.y += p.vy * dt;
+  // Ekranın sol kenarı: ipteyken dışarı salınılmaz
+  const lb = cam.x + p.w * 0.5 + 1, safe = !scrolling || hkSafe(), kenar = () => {
+    if (p.x >= lb || !safe) return;
+    const q = lb - a.x, L = p.hook.L; p.x = lb;
+    if (q < 0 && -q < L && p.y - p.h * 0.5 > a.y) { p.y = a.y + Math.sqrt(L * L - q * q) + p.h * 0.5; if (p.vx < 0) { p.vx = -p.vx; p.vy = -p.vy; } p.hook.gevsek = false; } // kancanın altında: hızını yitirmeden geri salınır
+    else { if (p.vx < 0) p.vx *= -0.5; p.hook.gevsek = true; } // kancanın üstünde: ip gevşer, düşer
+  };
+  kenar();
   const cy2 = p.y - p.h * 0.5, dx2 = p.x - a.x, dy2 = cy2 - a.y, d2 = Math.hypot(dx2, dy2) || 1;
-  const nx = dx2 / d2, ny = dy2 / d2;
-  p.x = a.x + nx * p.hook.L; p.y = a.y + ny * p.hook.L + p.h * 0.5;
-  const rad = p.vx * nx + p.vy * ny;
-  if (rad > 0) { p.vx -= rad * nx; p.vy -= rad * ny; }
+  if (d2 >= p.hook.L) p.hook.gevsek = false;
+  if (!p.hook.gevsek) {
+    const nx = dx2 / d2, ny = dy2 / d2;
+    p.x = a.x + nx * p.hook.L; p.y = a.y + ny * p.hook.L + p.h * 0.5;
+    const rad = p.vx * nx + p.vy * ny;
+    if (rad > 0) { p.vx -= rad * nx; p.vy -= rad * ny; }
+    kenar();
+  }
   p.grounded = false; p.plat = null;
   // V13: gizli yol kancası bir fırlatıcıdır — ileri salınınca ya da kısa süre sonra kendiliğinden fırlatır
   if (a.kind === 'secret') { p.hook.t = (p.hook.t || 0) + dt; if ((p.x > a.x + 25 && p.vx > 0) || p.hook.t > 0.7) { releaseHook(false); return true; } }
   // kamera duvarı salınırken de geçerli
-  if (scrolling && p.x < cam.x + p.w * 0.5 + 1) {
-    if (!hkSafe()) { p.hook = null; hitScrollWall(); }
-    else if (p.vx < 0) { p.vx = 0; p.vy = 0; } // kenara dayandı: geri gitmez, ip onu öne taşır
-  }
+  if (p.x < lb && !safe) { p.hook = null; hitScrollWall(); }
   return true;
 }
 // V15: kanca menzili düşmansız güvenli alandır (grabR + keepOut). Düşman doğmaz, giremez; mermiler söner.
@@ -11473,6 +11493,7 @@ function updateCamera(dt) {
   else { const desired = p.x - VW * (p.sup ? 0.24 : state === 'win' ? 0.16 : C.cameraLead); if (desired > cam.tx) cam.tx = desired; } // V23: dansta karakter solda, sonuç panelinin yanında
   if (state === 'play' && scrolling && !lz && !hkSafe() && !handWait(dt) && !(p.supHold > 0)) cam.tx += scrollSpeed() * dt;
   if (p.supHold > 0) p.supHold -= dt;
+  if (hkSafe()) cam.tx = Math.min(cam.tx, Math.max(cam.x, p.hook.a.x - p.hook.L - 26)); // ipteyken kamera, salınımın tamamı ekrana sığacak kadar geride durur
   const wx = activeWaveX(); if (wx != null && cam.tx < wx - 30) cam.tx = wx - 30; // kovalamaca dalgası kamerayı iter
   if(nRun.arena&&!nRun.done){
     cam.tx=Math.min(cam.tx,nRun.left-bxPad())
